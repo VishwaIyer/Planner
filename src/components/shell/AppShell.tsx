@@ -1,186 +1,276 @@
-import {
-  CalendarRange,
-  Compass,
-  Flame,
-  Library,
-  SlidersHorizontal,
-  type LucideIcon,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useClock } from '../../lib/time/ClockContext';
-import { formatHumanDate } from '../../lib/time/localDate';
+'use client';
 
-export type AppViewId =
-  | 'today'
-  | 'roadmaps'
-  | 'trajectory'
-  | 'resources'
-  | 'settings';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import { MOBILE_PRIMARY_NAV, NAV_GROUPS } from '@/lib/navigation';
+import { NavIcon } from './NavIcon';
 
-export interface NavItem {
-  id: AppViewId;
-  label: string;
-  icon: LucideIcon;
-}
+const STORAGE_KEY = 'sb2027:sidebar-collapsed';
 
-export const NAV_ITEMS: readonly NavItem[] = [
-  { id: 'today', label: 'Today', icon: Flame },
-  { id: 'roadmaps', label: 'Roadmaps', icon: Compass },
-  { id: 'trajectory', label: 'Trajectory', icon: CalendarRange },
-  { id: 'resources', label: 'Resources', icon: Library },
-  { id: 'settings', label: 'Settings', icon: SlidersHorizontal },
-];
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
-interface AppShellProps {
-  activeView: AppViewId;
-  onSelectView: (view: AppViewId) => void;
-  children: ReactNode;
-}
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved === '1') setCollapsed(true);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
-export function AppShell({
-  activeView,
-  onSelectView,
-  children,
-}: AppShellProps) {
-  const { todayDate, newYearPhase, skipNewYearSequence } = useClock();
-  const todayHuman = formatHumanDate(todayDate);
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
-  const chromeOpacity =
-    newYearPhase.kind !== 'idle' ? newYearPhase.chromeOpacity : 1;
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inField =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '[') {
+        e.preventDefault();
+        toggleCollapsed();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
-    <div className="relative z-10 flex min-h-[100dvh] flex-col">
-      {/* Top Header (Full top nav on >= md desktop, minimal brand header on < md mobile) */}
-      <header
-        style={{ opacity: chromeOpacity }}
-        className="sticky top-0 z-20 border-b border-[#F4EDE6]/10 bg-[#0A0807]/85 backdrop-blur-md transition-opacity duration-200"
+    <div className="flex min-h-[100dvh] bg-ink text-text">
+      {/* Desktop Collapsible Sidebar (>= 1024px) */}
+      <aside
+        aria-label="Primary navigation"
+        className={`sticky top-0 hidden h-[100dvh] shrink-0 flex-col hairline-r bg-ink transition-[width] duration-200 ease-out lg:flex ${
+          collapsed ? 'w-[68px]' : 'w-[224px]'
+        }`}
       >
-        <div className="mx-auto flex h-12 max-w-6xl items-center justify-between px-4 md:h-14 md:px-8">
-          {/* Brand Wordmark */}
-          <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2 w-2 rounded-full bg-[#FF6B1A]"
-            />
-            <span className="font-clock text-sm font-semibold uppercase tracking-[0.2em] text-[#F4EDE6]">
-              Ember 27
-            </span>
-          </div>
-
-          {/* Desktop / Laptop Top Navigation (>= 768px) */}
-          <nav
-            aria-label="Primary navigation"
-            data-testid="desktop-top-nav"
-            className="hidden items-center gap-1 md:flex"
-          >
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectView(item.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  data-testid={`nav-desktop-${item.id}`}
-                  className={`relative rounded-md px-3.5 py-1.5 text-sm font-medium transition-opacity duration-150 ${
-                    isActive
-                      ? 'text-[#F4EDE6]'
-                      : 'text-[#A89A8E] hover:text-[#F4EDE6]'
-                  }`}
-                >
-                  {item.label}
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      opacity: isActive ? 1 : 0,
-                      transform: isActive ? 'scaleX(1)' : 'scaleX(0.4)',
-                    }}
-                    className="absolute inset-x-3 bottom-0 h-[1.5px] bg-[#FF6B1A] transition-all duration-150"
-                  />
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Live Today Pill */}
-          <div
-            data-testid="header-live-date"
-            className="font-clock text-xs tracking-[0.06em] text-[#A89A8E]"
-          >
-            {todayHuman.full}
-          </div>
-        </div>
-      </header>
-
-      {/* Active New Year Sequence Floating Controls (never dimmed so Skip is always crisp & accessible) */}
-      {newYearPhase.kind !== 'idle' && (
-        <div
-          role="region"
-          aria-label="New Year sequence controls"
-          data-testid="new-year-banner"
-          className="fixed right-4 top-14 z-40 flex items-center gap-3 rounded-full border border-[#F4EDE6]/15 bg-[#120E0C]/95 px-3.5 py-1.5 shadow-lg md:right-8 md:top-16"
-        >
-          <span className="font-clock text-xs uppercase tracking-[0.14em] text-[#FFB067]">
-            {newYearPhase.mode === 'replay' ? 'Replay · ' : ''}
-            {newYearPhase.kind === 'dimming'
-              ? `T-${newYearPhase.secondsRemaining}s`
-              : 'Happy 2027'}
-          </span>
+        <div className="flex h-16 items-center justify-between px-4">
+          {!collapsed && (
+            <Link
+              href="/"
+              className="flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[0.06em] text-text"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-block h-1.5 w-1.5 rounded-full bg-ember"
+              />
+              <span className="font-num">2027</span>
+            </Link>
+          )}
           <button
             type="button"
-            onClick={skipNewYearSequence}
-            data-testid="skip-new-year-button"
-            className="rounded-full border border-[#F4EDE6]/20 bg-[#181310] px-2.5 py-0.5 text-xs font-medium text-[#F4EDE6] transition-opacity hover:opacity-85"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
+            className={`flex h-11 w-11 items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-surface hover:text-text ${
+              collapsed ? 'mx-auto' : ''
+            }`}
           >
-            Skip
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" strokeWidth={1.5} />
+            )}
           </button>
         </div>
-      )}
 
-      {/* Main View Content */}
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-20 pt-3 md:px-8 md:pb-10 md:pt-8">
+        <nav className="flex-1 overflow-y-auto px-2 pb-6">
+          {NAV_GROUPS.map((group, groupIndex) => (
+            <div
+              key={group.label}
+              className={groupIndex === 0 ? 'mt-1' : 'mt-5'}
+            >
+              {!collapsed ? (
+                <div className="px-3 pb-1.5 text-[11px] font-medium tracking-[0.04em] text-muted/70">
+                  {group.label}
+                </div>
+              ) : (
+                <div className="mx-3 mb-2 hairline-t" aria-hidden="true" />
+              )}
+              <ul className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active =
+                    item.href === '/'
+                      ? pathname === '/'
+                      : pathname.startsWith(item.href);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? 'page' : undefined}
+                        title={collapsed ? item.label : undefined}
+                        className={`group relative flex min-h-[38px] items-center rounded-md text-[13.5px] transition-colors duration-150 ${
+                          collapsed
+                            ? 'justify-center px-0 py-2'
+                            : 'gap-2.5 px-3 py-1.5'
+                        } ${
+                          active
+                            ? 'bg-surface text-text'
+                            : 'text-muted hover:bg-surface/60 hover:text-text'
+                        }`}
+                      >
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-ember"
+                          />
+                        )}
+                        <NavIcon
+                          name={item.icon}
+                          className={`h-4 w-4 shrink-0 ${
+                            active
+                              ? 'text-ember'
+                              : 'text-muted group-hover:text-text'
+                          }`}
+                        />
+                        {!collapsed && (
+                          <span className="truncate">{item.label}</span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {!collapsed && (
+          <div className="hairline-t px-4 py-3 text-[11px] text-muted/80">
+            Press <kbd className="rounded bg-raised px-1.5 py-0.5 font-num text-text/80">[</kbd> to collapse
+          </div>
+        )}
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
         {children}
       </main>
 
-      {/* Mobile Bottom Navigation (< 768px, e.g. 390x844 phone) */}
+      {/* Mobile Bottom Navigation (< 1024px) */}
       <nav
-        aria-label="Mobile primary navigation"
-        data-testid="mobile-bottom-nav"
-        style={{ opacity: chromeOpacity }}
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-[#F4EDE6]/10 bg-[#0A0807]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md transition-opacity duration-200 md:hidden"
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 hairline-t bg-ink/95 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className="mx-auto grid h-14 max-w-md grid-cols-5">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeView === item.id;
+        <div className="mx-auto grid h-16 max-w-lg grid-cols-5">
+          {MOBILE_PRIMARY_NAV.map((item) => {
+            const active =
+              item.href === '/'
+                ? pathname === '/'
+                : pathname.startsWith(item.href);
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectView(item.id)}
-                aria-current={isActive ? 'page' : undefined}
-                data-testid={`nav-mobile-${item.id}`}
-                className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-opacity ${
-                  isActive ? 'text-[#F4EDE6]' : 'text-[#A89A8E]'
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] transition-colors duration-150 ${
+                  active ? 'text-text' : 'text-muted'
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  style={{
-                    opacity: isActive ? 1 : 0,
-                    transform: isActive ? 'scaleX(1)' : 'scaleX(0.3)',
-                  }}
-                  className="absolute inset-x-4 top-0 h-[1.5px] bg-[#FF6B1A] transition-all duration-150"
-                />
-                <Icon
-                  size={17}
-                  strokeWidth={1.5}
-                  className={isActive ? 'text-[#FF6B1A]' : 'text-[#A89A8E]'}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 left-5 right-5 h-[2px] bg-ember"
+                  />
+                )}
+                <NavIcon
+                  name={item.icon}
+                  className={`h-[18px] w-[18px] ${
+                    active ? 'text-ember' : 'text-muted'
+                  }`}
                 />
                 <span>{item.label}</span>
-              </button>
+              </Link>
             );
           })}
+
+          <Dialog.Root open={moreOpen} onOpenChange={setMoreOpen}>
+            <Dialog.Trigger asChild>
+              <button
+                type="button"
+                aria-label="More navigation"
+                className="flex min-h-[44px] flex-col items-center justify-center gap-1 text-[11px] text-muted transition-colors duration-150 hover:text-text"
+              >
+                <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                <span>More</span>
+              </button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/80" />
+              <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 max-h-[82dvh] overflow-y-auto hairline-t bg-raised px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-5 text-text">
+                <div className="mb-5 flex items-center justify-between">
+                  <Dialog.Title className="font-title-display text-lg text-text">
+                    All sections
+                  </Dialog.Title>
+                  <Dialog.Close asChild>
+                    <button
+                      type="button"
+                      aria-label="Close menu"
+                      className="flex h-11 w-11 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-text"
+                    >
+                      <X className="h-5 w-5" strokeWidth={1.5} />
+                    </button>
+                  </Dialog.Close>
+                </div>
+
+                <div className="space-y-5">
+                  {NAV_GROUPS.map((group) => (
+                    <div key={group.label}>
+                      <div className="mb-2 text-xs text-muted/80">
+                        {group.label}
+                      </div>
+                      <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                        {group.items.map((item) => {
+                          const active =
+                            item.href === '/'
+                              ? pathname === '/'
+                              : pathname.startsWith(item.href);
+                          return (
+                            <li key={item.href}>
+                              <Link
+                                href={item.href}
+                                onClick={() => setMoreOpen(false)}
+                                className={`flex min-h-[44px] items-center gap-3 rounded-md px-3 text-sm transition-colors ${
+                                  active
+                                    ? 'bg-surface text-ember'
+                                    : 'text-text hover:bg-surface'
+                                }`}
+                              >
+                                <NavIcon
+                                  name={item.icon}
+                                  className="h-4 w-4 shrink-0"
+                                />
+                                <span>{item.label}</span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
         </div>
       </nav>
     </div>

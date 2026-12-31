@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0B0908;
+  --color-surface: #14110F;
+  --color-raised: #1C1815;
+  --color-text: #F3ECE4;
+  --color-muted: #A3978B;
+  --color-ember: #FF7A1A;
+  --color-ember-dim: #7A3A10;
+
+  --font-sans: "Archivo Variable", "Archivo", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --ink: #0B0908;
+  --surface: #14110F;
+  --raised: #1C1815;
+  --text: #F3ECE4;
+  --muted: #A3978B;
+  --ember: #FF7A1A;
+  --ember-dim: #7A3A10;
+  --hairline: rgba(243, 236, 228, 0.1);
+  --hairline-strong: rgba(243, 236, 228, 0.18);
+}
+
+html,
+body {
+  background-color: var(--ink);
+  color: var(--text);
+  font-family: "Archivo Variable", "Archivo", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Variable Archivo width-axis helpers */
+.font-title-wide {
+  font-family: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  font-variation-settings: "wdth" 120, "wght" 300;
+  letter-spacing: -0.025em;
+}
+
+.font-title-display {
+  font-family: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  font-variation-settings: "wdth" 114, "wght" 350;
+  letter-spacing: -0.02em;
+}
+
+.font-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hairlines: separate with space & type first, hairlines second */
+.hairline-t {
+  border-top: 1px solid var(--hairline);
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.hairline-r {
+  border-right: 1px solid var(--hairline);
+}
+
+.hairline-l {
+  border-left: 1px solid var(--hairline);
+}
+
+/* Glow ONLY allowed on: The Horizon, Active Timer, Today's frame in the Reel */
+.horizon-glow {
+  box-shadow:
+    0 0 18px 2px rgba(255, 122, 26, 0.55),
+    0 0 42px 8px rgba(255, 122, 26, 0.18);
+}
+
+.timer-glow {
+  box-shadow: 0 0 24px -4px rgba(255, 122, 26, 0.35);
+}
+
+/* Focus ring for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
