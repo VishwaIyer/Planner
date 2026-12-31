@@ -80,6 +80,12 @@ body {
   box-shadow: 0 0 24px -4px rgba(255, 122, 26, 0.35);
 }
 
+.reel-today-glow {
+  box-shadow:
+    0 0 12px 1px rgba(255, 122, 26, 0.65),
+    0 0 28px 3px rgba(255, 122, 26, 0.22);
+}
+
 /* Focus ring for keyboard accessibility */
 :focus-visible {
   outline: 2px solid var(--ember);

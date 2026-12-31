@@ -1,11 +1,14 @@
 import '@fontsource-variable/archivo/wdth.css';
 import type { Metadata, Viewport } from 'next';
 import { AppShell } from '@/components/shell/AppShell';
+import { SecondBrainProvider } from '@/lib/store/useSecondBrain';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: '2027 — Second Brain',
-  description: 'Private 2027 planning, learning, training, content, clients, career, budget, and agents workspace.',
+  description:
+    'Private 2027 planning, learning, training, content, clients, career, budget, and agents workspace.',
+  manifest: '/manifest.json',
   robots: {
     index: false,
     follow: false,
@@ -27,7 +30,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="bg-ink text-text antialiased">
-        <AppShell>{children}</AppShell>
+        <SecondBrainProvider>
+          <AppShell>{children}</AppShell>
+        </SecondBrainProvider>
       </body>
     </html>
   );

@@ -1,15 +1,15 @@
 'use client';
 
-import { Check, Info } from 'lucide-react';
+import { ArrowLeftRight, Check, Info, RefreshCw, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { formatMinutesCompact } from '@/lib/domain/time';
-import { PHASE1_FIXED_POINTS } from '@/lib/phase1/sampleData';
 import { FocusTimer } from './FocusTimer';
 import { Horizon } from './Horizon';
 import type { TodayLayoutProps } from './TodayLayoutStage';
 
 /**
- * Layout B — "Director's Desk"
+ * Layout B — "Director's Desk" (Default)
  * Editorial asymmetric split: full-bleed Horizon stage header on top,
  * numbered flexible block sequence on the left, sticky Focus Stage & capacity rail on the right.
  */
@@ -20,24 +20,31 @@ export function TodayLayoutSplit({
   dublinClock,
   dayOfYearLabel,
   blocks,
+  fixedPoints,
   capacityMinutes,
   plannedMinutes,
   focusedMinutesToday,
   activeBlockId,
   timerRunning,
+  isProposal,
+  hasEligibleTasks,
   onSelectActive,
   onToggleDone,
   onLogMinutes,
   onTimerRunningChange,
+  onProposePlan,
+  onApprovePlan,
+  onSwapBlock,
+  onRemoveBlock,
 }: TodayLayoutProps) {
   const [openReasonId, setOpenReasonId] = useState<string | null>(null);
-  const activeBlock = blocks.find((b) => b.id === activeBlockId) ?? blocks[0];
-  const fillPct = Math.min(100, (plannedMinutes / capacityMinutes) * 100);
+  const activeBlock = blocks.find((b) => b.taskId === activeBlockId) ?? blocks[0];
+  const fillPct =
+    capacityMinutes > 0 ? Math.min(100, (plannedMinutes / capacityMinutes) * 100) : 0;
   const slackMinutes = Math.max(0, capacityMinutes - plannedMinutes);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 pb-14 pt-6 sm:px-8 lg:px-12 lg:pt-10">
-      {/* Top stage header: sentence left, live Dublin clock right */}
       <header className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div className="max-w-2xl">
           <p className="text-xs text-muted font-num">{dateCaption}</p>
@@ -54,7 +61,6 @@ export function TodayLayoutSplit({
         </div>
       </header>
 
-      {/* Signature element: Full-bleed Horizon divider */}
       <div className="mt-8">
         <Horizon
           now={now}
@@ -64,118 +70,210 @@ export function TodayLayoutSplit({
         />
       </div>
 
-      {/* Editorial 2-column split */}
+      {/* Proposal banner */}
+      {isProposal && blocks.length > 0 && (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 hairline-t hairline-b bg-surface/50 px-4 py-3.5">
+          <div>
+            <p className="text-sm text-text">
+              <span className="text-ember">Proposal</span> · Nothing is final until you approve it.
+            </p>
+            <p className="mt-0.5 text-xs text-muted">
+              Capped at 85% capacity, max two deep blocks in a row. Swap or remove any block before locking in.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onProposePlan}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[rgba(243,236,228,0.14)] px-3 text-xs text-muted hover:bg-surface hover:text-text"
+            >
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Re-propose</span>
+            </button>
+            <button
+              type="button"
+              onClick={onApprovePlan}
+              className="inline-flex min-h-[44px] items-center rounded-md bg-ember px-4 text-sm font-medium text-ink hover:opacity-90"
+            >
+              Approve plan
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-12">
         {/* Left: Numbered flexible sequence */}
         <section aria-labelledby="split-plan-heading">
           <div className="flex items-baseline justify-between hairline-b pb-3">
-            <h2
-              id="split-plan-heading"
-              className="text-xs font-medium text-muted"
-            >
+            <h2 id="split-plan-heading" className="text-xs font-medium text-muted">
               Today&apos;s sequence (flexible blocks)
             </h2>
-            <span className="font-num text-xs text-muted">
-              {blocks.filter((b) => b.done).length}/{blocks.length} done
-            </span>
+            <div className="flex items-center gap-3">
+              {hasEligibleTasks && (
+                <button
+                  type="button"
+                  onClick={onProposePlan}
+                  className="text-xs text-muted transition-colors hover:text-text"
+                >
+                  {blocks.length > 0 ? 'Re-propose' : 'Propose plan'}
+                </button>
+              )}
+              <span className="font-num text-xs text-muted">
+                {blocks.filter((b) => b.done).length}/{blocks.length} done
+              </span>
+            </div>
           </div>
 
-          <ol className="divide-y divide-[rgba(243,236,228,0.08)]">
-            {blocks.map((block, index) => {
-              const isActive = block.id === activeBlockId;
-              const showReason = openReasonId === block.id;
-              return (
-                <li
-                  key={block.id}
-                  className={`py-4 transition-colors duration-150 ${
-                    isActive ? 'bg-surface/60 -mx-3 px-3 rounded-md' : ''
-                  }`}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <span className="mt-2.5 w-6 shrink-0 font-num text-xs text-muted/70">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
+          {blocks.length === 0 ? (
+            <div className="py-10">
+              <p className="text-base text-text">Today&apos;s scene is open.</p>
+              <p className="mt-1.5 max-w-md text-sm text-muted">
+                {hasEligibleTasks
+                  ? 'Generate a calm proposal from your task pool, or pick tasks directly on the Tasks board.'
+                  : 'Add a few tasks to your pool first, then let the auto-planner build today’s sequence.'}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                {hasEligibleTasks ? (
+                  <button
+                    type="button"
+                    onClick={onProposePlan}
+                    className="min-h-[44px] rounded-md bg-ember px-5 text-sm font-medium text-ink hover:opacity-90"
+                  >
+                    Propose today&apos;s plan
+                  </button>
+                ) : (
+                  <Link
+                    href="/tasks"
+                    className="inline-flex min-h-[44px] items-center rounded-md bg-ember px-5 text-sm font-medium text-ink hover:opacity-90"
+                  >
+                    Add tasks
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : (
+            <ol className="divide-y divide-[rgba(243,236,228,0.08)]">
+              {blocks.map((block, index) => {
+                const isActive = block.taskId === activeBlockId;
+                const showReason = openReasonId === block.taskId;
+                return (
+                  <li
+                    key={block.taskId}
+                    className={`py-4 transition-colors duration-150 ${
+                      isActive ? 'bg-surface/60 -mx-3 px-3 rounded-md' : ''
+                    }`}
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <span className="mt-2.5 w-6 shrink-0 font-num text-xs text-muted/70">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
 
-                    <button
-                      type="button"
-                      onClick={() => onToggleDone(block.id)}
-                      aria-label={block.done ? `Mark ${block.title} not done` : `Mark ${block.title} done`}
-                      className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 ${
-                        block.done
-                          ? 'border-ember-dim bg-ember-dim text-text'
-                          : 'border-[rgba(243,236,228,0.18)] text-transparent hover:border-ember'
-                      }`}
-                    >
-                      <Check className="h-4 w-4" strokeWidth={2.2} />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleDone(block.taskId)}
+                        aria-label={
+                          block.done
+                            ? `Mark ${block.title} not done`
+                            : `Mark ${block.title} done`
+                        }
+                        className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 ${
+                          block.done
+                            ? 'border-ember-dim bg-ember-dim text-text'
+                            : 'border-[rgba(243,236,228,0.18)] text-transparent hover:border-ember'
+                        }`}
+                      >
+                        <Check className="h-4 w-4" strokeWidth={2.2} />
+                      </button>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <button
-                          type="button"
-                          onClick={() => onSelectActive(block.id)}
-                          className={`text-left text-[15.5px] leading-snug transition-colors ${
-                            block.done
-                              ? 'text-muted line-through decoration-muted/50'
-                              : isActive
-                                ? 'text-text'
-                                : 'text-text/90 hover:text-text'
-                          }`}
-                        >
-                          {block.title}
-                        </button>
-                        <span className="shrink-0 font-num text-xs text-muted">
-                          {block.estimateMinutes}m
-                        </span>
-                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={() => onSelectActive(block.taskId)}
+                            className={`text-left text-[15.5px] leading-snug transition-colors ${
+                              block.done
+                                ? 'text-muted line-through decoration-muted/50'
+                                : isActive
+                                  ? 'text-text'
+                                  : 'text-text/90 hover:text-text'
+                            }`}
+                          >
+                            {block.title}
+                          </button>
+                          <span className="shrink-0 font-num text-xs text-muted">
+                            {block.estimateMinutes}m
+                          </span>
+                        </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
-                        <span>{block.goalLabel}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{block.energy}</span>
-                        {block.isThreeThatMatter && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="text-ember">Key</span>
-                          </>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+                          <span>{block.goalLabel}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{block.energy}</span>
+                          {block.isThreeThatMatter && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-ember">Key</span>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenReasonId(showReason ? null : block.taskId)
+                            }
+                            aria-expanded={showReason}
+                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/80 hover:text-text"
+                          >
+                            <Info className="h-3 w-3" strokeWidth={1.5} />
+                            <span>Why</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onSwapBlock(block.taskId)}
+                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/80 hover:text-text"
+                          >
+                            <ArrowLeftRight className="h-3 w-3" strokeWidth={1.5} />
+                            <span>Swap</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onRemoveBlock(block.taskId)}
+                            aria-label={`Remove ${block.title} from today`}
+                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/80 hover:text-text"
+                          >
+                            <Trash2 className="h-3 w-3" strokeWidth={1.5} />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+
+                        {showReason && (
+                          <p className="mt-2 text-xs leading-relaxed text-muted">
+                            {block.reason}
+                          </p>
                         )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenReasonId(showReason ? null : block.id)
-                          }
-                          aria-expanded={showReason}
-                          className="inline-flex min-h-[28px] items-center gap-1 text-muted/80 hover:text-text"
-                        >
-                          <Info className="h-3 w-3" strokeWidth={1.5} />
-                          <span>Why</span>
-                        </button>
                       </div>
-
-                      {showReason && (
-                        <p className="mt-2 text-xs leading-relaxed text-muted">
-                          {block.reason}
-                        </p>
-                      )}
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </section>
 
         {/* Right: Sticky Focus Stage & Capacity Breakdown */}
         <aside className="space-y-8 xl:sticky xl:top-8 xl:self-start">
-          {activeBlock && (
+          {activeBlock ? (
             <div className="rounded-md bg-surface p-6">
               <FocusTimer
                 taskTitle={activeBlock.title}
                 estimateMinutes={activeBlock.estimateMinutes}
                 actualMinutes={activeBlock.actualMinutes}
-                onLogMinutes={(mins) => onLogMinutes(activeBlock.id, mins)}
+                onLogMinutes={(mins) => onLogMinutes(activeBlock.taskId, mins)}
                 onRunningChange={onTimerRunningChange}
               />
+            </div>
+          ) : (
+            <div className="rounded-md bg-surface p-6 text-xs text-muted">
+              Select or propose a block to start the focus timer.
             </div>
           )}
 
@@ -207,13 +305,15 @@ export function TodayLayoutSplit({
           <div className="hairline-t pt-5">
             <h3 className="text-xs font-medium text-muted">Fixed points</h3>
             <ul className="mt-3 space-y-2.5 text-xs">
-              {PHASE1_FIXED_POINTS.map((fp) => (
+              {fixedPoints.map((fp) => (
                 <li
-                  key={fp.label}
+                  key={fp.id}
                   className="flex items-baseline justify-between gap-3"
                 >
-                  <span className="text-text/90">{fp.label}</span>
-                  <span className="shrink-0 font-num text-muted">{fp.when}</span>
+                  <span className="text-text/90">{fp.title}</span>
+                  <span className="shrink-0 font-num text-muted">
+                    {fp.displayDate}
+                  </span>
                 </li>
               ))}
             </ul>

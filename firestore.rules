@@ -1,0 +1,1327 @@
+rules_version = '2';
+
+// ============================================================================
+// 2027 Second Brain — Cloud Firestore Security Rules (Single-Owner Private App)
+// ============================================================================
+//
+// SETUP BEFORE DEPLOYING:
+//   1. Sign in once with your Google account in Firebase Authentication and copy
+//      your Firebase Auth UID from the Firebase Console.
+//   2. Replace 'REPLACE_WITH_VISHWA_FIREBASE_UID' in ownerUid() below with your
+//      exact Firebase Auth UID.
+//   3. (Optional defense-in-depth) Uncomment the email check in isOwner(uid) and
+//      pin your verified Google account email address.
+//   4. Validate syntax and test against the Firestore Emulator before deploying:
+//        npx firebase-tools@latest deploy --only firestore:rules --dry-run
+//
+// ============================================================================
+// Assumed Data Model (mirrors src/lib/schemas/index.ts)
+// ============================================================================
+//
+// All user data is strictly scoped under /users/{uid}. No public or cross-user
+// access is permitted anywhere in the database.
+//
+// Document: /users/{uid}
+//   - displayName: string (optional, <= 100)
+//   - updatedAt: string (ISO-8601, <= 64) | timestamp
+//   - createdAt: string (ISO-8601, <= 64, immutable) | timestamp
+//
+// Subcollection: /users/{uid}/settings/{docId}
+//   - ownerName, timezone, weekdayCapacitiesMinutes (list[7] of int 0..960),
+//     plannerWeights (map), todayLayout ('stage'|'split'), hideBudgetAmounts (bool),
+//     defaultEurInrRate (number > 0), lichessUsername, chessComUsername,
+//     midnightCutEnabled (bool), firebaseSyncEnabled (bool), updatedAt (optional)
+//
+// Subcollection: /users/{uid}/state/{docId}
+//   - Full SecondBrainState snapshot document (e.g. docId == 'primary'):
+//     version (int >= 1), updatedAt (ISO-8601), settings (map), plus bounded
+//     collection arrays/maps matching SecondBrainStateSchema.
+//
+// Subcollection: /users/{uid}/goals/{goalId}
+//   - id (immutable), title, shortTag, evidence, priority (int >= 1),
+//     weeklyTargetHours (number 0..80), archived (bool)
+//
+// Subcollection: /users/{uid}/fixedPoints/{pointId}
+//   - id (immutable), title, dateKey (YYYY-MM-DD|null), displayDate,
+//     category ('contest'|'hackathon'|'academic'|'milestone'), notes
+//
+// Subcollection: /users/{uid}/tasks/{taskId}
+//   - id (immutable), title, goalId, roadmapId, roadmapStepId, roadmapOrder,
+//     estimateMinutes (int 5..480), actualMinutes (int >= 0), energy ('deep'|'light'),
+//     dueDateKey, status ('pool'|'week'|'today'|'doing'|'done'|'dropped'),
+//     subtasks (list <= 50), notes, links (list <= 30), rolloverCount (int >= 0),
+//     rolloverBlocked (bool), doFirstDateKey, droppedReason, assignedAgentId,
+//     isTopThree (bool), tags (list <= 20), createdAt (immutable), completedAt, updatedAt
+//
+// Subcollection: /users/{uid}/dailyPlans/{dateKey}
+//   - dateKey (YYYY-MM-DD, immutable, == docId), approved (bool),
+//     capacityMinutes (int 0..960), commitments (list <= 30), blocks (list <= 40),
+//     completedBlockIds (list <= 40), reflection, generatedAt
+//
+// Subcollection: /users/{uid}/timeLogs/{logId}
+//   - id (immutable), taskId, goalId, dateKey (YYYY-MM-DD), startedAt, endedAt,
+//     durationMinutes (int >= 1 && <= 1440), note
+//
+// Subcollection: /users/{uid}/inbox/{itemId}
+//   - id (immutable), title, text, url, source ('capture'|'share'|'agent'),
+//     createdAt (immutable), triagedTo (map|null)
+//
+// Subcollection: /users/{uid}/roadmaps/{roadmapId}
+//   - id (immutable), name, goalId, category, driveUrl, sourceFile,
+//     phases (list <= 50), notes, createdAt (immutable), updatedAt
+//
+// Subcollection: /users/{uid}/guides/{guideId}
+//   - id (immutable), name, topic, tags (list <= 20), driveUrl, summary,
+//     lastOpenedAt, createdAt (immutable)
+//
+// Subcollection: /users/{uid}/papers/{paperId}
+//   - id (immutable), title, authors (list <= 50), year, venue,
+//     sourceType ('reading'|'draft'), arxivId, doi, url, abstract, stage,
+//     fiveLineNote (map), recallSchedule (map), recallCompleted (map),
+//     draftNotes, tags (list <= 20), createdAt (immutable), updatedAt
+//
+// Subcollection: /users/{uid}/techLinks/{linkId}
+//   - id (immutable), url (http/https), title, faviconUrl, domain,
+//     tags (list <= 20), reason, readState ('unread'|'reading'|'read'),
+//     addedAt (immutable), lastSurfacedAt
+//
+// Subcollection: /users/{uid}/workoutTemplates/{templateId}
+//   - id (immutable), name, weekday (int 0..6), sessionType, targetMinutes (int 0..300),
+//     intensity ('easy'|'moderate'|'hard'), isHardLeg (bool), isHardRun (bool),
+//     exercises (list <= 40), notes
+//
+// Subcollection: /users/{uid}/fitnessLogs/{logId}
+//   - id (immutable), dateKey (YYYY-MM-DD), templateId, sessionType, title,
+//     durationMinutes (int 0..480), intensity, isHardLeg, isHardRun,
+//     lifts (list <= 60), run (map|null), sleepHours (0..24|null),
+//     feeling (int 1..5|null), notes, createdAt (immutable)
+//
+// Subcollection: /users/{uid}/contentItems/{itemId}
+//   - id (immutable), title, pillar ('tech'|'lifestyle'), stage, hook, format,
+//     platforms (list <= 15), script, shotList, driveUrl, publishDateKey,
+//     result, parentContentId, createdAt (immutable), updatedAt
+//
+// Subcollection: /users/{uid}/clients/{clientId}
+//   - id (immutable), name, company, serviceType, stage, nextAction,
+//     nextActionDateKey, contactInfo, notes, projects (list <= 30),
+//     createdAt (immutable), updatedAt
+//
+// Subcollection: /users/{uid}/careerApplications/{appId}
+//   - id (immutable), company, role, location, compensationRange, stage, url,
+//     notes, interviewNotes, appliedDateKey, nextFollowUpDateKey,
+//     contacts (list <= 30), createdAt (immutable), updatedAt
+//
+// Subcollection: /users/{uid}/proofMap/{itemId}
+//   - id (immutable), skill, category, evidenceTitle, evidenceType, evidenceUrl,
+//     status ('gap'|'in_progress'|'proven'), notes
+//
+// Subcollection: /users/{uid}/budgetMonths/{monthKey}
+//   - monthKey (YYYY-MM, immutable, == docId), incomePlannedMinorEur (int >= 0),
+//     categories (list <= 60), closed (bool), closeSummary (map|null)
+//
+// Subcollection: /users/{uid}/budgetEntries/{entryId}
+//   - id (immutable), monthKey (YYYY-MM), dateKey (YYYY-MM-DD),
+//     kind ('income'|'expense'|'savings'), category, description,
+//     amountMinorEur (int >= 0), originalAmountMinor (int >= 0),
+//     originalCurrency ('EUR'|'INR'), fxRateToEur (number > 0),
+//     dedupeHash, sourceClientInvoiceId, createdAt (immutable)
+//
+// Subcollection: /users/{uid}/budgetSubscriptions/{subId}
+//   - id (immutable), name, amountMinorEur (int >= 0),
+//     billingCycle ('monthly'|'quarterly'|'yearly'), renewalDateKey,
+//     lastUsedDateKey, active (bool), notes
+//
+// Subcollection: /users/{uid}/budgetGoals/{goalId}
+//   - id (immutable), name, kind ('savings'|'repayment'),
+//     targetMinorEur (int >= 1), currentMinorEur (int >= 0),
+//     monthlyPaceMinorEur (int >= 0), notes
+//
+// Subcollection: /users/{uid}/chessRatings/{ratingId}
+//   - id (immutable), dateKey (YYYY-MM-DD), platform, timeControl,
+//     rating (int 100..3500)
+//
+// Subcollection: /users/{uid}/chessTraining/{logId}
+//   - id (immutable), dateKey (YYYY-MM-DD), type, durationMinutes (int 1..480), notes
+//
+// Subcollection: /users/{uid}/chessMistakes/{mistakeId}
+//   - id (immutable), fen, sideToMove ('w'|'b'), playedMove, bestMove, theme, notes,
+//     intervalDays (int >= 1), easeFactor (number 1.3..3.5), repetitions (int >= 0),
+//     nextReviewDateKey, lastReviewedAt, createdAt (immutable)
+//
+// Subcollection: /users/{uid}/chessLinks/{linkId}
+//   - id (immutable), label, url (http/https)
+//
+// Subcollection: /users/{uid}/agents/{agentId}
+//   - id (immutable), name, strengths, url, color, notes
+//
+// Subcollection: /users/{uid}/agentRecipes/{recipeId}
+//   - id (immutable), title, category, description, recommendedAgentId,
+//     promptTemplate, variables (list <= 30), allowBudgetContext (bool)
+//
+// Subcollection: /users/{uid}/agentMissions/{missionId}
+//   - id (immutable), title, recipeId, agentId, stage, promptText,
+//     includeBudget (bool), rawReply, parsedReply (map|null),
+//     sentAt, replyReceivedAt, createdAt (immutable), updatedAt
+//
+// Subcollection: /users/{uid}/weeklyReviews/{reviewId}
+//   - id (immutable), weekStartKey (YYYY-MM-DD), wins, slipped, neglectedGoalId,
+//     nextWeekPriorities (list <= 10), plannedMinutes (int >= 0),
+//     actualMinutes (int >= 0), monthCloseDecision, completedAt (immutable)
+//
+// Subcollection: /users/{uid}/quarterGoals/{goalId}
+//   - id (immutable), quarter ('Q1'|'Q2'|'Q3'|'Q4'), monthKey, goalId, title,
+//     progress (int 0..100), status ('active'|'done'|'dropped')
+//
+// Subcollection: /users/{uid}/backlinks/{backlinkId}
+//   - id (immutable), fromType, fromId, fromTitle, toType, toId, toTitle,
+//     relation, createdAt (immutable)
+//
+// Subcollection: /users/{uid}/backups/{backupId}
+//   - id (immutable), version (int >= 1), label (optional), format ('json'|'markdown'),
+//     createdAt (ISO-8601, immutable), payload (string <= 500000) or state (map)
+//
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================================
+    // Single-Owner Identity & Auth Helpers
+    // ========================================================================
+
+    // Replace this placeholder with Vishwa's actual Firebase Auth UID before deploying.
+    // While left as the placeholder, all requests fail closed (denied).
+    function ownerUid() {
+      return 'REPLACE_WITH_VISHWA_FIREBASE_UID';
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Single-owner gate: requires signed-in user with verified email whose UID
+    // matches BOTH the path {uid} AND the configured ownerUid().
+    function isOwner(uid) {
+      return isAuthenticated()
+        && request.auth.uid == uid
+        && request.auth.uid == ownerUid()
+        && request.auth.token.email_verified == true;
+        // Optional defense-in-depth: uncomment and set your Google email address:
+        // && request.auth.token.email == 'vishwa@example.com';
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data)
+        || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data)
+        || request.resource.data.uid == resource.data.uid;
+    }
+
+    // ========================================================================
+    // Generic Schema & Type Validation Helpers
+    // ========================================================================
+
+    function isNonEmptyMap(data) {
+      return data is map && data.keys().size() > 0 && data.keys().size() <= 40;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, field, minLen, maxLen) {
+      return !(field in data) || isStr(data[field], minLen, maxLen);
+    }
+
+    function isNullableStr(data, field, minLen, maxLen) {
+      return !(field in data) || data[field] == null || isStr(data[field], minLen, maxLen);
+    }
+
+    function isIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isNullableIntRange(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || isIntRange(data[field], minVal, maxVal);
+    }
+
+    function isNumRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isNullableNumRange(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || isNumRange(data[field], minVal, maxVal);
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isOptList(data, field, maxSize) {
+      return !(field in data) || isValidList(data[field], maxSize);
+    }
+
+    function isValidUrl(val) {
+      return val is string
+        && val.size() >= 8
+        && val.size() <= 2048
+        && (val.matches('^https://.*') || val.matches('^http://.*'));
+    }
+
+    function isEmptyOrUrl(val) {
+      return val is string && (val.size() == 0 || isValidUrl(val));
+    }
+
+    function isIsoDateTime(val) {
+      return val is string
+        && val.size() >= 10
+        && val.size() <= 64
+        && val.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*');
+    }
+
+    function isNullableIsoDateTime(data, field) {
+      return !(field in data) || data[field] == null || isIsoDateTime(data[field]);
+    }
+
+    function isDateKey(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isNullableDateKey(data, field) {
+      return !(field in data) || data[field] == null || isDateKey(data[field]);
+    }
+
+    function isMonthKey(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function isNullableMonthKey(data, field) {
+      return !(field in data) || data[field] == null || isMonthKey(data[field]);
+    }
+
+    function isValidEntityType(val) {
+      return val in [
+        'task', 'goal', 'roadmap', 'roadmap_step', 'guide', 'paper',
+        'link', 'content', 'client', 'career', 'proof', 'budget_entry',
+        'chess_mistake', 'agent_mission'
+      ];
+    }
+
+    // ========================================================================
+    // Domain Validators (Called on BOTH create AND update)
+    // ========================================================================
+
+    function isValidUserRoot(data) {
+      return isNonEmptyMap(data)
+        && hasOnlyAllowedFields(['uid', 'displayName', 'timezone', 'createdAt', 'updatedAt'])
+        && isOptStr(data, 'displayName', 1, 100)
+        && isOptStr(data, 'timezone', 1, 64)
+        && (!('createdAt' in data) || isIsoDateTime(data.createdAt) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || isIsoDateTime(data.updatedAt) || data.updatedAt is timestamp);
+    }
+
+    function isValidSettings(data) {
+      return isNonEmptyMap(data)
+        && hasOnlyAllowedFields([
+          'ownerName', 'timezone', 'weekdayCapacitiesMinutes', 'plannerWeights',
+          'todayLayout', 'hideBudgetAmounts', 'defaultEurInrRate',
+          'lichessUsername', 'chessComUsername', 'midnightCutEnabled',
+          'firebaseSyncEnabled', 'updatedAt'
+        ])
+        && isOptStr(data, 'ownerName', 1, 80)
+        && isOptStr(data, 'timezone', 1, 64)
+        && (!('weekdayCapacitiesMinutes' in data)
+            || (data.weekdayCapacitiesMinutes is list && data.weekdayCapacitiesMinutes.size() == 7))
+        && (!('plannerWeights' in data)
+            || (data.plannerWeights is map && data.plannerWeights.keys().hasOnly([
+                 'goalPriority', 'dueUrgency', 'goalNeglect', 'roadmapOrder', 'rolloverBoost'
+               ])))
+        && (!('todayLayout' in data) || data.todayLayout in ['stage', 'split'])
+        && (!('hideBudgetAmounts' in data) || data.hideBudgetAmounts is bool)
+        && (!('defaultEurInrRate' in data) || (data.defaultEurInrRate is number && data.defaultEurInrRate > 0 && data.defaultEurInrRate <= 10000))
+        && isOptStr(data, 'lichessUsername', 0, 64)
+        && isOptStr(data, 'chessComUsername', 0, 64)
+        && (!('midnightCutEnabled' in data) || data.midnightCutEnabled is bool)
+        && (!('firebaseSyncEnabled' in data) || data.firebaseSyncEnabled is bool)
+        && (!('updatedAt' in data) || isIsoDateTime(data.updatedAt));
+    }
+
+    function isValidStateSnapshot(data) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['version', 'updatedAt', 'settings'])
+        && hasOnlyAllowedFields([
+          'version', 'updatedAt', 'settings', 'goals', 'fixedPoints', 'tasks',
+          'dailyPlans', 'timeLogs', 'inbox', 'roadmaps', 'guides', 'papers',
+          'techLinks', 'workoutTemplates', 'fitnessLogs', 'contentItems',
+          'clients', 'careerApplications', 'proofMap', 'budgetMonths',
+          'budgetEntries', 'budgetSubscriptions', 'budgetGoals', 'chessRatings',
+          'chessTraining', 'chessMistakes', 'chessLinks', 'agents',
+          'agentRecipes', 'agentMissions', 'weeklyReviews', 'quarterGoals',
+          'backlinks'
+        ])
+        && isIntRange(data.version, 1, 1000)
+        && isIsoDateTime(data.updatedAt)
+        && data.settings is map
+        && isOptList(data, 'goals', 50)
+        && isOptList(data, 'fixedPoints', 100)
+        && isOptList(data, 'tasks', 2000)
+        && (!('dailyPlans' in data) || (data.dailyPlans is map && data.dailyPlans.keys().size() <= 400))
+        && isOptList(data, 'timeLogs', 5000)
+        && isOptList(data, 'inbox', 1000)
+        && isOptList(data, 'roadmaps', 100)
+        && isOptList(data, 'guides', 500)
+        && isOptList(data, 'papers', 500)
+        && isOptList(data, 'techLinks', 1000)
+        && isOptList(data, 'workoutTemplates', 50)
+        && isOptList(data, 'fitnessLogs', 1000)
+        && isOptList(data, 'contentItems', 1000)
+        && isOptList(data, 'clients', 500)
+        && isOptList(data, 'careerApplications', 500)
+        && isOptList(data, 'proofMap', 200)
+        && (!('budgetMonths' in data) || (data.budgetMonths is map && data.budgetMonths.keys().size() <= 60))
+        && isOptList(data, 'budgetEntries', 5000)
+        && isOptList(data, 'budgetSubscriptions', 200)
+        && isOptList(data, 'budgetGoals', 100)
+        && isOptList(data, 'chessRatings', 1000)
+        && isOptList(data, 'chessTraining', 1000)
+        && isOptList(data, 'chessMistakes', 1000)
+        && isOptList(data, 'chessLinks', 50)
+        && isOptList(data, 'agents', 50)
+        && isOptList(data, 'agentRecipes', 200)
+        && isOptList(data, 'agentMissions', 500)
+        && isOptList(data, 'weeklyReviews', 200)
+        && isOptList(data, 'quarterGoals', 100)
+        && isOptList(data, 'backlinks', 2000);
+    }
+
+    function isValidGoal(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'title', 'shortTag', 'priority'])
+        && hasOnlyAllowedFields([
+          'id', 'title', 'shortTag', 'evidence', 'priority',
+          'weeklyTargetHours', 'archived'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.title, 1, 200)
+        && isStr(data.shortTag, 1, 40)
+        && isOptStr(data, 'evidence', 0, 500)
+        && isIntRange(data.priority, 1, 100)
+        && (!('weeklyTargetHours' in data) || isNumRange(data.weeklyTargetHours, 0, 80))
+        && (!('archived' in data) || data.archived is bool);
+    }
+
+    function isValidFixedPoint(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'title', 'displayDate'])
+        && hasOnlyAllowedFields(['id', 'title', 'dateKey', 'displayDate', 'category', 'notes'])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.title, 1, 200)
+        && isNullableDateKey(data, 'dateKey')
+        && isStr(data.displayDate, 1, 80)
+        && (!('category' in data) || data.category in ['contest', 'hackathon', 'academic', 'milestone'])
+        && isOptStr(data, 'notes', 0, 2000);
+    }
+
+    function isValidTask(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'title', 'status', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'title', 'goalId', 'roadmapId', 'roadmapStepId', 'roadmapOrder',
+          'estimateMinutes', 'actualMinutes', 'energy', 'dueDateKey', 'status',
+          'subtasks', 'notes', 'links', 'rolloverCount', 'rolloverBlocked',
+          'doFirstDateKey', 'droppedReason', 'assignedAgentId', 'isTopThree',
+          'tags', 'createdAt', 'completedAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.title, 1, 300)
+        && isNullableStr(data, 'goalId', 1, 128)
+        && isNullableStr(data, 'roadmapId', 1, 128)
+        && isNullableStr(data, 'roadmapStepId', 1, 128)
+        && isNullableIntRange(data, 'roadmapOrder', 0, 10000)
+        && (!('estimateMinutes' in data) || isIntRange(data.estimateMinutes, 5, 480))
+        && (!('actualMinutes' in data) || isIntRange(data.actualMinutes, 0, 100000))
+        && (!('energy' in data) || data.energy in ['deep', 'light'])
+        && isNullableDateKey(data, 'dueDateKey')
+        && data.status in ['pool', 'week', 'today', 'doing', 'done', 'dropped']
+        && isOptList(data, 'subtasks', 50)
+        && isOptStr(data, 'notes', 0, 20000)
+        && isOptList(data, 'links', 30)
+        && (!('rolloverCount' in data) || isIntRange(data.rolloverCount, 0, 1000))
+        && (!('rolloverBlocked' in data) || data.rolloverBlocked is bool)
+        && isNullableDateKey(data, 'doFirstDateKey')
+        && isNullableStr(data, 'droppedReason', 0, 500)
+        && isNullableStr(data, 'assignedAgentId', 1, 128)
+        && (!('isTopThree' in data) || data.isTopThree is bool)
+        && isOptList(data, 'tags', 20)
+        && isIsoDateTime(data.createdAt)
+        && isNullableIsoDateTime(data, 'completedAt')
+        && isIsoDateTime(data.updatedAt);
+    }
+
+    function isValidDailyPlan(data, dateKey) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['dateKey', 'capacityMinutes', 'generatedAt'])
+        && hasOnlyAllowedFields([
+          'dateKey', 'approved', 'capacityMinutes', 'commitments',
+          'blocks', 'completedBlockIds', 'reflection', 'generatedAt'
+        ])
+        && data.dateKey == dateKey
+        && isDateKey(data.dateKey)
+        && (!('approved' in data) || data.approved is bool)
+        && isIntRange(data.capacityMinutes, 0, 960)
+        && isOptList(data, 'commitments', 30)
+        && isOptList(data, 'blocks', 40)
+        && isOptList(data, 'completedBlockIds', 40)
+        && isOptStr(data, 'reflection', 0, 5000)
+        && isIsoDateTime(data.generatedAt);
+    }
+
+    function isValidTimeLog(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'dateKey', 'startedAt', 'endedAt', 'durationMinutes'])
+        && hasOnlyAllowedFields([
+          'id', 'taskId', 'goalId', 'dateKey', 'startedAt', 'endedAt',
+          'durationMinutes', 'note'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isNullableStr(data, 'taskId', 1, 128)
+        && isNullableStr(data, 'goalId', 1, 128)
+        && isDateKey(data.dateKey)
+        && isIsoDateTime(data.startedAt)
+        && isIsoDateTime(data.endedAt)
+        && isIntRange(data.durationMinutes, 1, 1440)
+        && isOptStr(data, 'note', 0, 2000);
+    }
+
+    function isValidInboxItem(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'createdAt'])
+        && hasOnlyAllowedFields(['id', 'title', 'text', 'url', 'source', 'createdAt', 'triagedTo'])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isOptStr(data, 'title', 0, 300)
+        && isOptStr(data, 'text', 0, 10000)
+        && (!('url' in data) || isEmptyOrUrl(data.url))
+        && (!('source' in data) || data.source in ['capture', 'share', 'agent'])
+        && isIsoDateTime(data.createdAt)
+        && (!('triagedTo' in data) || data.triagedTo == null
+            || (data.triagedTo is map
+                && data.triagedTo.keys().hasOnly(['entityType', 'entityId'])
+                && isValidEntityType(data.triagedTo.entityType)
+                && isStr(data.triagedTo.entityId, 1, 128)));
+    }
+
+    function isValidRoadmap(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'name', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'name', 'goalId', 'category', 'driveUrl', 'sourceFile',
+          'phases', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.name, 1, 200)
+        && isNullableStr(data, 'goalId', 1, 128)
+        && (!('category' in data) || data.category in ['ai', 'dsa', 'tuf', 'backend', 'content', 'chess', 'other'])
+        && (!('driveUrl' in data) || isEmptyOrUrl(data.driveUrl))
+        && isOptStr(data, 'sourceFile', 0, 300)
+        && isOptList(data, 'phases', 50)
+        && isOptStr(data, 'notes', 0, 20000)
+        && isIsoDateTime(data.createdAt)
+        && isIsoDateTime(data.updatedAt);
+    }
+
+    function isValidGuide(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'name', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'id', 'name', 'topic', 'tags', 'driveUrl', 'summary',
+          'lastOpenedAt', 'createdAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.name, 1, 200)
+        && isOptStr(data, 'topic', 0, 120)
+        && isOptList(data, 'tags', 20)
+        && (!('driveUrl' in data) || isEmptyOrUrl(data.driveUrl))
+        && isOptStr(data, 'summary', 0, 10000)
+        && isNullableIsoDateTime(data, 'lastOpenedAt')
+        && isIsoDateTime(data.createdAt);
+    }
+
+    function isValidPaper(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'title', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'title', 'authors', 'year', 'venue', 'sourceType', 'arxivId',
+          'doi', 'url', 'abstract', 'stage', 'fiveLineNote', 'recallSchedule',
+          'recallCompleted', 'draftNotes', 'tags', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.title, 1, 400)
+        && isOptList(data, 'authors', 50)
+        && isNullableIntRange(data, 'year', 1900, 2100)
+        && isOptStr(data, 'venue', 0, 200)
+        && (!('sourceType' in data) || data.sourceType in ['reading', 'draft'])
+        && isOptStr(data, 'arxivId', 0, 64)
+        && isOptStr(data, 'doi', 0, 128)
+        && (!('url' in data) || isEmptyOrUrl(data.url))
+        && isOptStr(data, 'abstract', 0, 20000)
+        && (!('stage' in data) || data.stage in [
+          'to_read', 'skimming', 'reading', 'understood',
+          'implemented', 'drafting', 'submitted'
+        ])
+        && (!('fiveLineNote' in data)
+            || (data.fiveLineNote is map && data.fiveLineNote.keys().hasOnly([
+                 'problem', 'idea', 'evidence', 'weakness', 'howToUse'
+               ])))
+        && (!('recallSchedule' in data)
+            || (data.recallSchedule is map && data.recallSchedule.keys().hasOnly(['day3', 'day14', 'day45'])))
+        && (!('recallCompleted' in data)
+            || (data.recallCompleted is map && data.recallCompleted.keys().hasOnly(['day3', 'day14', 'day45'])))
+        && isOptStr(data, 'draftNotes', 0, 50000)
+        && isOptList(data, 'tags', 20)
+        && isIsoDateTime(data.createdAt)
+        && isIsoDateTime(data.updatedAt);
+    }
+
+    function isValidTechLink(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'url', 'title', 'addedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'url', 'title', 'faviconUrl', 'domain', 'tags',
+          'reason', 'readState', 'addedAt', 'lastSurfacedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isValidUrl(data.url)
+        && isStr(data.title, 1, 300)
+        && (!('faviconUrl' in data) || isEmptyOrUrl(data.faviconUrl))
+        && isOptStr(data, 'domain', 0, 200)
+        && isOptList(data, 'tags', 20)
+        && isOptStr(data, 'reason', 0, 2000)
+        && (!('readState' in data) || data.readState in ['unread', 'reading', 'read'])
+        && isIsoDateTime(data.addedAt)
+        && isNullableIsoDateTime(data, 'lastSurfacedAt');
+    }
+
+    function isValidWorkoutTemplate(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'name', 'weekday', 'sessionType'])
+        && hasOnlyAllowedFields([
+          'id', 'name', 'weekday', 'sessionType', 'targetMinutes',
+          'intensity', 'isHardLeg', 'isHardRun', 'exercises', 'notes'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.name, 1, 160)
+        && isIntRange(data.weekday, 0, 6)
+        && data.sessionType in ['strength', 'run', 'intervals', 'conditioning', 'mobility', 'rest']
+        && (!('targetMinutes' in data) || isIntRange(data.targetMinutes, 0, 300))
+        && (!('intensity' in data) || data.intensity in ['easy', 'moderate', 'hard'])
+        && (!('isHardLeg' in data) || data.isHardLeg is bool)
+        && (!('isHardRun' in data) || data.isHardRun is bool)
+        && isOptList(data, 'exercises', 40)
+        && isOptStr(data, 'notes', 0, 5000);
+    }
+
+    function isValidFitnessLog(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'dateKey', 'sessionType', 'title', 'durationMinutes', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'id', 'dateKey', 'templateId', 'sessionType', 'title', 'durationMinutes',
+          'intensity', 'isHardLeg', 'isHardRun', 'lifts', 'run', 'sleepHours',
+          'feeling', 'notes', 'createdAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isDateKey(data.dateKey)
+        && isNullableStr(data, 'templateId', 1, 128)
+        && data.sessionType in ['strength', 'run', 'intervals', 'conditioning', 'mobility', 'rest']
+        && isStr(data.title, 1, 200)
+        && isIntRange(data.durationMinutes, 0, 480)
+        && (!('intensity' in data) || data.intensity in ['easy', 'moderate', 'hard'])
+        && (!('isHardLeg' in data) || data.isHardLeg is bool)
+        && (!('isHardRun' in data) || data.isHardRun is bool)
+        && isOptList(data, 'lifts', 60)
+        && (!('run' in data) || data.run == null
+            || (data.run is map && data.run.keys().hasOnly(['distanceKm', 'durationSeconds', 'paceSecPerKm'])))
+        && isNullableNumRange(data, 'sleepHours', 0, 24)
+        && isNullableIntRange(data, 'feeling', 1, 5)
+        && isOptStr(data, 'notes', 0, 5000)
+        && isIsoDateTime(data.createdAt);
+    }
+
+    function isValidContentItem(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'title', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'title', 'pillar', 'stage', 'hook', 'format', 'platforms',
+          'script', 'shotList', 'driveUrl', 'publishDateKey', 'result',
+          'parentContentId', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.title, 1, 300)
+        && (!('pillar' in data) || data.pillar in ['tech', 'lifestyle'])
+        && (!('stage' in data) || data.stage in ['idea', 'script', 'shoot', 'edit', 'scheduled', 'published'])
+        && isOptStr(data, 'hook', 0, 1000)
+        && (!('format' in data) || data.format in ['long_video', 'short_reel', 'post', 'thread', 'article', 'case_study'])
+        && isOptList(data, 'platforms', 15)
+        && isOptStr(data, 'script', 0, 50000)
+        && isOptStr(data, 'shotList', 0, 20000)
+        && (!('driveUrl' in data) || isEmptyOrUrl(data.driveUrl))
+        && isNullableDateKey(data, 'publishDateKey')
+        && isOptStr(data, 'result', 0, 5000)
+        && isNullableStr(data, 'parentContentId', 1, 128)
+        && isIsoDateTime(data.createdAt)
+        && isIsoDateTime(data.updatedAt);
+    }
+
+    function isValidClient(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'name', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'name', 'company', 'serviceType', 'stage', 'nextAction',
+          'nextActionDateKey', 'contactInfo', 'notes', 'projects',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.name, 1, 200)
+        && isOptStr(data, 'company', 0, 200)
+        && (!('serviceType' in data) || data.serviceType in ['ai_consulting', 'video_editing', 'startup', 'brand_content'])
+        && (!('stage' in data) || data.stage in ['lead', 'contacted', 'call_booked', 'proposal', 'active', 'done'])
+        && isOptStr(data, 'nextAction', 0, 500)
+        && isNullableDateKey(data, 'nextActionDateKey')
+        && isOptStr(data, 'contactInfo', 0, 500)
+        && isOptStr(data, 'notes', 0, 20000)
+        && isOptList(data, 'projects', 30)
+        && isIsoDateTime(data.createdAt)
+        && isIsoDateTime(data.updatedAt);
+    }
+
+    function isValidCareerApplication(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'company', 'role', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'company', 'role', 'location', 'compensationRange', 'stage',
+          'url', 'notes', 'interviewNotes', 'appliedDateKey',
+          'nextFollowUpDateKey', 'contacts', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.company, 1, 200)
+        && isStr(data.role, 1, 200)
+        && isOptStr(data, 'location', 0, 120)
+        && isOptStr(data, 'compensationRange', 0, 120)
+        && (!('stage' in data) || data.stage in ['target', 'applied', 'screen', 'interview', 'offer', 'rejected', 'withdrawn'])
+        && (!('url' in data) || isEmptyOrUrl(data.url))
+        && isOptStr(data, 'notes', 0, 20000)
+        && isOptStr(data, 'interviewNotes', 0, 30000)
+        && isNullableDateKey(data, 'appliedDateKey')
+        && isNullableDateKey(data, 'nextFollowUpDateKey')
+        && isOptList(data, 'contacts', 30)
+        && isIsoDateTime(data.createdAt)
+        && isIsoDateTime(data.updatedAt);
+    }
+
+    function isValidProofMapItem(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'skill'])
+        && hasOnlyAllowedFields([
+          'id', 'skill', 'category', 'evidenceTitle', 'evidenceType',
+          'evidenceUrl', 'status', 'notes'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.skill, 1, 200)
+        && isOptStr(data, 'category', 0, 100)
+        && isOptStr(data, 'evidenceTitle', 0, 300)
+        && (!('evidenceType' in data) || data.evidenceType in ['project', 'certificate', 'post', 'paper', 'client', 'none'])
+        && (!('evidenceUrl' in data) || isEmptyOrUrl(data.evidenceUrl))
+        && (!('status' in data) || data.status in ['gap', 'in_progress', 'proven'])
+        && isOptStr(data, 'notes', 0, 5000);
+    }
+
+    // Money rules strictly enforce integer minor units (never floats).
+    function isValidBudgetMonth(data, monthKey) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['monthKey'])
+        && hasOnlyAllowedFields([
+          'monthKey', 'incomePlannedMinorEur', 'categories', 'closed', 'closeSummary'
+        ])
+        && data.monthKey == monthKey
+        && isMonthKey(data.monthKey)
+        && (!('incomePlannedMinorEur' in data) || isIntRange(data.incomePlannedMinorEur, 0, 1000000000))
+        && isOptList(data, 'categories', 60)
+        && (!('closed' in data) || data.closed is bool)
+        && (!('closeSummary' in data) || data.closeSummary == null
+            || (data.closeSummary is map
+                && data.closeSummary.keys().hasOnly([
+                     'inMinorEur', 'outMinorEur', 'keptMinorEur',
+                     'biggestChange', 'nextMonthDecision', 'closedAt'
+                   ])
+                && data.closeSummary.inMinorEur is int
+                && data.closeSummary.outMinorEur is int
+                && data.closeSummary.keptMinorEur is int));
+    }
+
+    function isValidBudgetEntry(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields([
+          'id', 'monthKey', 'dateKey', 'kind', 'category',
+          'amountMinorEur', 'originalAmountMinor', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id', 'monthKey', 'dateKey', 'kind', 'category', 'description',
+          'amountMinorEur', 'originalAmountMinor', 'originalCurrency',
+          'fxRateToEur', 'dedupeHash', 'sourceClientInvoiceId', 'createdAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isMonthKey(data.monthKey)
+        && isDateKey(data.dateKey)
+        && data.kind in ['income', 'expense', 'savings']
+        && isStr(data.category, 1, 100)
+        && isOptStr(data, 'description', 0, 500)
+        && isIntRange(data.amountMinorEur, 0, 1000000000)
+        && isIntRange(data.originalAmountMinor, 0, 100000000000)
+        && (!('originalCurrency' in data) || data.originalCurrency in ['EUR', 'INR'])
+        && (!('fxRateToEur' in data) || (data.fxRateToEur is number && data.fxRateToEur > 0 && data.fxRateToEur <= 10000))
+        && isNullableStr(data, 'dedupeHash', 1, 128)
+        && isNullableStr(data, 'sourceClientInvoiceId', 1, 128)
+        && isIsoDateTime(data.createdAt);
+    }
+
+    function isValidBudgetSubscription(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'name', 'amountMinorEur', 'renewalDateKey'])
+        && hasOnlyAllowedFields([
+          'id', 'name', 'amountMinorEur', 'billingCycle', 'renewalDateKey',
+          'lastUsedDateKey', 'active', 'notes'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.name, 1, 160)
+        && isIntRange(data.amountMinorEur, 0, 100000000)
+        && (!('billingCycle' in data) || data.billingCycle in ['monthly', 'quarterly', 'yearly'])
+        && isDateKey(data.renewalDateKey)
+        && isNullableDateKey(data, 'lastUsedDateKey')
+        && (!('active' in data) || data.active is bool)
+        && isOptStr(data, 'notes', 0, 2000);
+    }
+
+    function isValidBudgetGoal(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'name', 'targetMinorEur'])
+        && hasOnlyAllowedFields([
+          'id', 'name', 'kind', 'targetMinorEur', 'currentMinorEur',
+          'monthlyPaceMinorEur', 'notes'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.name, 1, 160)
+        && (!('kind' in data) || data.kind in ['savings', 'repayment'])
+        && isIntRange(data.targetMinorEur, 1, 1000000000)
+        && (!('currentMinorEur' in data) || isIntRange(data.currentMinorEur, 0, 1000000000))
+        && (!('monthlyPaceMinorEur' in data) || isIntRange(data.monthlyPaceMinorEur, 0, 1000000000))
+        && isOptStr(data, 'notes', 0, 2000);
+    }
+
+    function isValidChessRating(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'dateKey', 'rating'])
+        && hasOnlyAllowedFields(['id', 'dateKey', 'platform', 'timeControl', 'rating'])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isDateKey(data.dateKey)
+        && (!('platform' in data) || data.platform in ['lichess', 'chesscom', 'fide', 'manual'])
+        && (!('timeControl' in data) || data.timeControl in ['bullet', 'blitz', 'rapid', 'classical'])
+        && isIntRange(data.rating, 100, 3500);
+    }
+
+    function isValidChessTraining(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'dateKey', 'type', 'durationMinutes'])
+        && hasOnlyAllowedFields(['id', 'dateKey', 'type', 'durationMinutes', 'notes'])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isDateKey(data.dateKey)
+        && data.type in ['tactics', 'endgames', 'openings', 'games', 'analysis']
+        && isIntRange(data.durationMinutes, 1, 480)
+        && isOptStr(data, 'notes', 0, 5000);
+    }
+
+    function isValidChessMistake(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'fen', 'bestMove', 'nextReviewDateKey', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'id', 'fen', 'sideToMove', 'playedMove', 'bestMove', 'theme', 'notes',
+          'intervalDays', 'easeFactor', 'repetitions', 'nextReviewDateKey',
+          'lastReviewedAt', 'createdAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.fen, 10, 128)
+        && (!('sideToMove' in data) || data.sideToMove in ['w', 'b'])
+        && isOptStr(data, 'playedMove', 0, 20)
+        && isStr(data.bestMove, 1, 20)
+        && isOptStr(data, 'theme', 0, 120)
+        && isOptStr(data, 'notes', 0, 5000)
+        && (!('intervalDays' in data) || isIntRange(data.intervalDays, 1, 3650))
+        && (!('easeFactor' in data) || isNumRange(data.easeFactor, 1.3, 3.5))
+        && (!('repetitions' in data) || isIntRange(data.repetitions, 0, 10000))
+        && isDateKey(data.nextReviewDateKey)
+        && isNullableIsoDateTime(data, 'lastReviewedAt')
+        && isIsoDateTime(data.createdAt);
+    }
+
+    function isValidChessLink(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'label', 'url'])
+        && hasOnlyAllowedFields(['id', 'label', 'url'])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.label, 1, 160)
+        && isValidUrl(data.url);
+    }
+
+    function isValidAgent(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'name'])
+        && hasOnlyAllowedFields(['id', 'name', 'strengths', 'url', 'color', 'notes'])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.name, 1, 100)
+        && isOptStr(data, 'strengths', 0, 500)
+        && (!('url' in data) || isEmptyOrUrl(data.url))
+        && isOptStr(data, 'color', 0, 32)
+        && isOptStr(data, 'notes', 0, 5000);
+    }
+
+    function isValidAgentRecipe(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'title', 'category', 'recommendedAgentId', 'promptTemplate'])
+        && hasOnlyAllowedFields([
+          'id', 'title', 'category', 'description', 'recommendedAgentId',
+          'promptTemplate', 'variables', 'allowBudgetContext'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.title, 1, 200)
+        && data.category in [
+          'learning', 'dsa', 'content', 'clients', 'startup',
+          'career', 'papers', 'chess', 'planning'
+        ]
+        && isOptStr(data, 'description', 0, 1000)
+        && isStr(data.recommendedAgentId, 1, 128)
+        && isStr(data.promptTemplate, 1, 20000)
+        && isOptList(data, 'variables', 30)
+        && (!('allowBudgetContext' in data) || data.allowBudgetContext is bool);
+    }
+
+    function isValidAgentMission(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'title', 'agentId', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'title', 'recipeId', 'agentId', 'stage', 'promptText',
+          'includeBudget', 'rawReply', 'parsedReply', 'sentAt',
+          'replyReceivedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isStr(data.title, 1, 300)
+        && isNullableStr(data, 'recipeId', 1, 128)
+        && isStr(data.agentId, 1, 128)
+        && (!('stage' in data) || data.stage in ['ready', 'sent', 'reply_in', 'reviewed'])
+        && isOptStr(data, 'promptText', 0, 50000)
+        && (!('includeBudget' in data) || data.includeBudget is bool)
+        && isOptStr(data, 'rawReply', 0, 100000)
+        && (!('parsedReply' in data) || data.parsedReply == null
+            || (data.parsedReply is map && data.parsedReply.keys().hasOnly([
+                 'summary', 'tasks', 'contentIdeas', 'notes'
+               ])))
+        && isNullableIsoDateTime(data, 'sentAt')
+        && isNullableIsoDateTime(data, 'replyReceivedAt')
+        && isIsoDateTime(data.createdAt)
+        && isIsoDateTime(data.updatedAt);
+    }
+
+    function isValidWeeklyReview(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'weekStartKey', 'completedAt'])
+        && hasOnlyAllowedFields([
+          'id', 'weekStartKey', 'wins', 'slipped', 'neglectedGoalId',
+          'nextWeekPriorities', 'plannedMinutes', 'actualMinutes',
+          'monthCloseDecision', 'completedAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isDateKey(data.weekStartKey)
+        && isOptStr(data, 'wins', 0, 10000)
+        && isOptStr(data, 'slipped', 0, 10000)
+        && isNullableStr(data, 'neglectedGoalId', 1, 128)
+        && isOptList(data, 'nextWeekPriorities', 10)
+        && (!('plannedMinutes' in data) || isIntRange(data.plannedMinutes, 0, 10080))
+        && (!('actualMinutes' in data) || isIntRange(data.actualMinutes, 0, 10080))
+        && isOptStr(data, 'monthCloseDecision', 0, 5000)
+        && isIsoDateTime(data.completedAt);
+    }
+
+    function isValidQuarterGoal(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'quarter', 'title'])
+        && hasOnlyAllowedFields([
+          'id', 'quarter', 'monthKey', 'goalId', 'title', 'progress', 'status'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && data.quarter in ['Q1', 'Q2', 'Q3', 'Q4']
+        && isNullableMonthKey(data, 'monthKey')
+        && isNullableStr(data, 'goalId', 1, 128)
+        && isStr(data.title, 1, 300)
+        && (!('progress' in data) || isIntRange(data.progress, 0, 100))
+        && (!('status' in data) || data.status in ['active', 'done', 'dropped']);
+    }
+
+    function isValidBacklink(data, docId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields([
+          'id', 'fromType', 'fromId', 'fromTitle',
+          'toType', 'toId', 'toTitle', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id', 'fromType', 'fromId', 'fromTitle',
+          'toType', 'toId', 'toTitle', 'relation', 'createdAt'
+        ])
+        && data.id == docId
+        && isStr(data.id, 1, 128)
+        && isValidEntityType(data.fromType)
+        && isStr(data.fromId, 1, 128)
+        && isStr(data.fromTitle, 1, 300)
+        && isValidEntityType(data.toType)
+        && isStr(data.toId, 1, 128)
+        && isStr(data.toTitle, 1, 300)
+        && isOptStr(data, 'relation', 0, 80)
+        && isIsoDateTime(data.createdAt);
+    }
+
+    function isValidBackup(data, backupId) {
+      return isNonEmptyMap(data)
+        && hasRequiredFields(['id', 'version', 'createdAt'])
+        && hasOnlyAllowedFields([
+          'id', 'version', 'label', 'format', 'createdAt', 'payload', 'state'
+        ])
+        && data.id == backupId
+        && isStr(data.id, 1, 128)
+        && isIntRange(data.version, 1, 1000)
+        && isOptStr(data, 'label', 0, 200)
+        && (!('format' in data) || data.format in ['json', 'markdown'])
+        && isIsoDateTime(data.createdAt)
+        && isOptStr(data, 'payload', 0, 500000)
+        && (!('state' in data) || data.state is map);
+    }
+
+    // ========================================================================
+    // User-Scoped Single-Owner Collections (/users/{uid}/...)
+    // ========================================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && uidUnchanged() && isValidUserRoot(request.resource.data);
+      allow update: if isOwner(uid) && uidNotModified() && isValidUserRoot(request.resource.data)
+                    && areImmutableFieldsUnchanged(['uid', 'createdAt']);
+      allow delete: if isOwner(uid);
+
+      match /settings/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSettings(request.resource.data);
+        allow update: if isOwner(uid) && isValidSettings(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /state/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidStateSnapshot(request.resource.data);
+        allow update: if isOwner(uid) && isValidStateSnapshot(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /goals/{goalId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidGoal(request.resource.data, goalId);
+        allow update: if isOwner(uid) && isValidGoal(request.resource.data, goalId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /fixedPoints/{pointId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidFixedPoint(request.resource.data, pointId);
+        allow update: if isOwner(uid) && isValidFixedPoint(request.resource.data, pointId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /tasks/{taskId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTask(request.resource.data, taskId);
+        allow update: if isOwner(uid) && isValidTask(request.resource.data, taskId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /dailyPlans/{dateKey} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDailyPlan(request.resource.data, dateKey);
+        allow update: if isOwner(uid) && isValidDailyPlan(request.resource.data, dateKey)
+                      && areImmutableFieldsUnchanged(['dateKey']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /timeLogs/{logId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTimeLog(request.resource.data, logId);
+        allow update: if isOwner(uid) && isValidTimeLog(request.resource.data, logId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /inbox/{itemId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidInboxItem(request.resource.data, itemId);
+        allow update: if isOwner(uid) && isValidInboxItem(request.resource.data, itemId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /roadmaps/{roadmapId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidRoadmap(request.resource.data, roadmapId);
+        allow update: if isOwner(uid) && isValidRoadmap(request.resource.data, roadmapId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /guides/{guideId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidGuide(request.resource.data, guideId);
+        allow update: if isOwner(uid) && isValidGuide(request.resource.data, guideId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /papers/{paperId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidPaper(request.resource.data, paperId);
+        allow update: if isOwner(uid) && isValidPaper(request.resource.data, paperId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /techLinks/{linkId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTechLink(request.resource.data, linkId);
+        allow update: if isOwner(uid) && isValidTechLink(request.resource.data, linkId)
+                      && areImmutableFieldsUnchanged(['id', 'addedAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /workoutTemplates/{templateId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidWorkoutTemplate(request.resource.data, templateId);
+        allow update: if isOwner(uid) && isValidWorkoutTemplate(request.resource.data, templateId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /fitnessLogs/{logId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidFitnessLog(request.resource.data, logId);
+        allow update: if isOwner(uid) && isValidFitnessLog(request.resource.data, logId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /contentItems/{itemId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidContentItem(request.resource.data, itemId);
+        allow update: if isOwner(uid) && isValidContentItem(request.resource.data, itemId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /clients/{clientId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidClient(request.resource.data, clientId);
+        allow update: if isOwner(uid) && isValidClient(request.resource.data, clientId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /careerApplications/{appId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidCareerApplication(request.resource.data, appId);
+        allow update: if isOwner(uid) && isValidCareerApplication(request.resource.data, appId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /proofMap/{itemId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidProofMapItem(request.resource.data, itemId);
+        allow update: if isOwner(uid) && isValidProofMapItem(request.resource.data, itemId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /budgetMonths/{monthKey} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidBudgetMonth(request.resource.data, monthKey);
+        allow update: if isOwner(uid) && isValidBudgetMonth(request.resource.data, monthKey)
+                      && areImmutableFieldsUnchanged(['monthKey']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /budgetEntries/{entryId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidBudgetEntry(request.resource.data, entryId);
+        allow update: if isOwner(uid) && isValidBudgetEntry(request.resource.data, entryId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /budgetSubscriptions/{subId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidBudgetSubscription(request.resource.data, subId);
+        allow update: if isOwner(uid) && isValidBudgetSubscription(request.resource.data, subId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /budgetGoals/{goalId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidBudgetGoal(request.resource.data, goalId);
+        allow update: if isOwner(uid) && isValidBudgetGoal(request.resource.data, goalId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /chessRatings/{ratingId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidChessRating(request.resource.data, ratingId);
+        allow update: if isOwner(uid) && isValidChessRating(request.resource.data, ratingId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /chessTraining/{logId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidChessTraining(request.resource.data, logId);
+        allow update: if isOwner(uid) && isValidChessTraining(request.resource.data, logId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /chessMistakes/{mistakeId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidChessMistake(request.resource.data, mistakeId);
+        allow update: if isOwner(uid) && isValidChessMistake(request.resource.data, mistakeId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /chessLinks/{linkId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidChessLink(request.resource.data, linkId);
+        allow update: if isOwner(uid) && isValidChessLink(request.resource.data, linkId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /agents/{agentId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidAgent(request.resource.data, agentId);
+        allow update: if isOwner(uid) && isValidAgent(request.resource.data, agentId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /agentRecipes/{recipeId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidAgentRecipe(request.resource.data, recipeId);
+        allow update: if isOwner(uid) && isValidAgentRecipe(request.resource.data, recipeId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /agentMissions/{missionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidAgentMission(request.resource.data, missionId);
+        allow update: if isOwner(uid) && isValidAgentMission(request.resource.data, missionId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /weeklyReviews/{reviewId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidWeeklyReview(request.resource.data, reviewId);
+        allow update: if isOwner(uid) && isValidWeeklyReview(request.resource.data, reviewId)
+                      && areImmutableFieldsUnchanged(['id', 'completedAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /quarterGoals/{goalId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidQuarterGoal(request.resource.data, goalId);
+        allow update: if isOwner(uid) && isValidQuarterGoal(request.resource.data, goalId)
+                      && areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /backlinks/{backlinkId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidBacklink(request.resource.data, backlinkId);
+        allow update: if isOwner(uid) && isValidBacklink(request.resource.data, backlinkId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      match /backups/{backupId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidBackup(request.resource.data, backupId);
+        allow update: if isOwner(uid) && isValidBackup(request.resource.data, backupId)
+                      && areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // ========================================================================
+    // Explicit Default Deny (Fail-Closed Catch-All)
+    // ========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

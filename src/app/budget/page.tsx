@@ -1,11 +1,5 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import { BudgetWorkspace } from '@/components/budget/BudgetWorkspace';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Budget"
-      phase={5}
-      description="Monthly safe-to-spend view, integer minor-unit EUR/INR ledger, fast entry, subscriptions, CSV import, and hide-amounts toggle."
-    />
-  );
+export default function BudgetPage() {
+  return <BudgetWorkspace />;
 }

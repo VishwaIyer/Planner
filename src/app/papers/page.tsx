@@ -1,11 +1,11 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import type { Metadata } from 'next';
+import { PapersView } from '@/components/papers/PapersView';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Research papers"
-      phase={6}
-      description="Add papers by arXiv ID, DOI, or URL through an SSRF-safe server route, with five-line notes and 3/14/45-day recall."
-    />
-  );
+export const metadata: Metadata = {
+  title: 'Research Papers — 2027 Second Brain',
+  robots: { index: false, follow: false },
+};
+
+export default function PapersPage() {
+  return <PapersView />;
 }

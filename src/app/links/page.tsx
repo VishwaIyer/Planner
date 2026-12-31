@@ -1,11 +1,11 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import type { Metadata } from 'next';
+import { LinksView } from '@/components/links/LinksView';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Tech links"
-      phase={6}
-      description="Saved links with tags, reason for saving, read state, fetched titles/icons, and a quiet one-for-today resurface."
-    />
-  );
+export const metadata: Metadata = {
+  title: 'Tech Links — 2027 Second Brain',
+  robots: { index: false, follow: false },
+};
+
+export default function LinksPage() {
+  return <LinksView />;
 }

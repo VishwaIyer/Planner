@@ -1,11 +1,5 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import { ClientsCrm } from '@/components/clients/ClientsCrm';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Clients"
-      phase={5}
-      description="Light CRM for AI consulting, video editing, and brand content with required next actions, dates, and weekly fees."
-    />
-  );
+export default function ClientsPage() {
+  return <ClientsCrm />;
 }

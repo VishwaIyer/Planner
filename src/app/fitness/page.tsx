@@ -1,11 +1,11 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import type { Metadata } from 'next';
+import { FitnessView } from '@/components/fitness/FitnessView';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Fitness regime"
-      phase={6}
-      description="Training log for lifts, runs, sleep, and feeling (1–5), with trends and back-to-back hard leg/run warnings."
-    />
-  );
+export const metadata: Metadata = {
+  title: 'Fitness Regime — 2027 Second Brain',
+  robots: { index: false, follow: false },
+};
+
+export default function FitnessPage() {
+  return <FitnessView />;
 }

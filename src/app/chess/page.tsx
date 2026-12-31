@@ -1,11 +1,5 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import { ChessControl } from '@/components/chess/ChessControl';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Chess"
-      phase={6}
-      description="Rating history, training log by type, spaced FEN mistake deck with chess.js, and seeded Drive library/curriculum links."
-    />
-  );
+export default function ChessPage() {
+  return <ChessControl />;
 }

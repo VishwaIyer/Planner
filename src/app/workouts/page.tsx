@@ -1,11 +1,11 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import type { Metadata } from 'next';
+import { WorkoutsView } from '@/components/workouts/WorkoutsView';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Workout routine"
-      phase={6}
-      description="Empty hybrid athlete weekly template and import format — no invented programme."
-    />
-  );
+export const metadata: Metadata = {
+  title: 'Workout Routine — 2027 Second Brain',
+  robots: { index: false, follow: false },
+};
+
+export default function WorkoutsPage() {
+  return <WorkoutsView />;
 }

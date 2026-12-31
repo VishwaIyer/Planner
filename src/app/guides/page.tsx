@@ -1,11 +1,11 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import type { Metadata } from 'next';
+import { GuidesView } from '@/components/guides/GuidesView';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Guides"
-      phase={3}
-      description="Searchable library of your reference guides with topic tags, last opened date, and Google Drive links."
-    />
-  );
+export const metadata: Metadata = {
+  title: 'Guides — 2027 Second Brain',
+  robots: { index: false, follow: false },
+};
+
+export default function GuidesPage() {
+  return <GuidesView />;
 }

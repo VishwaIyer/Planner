@@ -1,0 +1,19 @@
+{
+  "name": "2027 — Second Brain",
+  "short_name": "2027",
+  "description": "Vishwa's private 2027 planning, learning, training, content, clients, career, budget, and agents workspace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0908",
+  "theme_color": "#0B0908",
+  "orientation": "portrait-primary",
+  "share_target": {
+    "action": "/share",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}

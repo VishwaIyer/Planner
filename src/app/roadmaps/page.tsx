@@ -1,11 +1,11 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import type { Metadata } from 'next';
+import { RoadmapsView } from '@/components/roadmaps/RoadmapsView';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Roadmaps"
-      phase={3}
-      description="Your imported learning roadmaps with Drive links, progress, next step, and one-tap send to the task pool."
-    />
-  );
+export const metadata: Metadata = {
+  title: 'Roadmaps — 2027 Second Brain',
+  robots: { index: false, follow: false },
+};
+
+export default function RoadmapsPage() {
+  return <RoadmapsView />;
 }

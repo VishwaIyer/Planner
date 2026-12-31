@@ -1,11 +1,5 @@
-import { EmptySection } from '@/components/shared/EmptySection';
+import { WeeklyReviewFlow } from '@/components/review/WeeklyReviewFlow';
 
-export default function Page() {
-  return (
-    <EmptySection
-      title="Weekly review"
-      phase={7}
-      description="Sunday evening guided review: one question per screen, planned vs actual hours, neglected goal, next week top three, and life score."
-    />
-  );
+export default function ReviewPage() {
+  return <WeeklyReviewFlow />;
 }
