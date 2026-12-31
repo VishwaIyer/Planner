@@ -1,0 +1,58 @@
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource-variable/saira";
+@import "tailwindcss";
+
+@theme {
+  --color-forge-bg: #0A0807;
+  --color-forge-surface: #120E0C;
+  --color-forge-elevated: #181310;
+  --color-forge-text: #F4EDE6;
+  --color-forge-muted: #A89A8E;
+  --color-ember: #FF6B1A;
+  --color-ember-light: #FFB067;
+  --color-mark-missed: #4A413B;
+  --color-mark-unlit: #2A231F;
+
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Saira Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    background-color: #0A0807;
+    color: #F4EDE6;
+    font-family: var(--font-sans);
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+    background-color: #0A0807;
+    color: #F4EDE6;
+  }
+
+  /* Fine, high-contrast keyboard focus outline using light ember */
+  *:focus-visible {
+    outline: 1.5px solid #FFB067;
+    outline-offset: 3px;
+  }
+}
+
+.font-clock {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
