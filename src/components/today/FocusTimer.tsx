@@ -6,7 +6,6 @@ import { formatSecondsTimer } from '@/lib/domain/time';
 
 export type TimerMode = 'countdown' | 'stopwatch';
 
-const SESSION_MINUTES = [25, 50, 90];
 /** Background tabs tick about once a minute. A longer gap means the laptop was asleep, so it isn't counted. */
 const MAX_TICK_MS = 120_000;
 
@@ -17,8 +16,6 @@ interface FocusTimerProps {
   onLogMinutes: (addedMinutes: number) => void;
   onRunningChange?: (running: boolean) => void;
   compact?: boolean;
-  /** Offers fixed session lengths alongside the task's own estimate. */
-  sessions?: boolean;
 }
 
 export function FocusTimer({
@@ -28,17 +25,13 @@ export function FocusTimer({
   onLogMinutes,
   onRunningChange,
   compact = false,
-  sessions = false,
 }: FocusTimerProps) {
   const [mode, setMode] = useState<TimerMode>('countdown');
   const [running, setRunning] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const elapsedMs = useRef(0);
-  const [sessionMinutes, setSessionMinutes] = useState<number | null>(null);
 
-  const sessionSeconds = mode === 'countdown' && sessionMinutes !== null ? sessionMinutes * 60 : null;
-  const remainingBaseSeconds = sessionSeconds ?? Math.max(0, (estimateMinutes - actualMinutes) * 60);
-  const sessionDone = sessionSeconds !== null && elapsedSeconds >= sessionSeconds;
+  const remainingBaseSeconds = Math.max(0, (estimateMinutes - actualMinutes) * 60);
 
   const resetElapsed = () => {
     elapsedMs.current = 0;
@@ -59,18 +52,10 @@ export function FocusTimer({
       const gap = now - last;
       last = now;
       if (gap > 0 && gap <= MAX_TICK_MS) elapsedMs.current += gap;
-      const seconds = Math.floor(elapsedMs.current / 1000);
-      if (sessionSeconds !== null && seconds >= sessionSeconds) {
-        elapsedMs.current = sessionSeconds * 1000;
-        setElapsedSeconds(sessionSeconds);
-        setRunning(false);
-        onRunningChange?.(false);
-        return;
-      }
-      setElapsedSeconds(seconds);
+      setElapsedSeconds(Math.floor(elapsedMs.current / 1000));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [running, sessionSeconds, onRunningChange]);
+  }, [running]);
 
   const toggleRun = () => {
     setRunning((prev) => {
@@ -105,15 +90,12 @@ export function FocusTimer({
         <div className="flex items-center gap-2 text-xs text-muted">
           <Timer className="h-3.5 w-3.5 text-ember" strokeWidth={1.5} />
           <span role="status">
-            {sessionDone ? `${sessionMinutes} minutes done. Log it.` : running ? 'Focusing now' : 'Ready to focus'}
+            {running ? 'Focusing now' : 'Ready to focus'}
           </span>
           <span aria-hidden="true">·</span>
           <button
             type="button"
-            onClick={() => {
-              setMode((m) => (m === 'countdown' ? 'stopwatch' : 'countdown'));
-              setSessionMinutes(null);
-            }}
+            onClick={() => setMode((m) => (m === 'countdown' ? 'stopwatch' : 'countdown'))}
             className="underline decoration-muted/40 underline-offset-4 transition-colors hover:text-text"
           >
             {mode === 'countdown' ? 'Switch to stopwatch' : 'Switch to countdown'}
@@ -128,27 +110,6 @@ export function FocusTimer({
           {taskTitle}
         </p>
       </div>
-
-      {sessions && (
-        <div role="group" aria-label="Session length in minutes" className="grid grid-cols-3 gap-2">
-          {SESSION_MINUTES.map((minutes) => (
-            <button
-              key={minutes}
-              type="button"
-              aria-pressed={mode === 'countdown' && sessionMinutes === minutes}
-              disabled={running || elapsedSeconds > 0}
-              onClick={() => {
-                setMode('countdown');
-                setSessionMinutes((m) => (mode === 'countdown' && m === minutes ? null : minutes));
-              }}
-              className="dash-session font-num"
-            >
-              {minutes}
-              <span className="sr-only"> minutes</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       <div
         className={`flex items-center ${
@@ -168,9 +129,8 @@ export function FocusTimer({
           <button
             type="button"
             onClick={toggleRun}
-            disabled={sessionDone}
             aria-label={running ? 'Pause focus timer' : 'Start focus timer'}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-4 text-sm font-medium transition-colors duration-150 disabled:opacity-40 ${
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-4 text-sm font-medium transition-colors duration-150 ${
               running
                 ? 'bg-raised text-ember hover:bg-surface'
                 : 'bg-ember text-ink hover:opacity-90'

@@ -85,11 +85,13 @@ test('starts empty, shows every card and never scrolls sideways', async ({ page 
   await page.goto('/');
   await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
   for (const name of [
-    'Clock', 'Daily planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
-    'Chess', 'Courses', 'The Artistic Vagabond', 'Chess with a Hoodie', 'Grow with Vishi', 'Claude and Duet', 'Papers, projects and notes', 'takeUforward',
+    'Deep focus', 'Daily planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
+    'Chess', 'Courses', 'The Artistic Vagabond', 'Chess with a Hoodie', 'Grow with Vishi', 'Papers, projects and notes', 'takeUforward',
   ]) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   }
+  await expect(page.getByRole('region', { name: 'Claude and Duet' })).toHaveCount(0);
+  await expect(page.getByRole('timer', { name: /Dublin time/ })).toBeVisible();
   await expect(day(page)).toContainText('Nothing planned yet');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
@@ -379,7 +381,7 @@ test(`${part} stays readable over the artwork at ${scene}`, async ({ page }, inf
   await page.addStyleTag({ content: '.dash-backdrop-rays { animation: none !important } .dash-backdrop-light { animation: none !important; opacity: 1 !important }' });
   // The picture drifts, so measure both ends of the movement.
   const ratios = [];
-  for (const end of part === 'heading' ? ['scale(1.06) translate3d(-0.8%, -0.6%, 0)', 'scale(1.11) translate3d(0.8%, 0.6%, 0)'] : []) {
+  for (const end of part === 'heading' ? ['scale(1.06) translate3d(-0.8%, -0.6%, 0)', 'scale(1.11) translate3d(0.8%, 0, 0)'] : []) {
     await page.addStyleTag({ content: `.dash-backdrop-image { transform: ${end} !important }` });
     await page.waitForTimeout(100);
     ratios.push(...await contrast(page, '.dash-hero'));
@@ -496,35 +498,114 @@ test('the sun rises as tasks and habits are finished', async ({ page }, info) =>
   await expect(score).toContainText('All done');
 });
 
-test('runs a 25 minute focus session and logs it', async ({ page }, info) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('runs a deep focus session on a task and logs it', async ({ page }, info) => {
   await page.clock.install();
   await openWith(page, course([60]));
   await addTo(page, ['Step 1']);
-  const clock = page.getByRole('region', { name: 'Clock', exact: true });
-  await expect(clock).toContainText('01:00:00');
-  await clock.getByRole('button', { name: '25 minutes' }).focus();
+  const focus = page.getByRole('region', { name: 'Deep focus', exact: true });
+  await expect(focus).toContainText('50:00');
+  await focus.getByRole('button', { name: '25 minutes' }).focus();
   await page.keyboard.press('Enter');
-  await expect(clock.getByRole('button', { name: '25 minutes' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(clock).toContainText('25:00');
-  await clock.screenshot({ path: `playwright-report/screens/focus-${info.project.name}.png` });
+  await expect(focus.getByRole('button', { name: '25 minutes' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(focus.getByLabel('What to focus on')).toHaveValue('s1');
+  await focus.screenshot({ path: `playwright-report/screens/focus-${info.project.name}.png` });
 
-  await clock.getByRole('button', { name: 'Start focus timer' }).click();
+  await focus.getByRole('button', { name: 'Start focus' }).click();
   await page.clock.runFor(60_000);
-  await expect(clock).toContainText('24:00');
-  // One late tick, as in a background tab, still counts the whole minute.
-  await page.clock.fastForward(60_000);
-  await page.clock.runFor(1000);
-  await expect(clock).toContainText('22:59');
-  // A long gap means the laptop slept, so it isn't counted.
+  await expect(focus).toContainText(/2(4:00|3:5\d)/);
+  await focus.getByRole('button', { name: 'Pause' }).click();
+  await expect(focus).toContainText('Paused');
+  const left = focus.getByRole('timer');
+  const paused = await left.innerText();
+  await page.clock.runFor(60_000);
+  await expect(left).toHaveText(paused);
+  await focus.getByRole('button', { name: 'Resume' }).click();
+  await page.clock.runFor(60_000);
+  await expect(focus).toContainText(/2(3:00|2:5\d)/);
+  await focus.screenshot({ path: `playwright-report/screens/focus-running-${info.project.name}.png` });
+  // A long gap means the laptop slept: it pauses instead of counting it.
   await page.clock.fastForward(3_600_000);
-  await expect(clock).toContainText(/22:5\d/);
+  await expect(focus).toContainText('Paused');
+  await expect(focus).toContainText(/2(3:00|2:5\d)/);
+  await focus.getByRole('button', { name: 'Resume' }).click();
   await page.clock.runFor(23 * 60_000);
-  await expect(clock).toContainText('25 minutes done. Log it.');
-  await clock.screenshot({ path: `playwright-report/screens/focus-done-${info.project.name}.png` });
-  await clock.getByRole('button', { name: 'Log session and reset timer' }).click();
-  await clock.getByRole('button', { name: '25 minutes' }).click(); // back to the task's own estimate
-  await expect(clock).toContainText('35:00');
+  await expect(focus).toContainText('Session complete');
+  await focus.screenshot({ path: `playwright-report/screens/focus-done-${info.project.name}.png` });
+  await focus.getByRole('button', { name: 'Log 25m' }).click();
+  await expect(focus).toContainText('25m focused today');
+  await expect(focus).toContainText('25:00');
+});
+
+test('deep focus needs no task and keeps going across pages and a refresh', async ({ page }) => {
+  await page.goto('/');
+  const focus = page.getByRole('region', { name: 'Deep focus', exact: true });
+  await focus.getByRole('button', { name: 'Open, no end time' }).click();
+  await focus.getByRole('button', { name: 'Start focus' }).click();
+  await expect(focus).toContainText('No particular task');
+  await page.evaluate(() => history.pushState(null, '', '/guides')); // leaves without reloading
+  await page.waitForTimeout(1500);
+  await page.goto('/');
+  await expect(focus).toContainText('Focusing now');
+  await expect(focus.getByRole('timer')).toHaveText(/00:0[1-9]/);
+  await focus.getByRole('button', { name: 'Cancel' }).click();
+  await expect(focus).toContainText('Ready when you are');
+  await page.reload();
+  await expect(focus).toContainText('Ready when you are');
+});
+
+test.describe('living wallpaper', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  test.slow(); // The test browser has no graphics chip, so it paints the moving picture in software.
+
+  test('the same picture moves, and finishing something sends an arrow into the sun', async ({ page }, info) => {
+    const errors: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    await openWith(page, course([30]));
+    const scene = page.getByTestId('living-scene');
+    await expect(page.locator('[data-testid=backdrop] img').first()).toHaveAttribute('src', '/backgrounds/trinity-sunrise.webp');
+    await expect(scene).toHaveAttribute('data-live', /full|light/);
+    await expect(scene).not.toHaveAttribute('data-arrows');
+    await page.addStyleTag({ content: '.dash-backdrop-image, .dash-backdrop-rays, .dash-backdrop-light { animation: none !important }' });
+    const first = await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 400 } });
+    await page.waitForTimeout(600);
+    expect(first.equals(await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 400 } }))).toBe(false);
+
+    await page.getByRole('textbox', { name: 'New habit' }).fill('Read');
+    await page.getByRole('button', { name: 'Add habit' }).click();
+    await page.getByRole('region', { name: 'Deep focus', exact: true }).getByRole('button', { name: 'Start focus' }).click();
+    await page.getByRole('checkbox', { name: 'Read, done today' }).click();
+    await expect(scene).toHaveAttribute('data-arrows', '1');
+    await page.evaluate(() => scrollTo(0, 0));
+    for (const n of [1, 2, 3]) {
+      await page.waitForTimeout(350);
+      await page.screenshot({ path: `playwright-report/screens/live-${n}-${info.project.name}.png` });
+    }
+    await page.getByRole('checkbox', { name: 'Read, done today' }).click(); // undoing it sends nothing
+    await expect(scene).toHaveAttribute('data-arrows', '1');
+    expect(errors).toEqual([]);
+  });
+
+  for (const full of [false, true])
+  test(`text stays readable while the picture moves ${full ? 'in full sun' : 'at first light'}`, async ({ page }, info) => {
+    await openWith(page, ...(full ? [sunUp('sunrise')] : []));
+    await expect(page.getByTestId('living-scene')).toHaveAttribute('data-live', /full|light/);
+    await page.addStyleTag({ content: '[data-testid=living-scene] canvas, [data-testid=living-air] canvas { visibility: visible !important }' });
+    const ratios = [];
+    for (let i = 0; i < 3; i++) {
+      ratios.push(...await contrast(page, '.dash-hero'));
+      await page.waitForTimeout(700);
+    }
+    await page.evaluate(() => scrollTo(0, 400));
+    ratios.push(...await contrast(page, '.dash-panel'));
+    console.log(info.project.name, 'live', full, 'lowest', Math.min(...ratios.map((r) => r.worst)));
+    expect(ratios.filter((r) => r.worst < r.needed)).toEqual([]);
+  });
+});
+
+test('the wallpaper stays still for anyone who asked for less motion', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('living-scene')).toHaveAttribute('data-live', 'still');
 });
 
 test('each account has its own card, and keeps the links pasted into it', async ({ page }, info) => {

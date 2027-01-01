@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Settings } from '@/lib/schemas';
+import { LivingScene } from './LivingScene';
 
 const ART: Record<'sunrise' | 'art' | 'sunset', string> = {
   sunrise: '/backgrounds/trinity-sunrise.webp',
@@ -46,6 +47,8 @@ function EmberCanvas() {
     let embers: Ember[] = [];
     let frame = 0;
     let last = 0;
+    const pointer = { x: -999, y: -999 };
+    const onPointer = (e: PointerEvent) => Object.assign(pointer, { x: e.clientX, y: e.clientY });
 
     const resize = () => {
       width = canvas.clientWidth;
@@ -65,6 +68,13 @@ function EmberCanvas() {
       ctx.clearRect(0, 0, width, height);
       embers.forEach((e, i) => {
         e.y -= e.speed * dt;
+        // Sparks part around the cursor.
+        const [dx, dy] = [e.x - pointer.x, e.y - pointer.y];
+        const near = Math.hypot(dx, dy);
+        if (near > 0 && near < 130) {
+          e.x += (dx / near) * (130 - near) * 1.6 * dt;
+          e.y += (dy / near) * (130 - near) * 1.6 * dt;
+        }
         if (e.y < -8) embers[i] = spawn(width, height, false);
         const flicker = 0.55 + 0.35 * Math.sin(time / 420 + e.phase);
         ctx.globalAlpha = flicker * Math.min(1, Math.max(0, e.y / (height * 0.45)));
@@ -87,11 +97,13 @@ function EmberCanvas() {
     observer.observe(canvas);
     resize();
     sync();
+    window.addEventListener('pointermove', onPointer, { passive: true });
     document.addEventListener('visibilitychange', sync);
     reduced.addEventListener('change', sync);
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      window.removeEventListener('pointermove', onPointer);
       document.removeEventListener('visibilitychange', sync);
       reduced.removeEventListener('change', sync);
     };
@@ -101,8 +113,9 @@ function EmberCanvas() {
 }
 
 /** `light` runs from 0 (first light, nothing finished) to 1 (full sun, everything finished). */
-export function LiveBackdrop({ settings, light }: { settings: Settings; light: number }) {
+export function LiveBackdrop({ settings, light, finished }: { settings: Settings; light: number; finished: number }) {
   const { dashboardBackground: kind, customBackgroundUrl } = settings;
+  const air = useRef<HTMLDivElement>(null);
   if (kind === 'plain') return null;
   const src = kind === 'custom' ? customBackgroundUrl : ART[kind];
 
@@ -122,6 +135,7 @@ export function LiveBackdrop({ settings, light }: { settings: Settings; light: n
           {/* The same picture added to itself: the sun and sky brighten, the silhouettes stay black. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt="" referrerPolicy="no-referrer" className="dash-backdrop-bright absolute inset-0 h-full w-full object-cover" />
+          {kind === 'sunrise' && <LivingScene src={src} light={light} finished={finished} air={air} />}
           {kind === 'sunrise' && <div className="dash-backdrop-rays" />}
         </div>
       )}
@@ -129,6 +143,8 @@ export function LiveBackdrop({ settings, light }: { settings: Settings; light: n
       <div className="dash-backdrop-dawn absolute inset-0" />
       <div className="dash-backdrop-light absolute inset-0" />
       <div className="dash-backdrop-shade absolute inset-0" />
+      {/* Birds, melody and arrows: above the shadow, drifting in step with the picture. */}
+      {kind === 'sunrise' && <div ref={air} className="dash-backdrop-image absolute inset-x-0 top-0" data-testid="living-air" />}
       <EmberCanvas />
     </div>
   );

@@ -3,7 +3,6 @@
 import {
   AlertTriangle,
   Check,
-  Clock,
   Dumbbell,
   Flame,
   Minus,
@@ -12,8 +11,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
-import { FocusTimer } from '@/components/today/FocusTimer';
-import type { TodayBlockItem } from '@/components/today/TodayLayoutStage';
 import { detectBackToBackHardLegAndRun, formatRunPace } from '@/lib/domain/fitness';
 import {
   computeHabitStreak,
@@ -31,9 +28,10 @@ import { EmptyNote, Panel } from './Panel';
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-// ---------------------------------------------------------------- Clock + focus timer
+// ---------------------------------------------------------------- Clock
 
-function LiveClock() {
+/** The Dublin time and date, at the start of the day line. */
+export function LiveClock({ dateCaption }: { dateCaption: string }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000);
@@ -42,53 +40,19 @@ function LiveClock() {
   const { hour, minute, second } = getDublinParts(now);
   const two = (n: number) => String(n).padStart(2, '0');
   return (
-    <p
-      role="timer"
-      aria-label={`${two(hour)}:${two(minute)} Dublin time`}
-      className="font-title-display flex items-baseline font-num leading-none text-text"
-    >
-      <span className="text-[clamp(3.25rem,5vw,4.25rem)]">
-        {two(hour)}:{two(minute)}
-      </span>
-      <span className="ml-2 text-xl text-muted">{two(second)}</span>
-    </p>
-  );
-}
-
-export function ClockCard({
-  dateCaption,
-  activeBlock,
-  onLogMinutes,
-  onTimerRunningChange,
-  className,
-}: {
-  dateCaption: string;
-  activeBlock: TodayBlockItem | undefined;
-  onLogMinutes: (id: string, minutes: number) => void;
-  onTimerRunningChange: (running: boolean) => void;
-  className?: string;
-}) {
-  return (
-    <Panel title="Clock" icon={Clock} className={className}>
-      <LiveClock />
-      <p className="mt-2 text-[13px] text-muted">{dateCaption}, Dublin</p>
-      <div className="mt-5 flex flex-1 flex-col justify-end hairline-t pt-4">
-        {activeBlock ? (
-          <FocusTimer
-            taskTitle={activeBlock.title}
-            estimateMinutes={activeBlock.estimateMinutes}
-            actualMinutes={activeBlock.actualMinutes}
-            onLogMinutes={(mins) => onLogMinutes(activeBlock.taskId, mins)}
-            onRunningChange={onTimerRunningChange}
-            sessions
-          />
-        ) : (
-          <p className="text-sm leading-relaxed text-muted">
-            Your focus timer appears here when today has a task.
-          </p>
-        )}
-      </div>
-    </Panel>
+    <div className="min-w-0">
+      <p
+        role="timer"
+        aria-label={`${two(hour)}:${two(minute)} Dublin time`}
+        className="font-title-display flex items-baseline font-num leading-none text-text"
+      >
+        <span className="text-[2.6rem]">
+          {two(hour)}:{two(minute)}
+        </span>
+        <span className="ml-2 text-base text-muted">{two(second)}</span>
+      </p>
+      <p className="mt-1.5 text-[13px] text-muted">{dateCaption}, Dublin</p>
+    </div>
   );
 }
 

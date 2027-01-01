@@ -181,52 +181,6 @@ function CoursesForm({ tracks, onDone }: { tracks: CourseTrack[]; onDone: () => 
   );
 }
 
-// ---------------------------------------------------------------- Claude + Duet
-
-export function AssistantCard({ className }: { className?: string }) {
-  const { state } = useSecondBrain();
-  const links = useLinks(['ql-claude', 'ql-claude-duet']);
-  const waiting = state.agentMissions.filter((m) => m.stage !== 'reviewed');
-
-  return (
-    <Panel
-      title="Claude and Duet"
-      icon={Bot}
-      href="/agents"
-      className={className}
-      action={<EditLinksButton links={links} title="Claude and Duet" />}
-    >
-      <div className="grid grid-cols-2 gap-2">
-        {links.map((link) => (
-          <LinkTile key={link.id} link={link} />
-        ))}
-      </div>
-      {waiting.length === 0 ? (
-        <EmptyNote
-          action={
-            <Link href="/agents" className="dash-secondary">
-              Start a mission
-            </Link>
-          }
-        >
-          Work you hand to an assistant waits here until you&apos;ve reviewed the reply.
-        </EmptyNote>
-      ) : (
-        <ul className="mt-3 divide-y divide-[rgba(243,236,228,0.08)]">
-          {waiting.slice(0, 5).map((m) => (
-            <li key={m.id} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
-              <span className="truncate text-text">{m.title}</span>
-              <span className={`shrink-0 text-[13px] ${m.stage === 'reply_in' ? 'text-ember' : 'text-muted'}`}>
-                {m.stage === 'ready' ? 'Ready to send' : m.stage === 'sent' ? 'Sent' : 'Review reply'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
-}
-
 // ---------------------------------------------------------------- Chess
 
 export function ChessCard({ className }: { className?: string }) {
@@ -293,7 +247,7 @@ export function NotionCard({ className }: { className?: string }) {
       className={className}
       action={<EditLinksButton links={links} title="Notion library" />}
     >
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {links.map((link) => (
           <LinkTile key={link.id} link={link} />
         ))}

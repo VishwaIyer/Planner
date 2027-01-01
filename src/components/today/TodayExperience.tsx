@@ -193,7 +193,7 @@ export function TodayExperience() {
     const endedAt = new Date();
     const startedAt = new Date(endedAt.getTime() - addedMinutes * 60_000);
     actions.logTime({
-      taskId,
+      taskId: task ? taskId : null,
       goalId: task?.goalId ?? null,
       dateKey: todayKey,
       startedAt: startedAt.toISOString(),

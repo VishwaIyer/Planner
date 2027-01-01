@@ -1,17 +1,17 @@
 'use client';
 
 import {
-  AssistantCard,
   ChessCard,
   CodingCard,
   CoursesCard,
   NotionCard,
 } from '@/components/dashboard/LinkCards';
 import { AccountCard } from '@/components/dashboard/ContentCards';
+import { FocusCard } from '@/components/dashboard/FocusCard';
 import { ConceptsCard, GyanCard } from '@/components/dashboard/FeedCards';
 import {
-  ClockCard,
   HabitsFoodCard,
+  LiveClock,
   TrainingCard,
 } from '@/components/dashboard/LifeCards';
 import { LiveBackdrop } from '@/components/dashboard/LiveBackdrop';
@@ -63,11 +63,10 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
   const { now, blocks } = props;
   const todayKey = getDublinParts(now).dateKey;
   const score = computeDayScore(blocks, state.habits, state.habitLogs, todayKey);
-  const activeBlock = blocks.find((b) => b.taskId === props.activeBlockId) ?? blocks[0];
 
   return (
     <div className="relative flex-1">
-      <LiveBackdrop settings={state.settings} light={score.ratio} />
+      <LiveBackdrop settings={state.settings} light={score.ratio} finished={score.done} />
       <div className="relative z-10 mx-auto w-full max-w-[1480px] px-4 pb-14 pt-6 sm:px-6 lg:px-8 lg:pt-8">
         <div className="dash-hero flex min-h-[66svh] flex-col justify-end gap-6 xl:min-h-[54svh] xl:justify-between">
         <header>
@@ -78,23 +77,28 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
             <p className="mt-1 font-num text-[13px] text-muted">{props.dayOfYearLabel}</p>
         </header>
 
-        <div className="dash-panel flex flex-col gap-x-8 gap-y-2 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="dash-panel grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:flex sm:gap-x-8">
+        <LiveClock dateCaption={props.dateCaption} />
+        <div className="sm:order-last">
+          <DayRing done={score.done} total={score.total} />
+        </div>
         <Horizon
-          className="sm:flex-1"
+          className="col-span-2 sm:flex-1"
           now={now}
           focusedMinutesToday={props.focusedMinutesToday}
           capacityMinutes={props.capacityMinutes}
           activeTimerRunning={props.timerRunning}
         />
-        <DayRing done={score.done} total={score.total} />
         </div>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-12">
-          <ClockCard
+          <FocusCard
             className="xl:col-span-3"
-            dateCaption={props.dateCaption}
-            activeBlock={activeBlock}
+            blocks={blocks}
+            activeBlockId={props.activeBlockId}
+            focusedMinutesToday={props.focusedMinutesToday}
+            onSelectActive={props.onSelectActive}
             onLogMinutes={props.onLogMinutes}
             onTimerRunningChange={props.onTimerRunningChange}
           />
@@ -107,10 +111,9 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
           <AccountCard account="vagabond" className="xl:col-span-4" />
           <AccountCard account="chess" className="xl:col-span-4" />
           <AccountCard account="vishi" className="lg:col-span-2 xl:col-span-4" />
-          <CoursesCard className="xl:col-span-4" />
-          <AssistantCard className="xl:col-span-4" />
-          <CodingCard className="lg:col-span-2 xl:col-span-4" />
-          <NotionCard className="lg:col-span-2 xl:col-span-12" />
+          <CoursesCard className="xl:col-span-4 xl:row-span-2" />
+          <CodingCard className="xl:col-span-8" />
+          <NotionCard className="lg:col-span-2 xl:col-span-8" />
         </div>
       </div>
     </div>

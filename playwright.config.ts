@@ -20,6 +20,8 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
     colorScheme: 'dark',
+    // Still by default, so tests don't race the moving wallpaper. Its own tests turn motion on.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     {

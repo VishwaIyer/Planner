@@ -26,8 +26,10 @@ Read `PRD.md` at the start of every phase. The earlier Ember 27 specification is
 Vishwa approved a live card dashboard as the default Today layout. It applies to `/` with `todayLayout: 'dashboard'`; every other page keeps the rules above.
 - Cards, a bright artwork background (Shiva, Krishna, Karna; golden sunrise by default) and drifting embers are allowed here.
 - Keep it lively: the picture opens bright, with the figures visible above the cards. Vishwa asked for this; do not darken it.
+- Deep focus sits first in the top row. Its session lives in `src/lib/focus/deepFocus.ts`, so it keeps running across pages and refreshes. The clock is at the start of the day line.
 - Panels are warm smoke and near-opaque. No `backdrop-filter`. Shared styles are the `dash-*` classes in `globals.css`.
 - The background brightens from first light to full sun as today's tasks and habits are finished. The day ring says what is ahead instead of showing 0%.
+- The sunrise picture itself is alive (`LivingScene.tsx`): cloth, clouds, mist, river and waterfalls move, birds cross, Krishna's melody drifts, and a finished task or habit sends Karna's arrow into the sun. Never replace the picture to add an effect.
 - The background pauses when the tab is hidden and stays still under reduced motion.
 - Text placed directly on the artwork must still meet AA at the brightest point of the image.
 - Cards show real data or an empty state. Never sample data.
