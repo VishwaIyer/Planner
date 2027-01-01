@@ -426,7 +426,7 @@ export function ClientsCrm() {
 
                   <div className="mt-3 flex flex-col divide-y divide-[var(--hairline)]">
                     {list.length === 0 ? (
-                      <p className="py-6 text-xs text-muted/70">Empty.</p>
+                      <p className="py-6 text-xs text-muted/90">Empty.</p>
                     ) : (
                       list.map((client) => {
                         const stageIdx = STAGES.findIndex((s) => s.key === client.stage);
@@ -570,7 +570,7 @@ export function ClientsCrm() {
                     value={draft.name}
                     onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                     placeholder="Aoife Byrne"
-                    className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/50"
+                    className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                   />
                 </div>
                 <div>
@@ -583,7 +583,7 @@ export function ClientsCrm() {
                     value={draft.company}
                     onChange={(e) => setDraft({ ...draft, company: e.target.value })}
                     placeholder="Harbour Logistics Cork"
-                    className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/50"
+                    className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                   />
                 </div>
               </div>
@@ -640,7 +640,7 @@ export function ClientsCrm() {
                     value={draft.nextAction}
                     onChange={(e) => setDraft({ ...draft, nextAction: e.target.value })}
                     placeholder="Send 2-page AI audit scope"
-                    className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/50"
+                    className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                   />
                 </div>
                 <div>
@@ -680,7 +680,7 @@ export function ClientsCrm() {
                   value={draft.notes}
                   onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
                   placeholder="Pain points, deliverables, scope..."
-                  className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 text-sm text-text placeholder:text-muted/50"
+                  className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
 
@@ -744,7 +744,7 @@ export function ClientsCrm() {
                                 }))
                               }
                               placeholder="Week 1 retainer"
-                              className="min-h-[44px] flex-1 min-w-[140px] border border-[var(--hairline)] bg-ink px-2.5 text-xs text-text placeholder:text-muted/50"
+                              className="min-h-[44px] flex-1 min-w-[140px] border border-[var(--hairline)] bg-ink px-2.5 text-xs text-text placeholder:text-muted/90"
                             />
                             <input
                               type="text"
@@ -757,7 +757,7 @@ export function ClientsCrm() {
                                 }))
                               }
                               placeholder={`Amount (${project.currency})`}
-                              className="min-h-[44px] w-28 border border-[var(--hairline)] bg-ink px-2.5 font-num text-xs text-text placeholder:text-muted/50"
+                              className="min-h-[44px] w-28 border border-[var(--hairline)] bg-ink px-2.5 font-num text-xs text-text placeholder:text-muted/90"
                             />
                             <button
                               type="button"
@@ -780,7 +780,7 @@ export function ClientsCrm() {
                     value={newProjTitle}
                     onChange={(e) => setNewProjTitle(e.target.value)}
                     placeholder="New project title"
-                    className="min-h-[44px] flex-1 min-w-[160px] border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/50"
+                    className="min-h-[44px] flex-1 min-w-[160px] border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                   />
                   <input
                     type="text"
@@ -788,7 +788,7 @@ export function ClientsCrm() {
                     value={newProjWeeklyFee}
                     onChange={(e) => setNewProjWeeklyFee(e.target.value)}
                     placeholder="Weekly fee"
-                    className="min-h-[44px] w-28 border border-[var(--hairline)] bg-ink px-3 font-num text-sm text-text placeholder:text-muted/50"
+                    className="min-h-[44px] w-28 border border-[var(--hairline)] bg-ink px-3 font-num text-sm text-text placeholder:text-muted/90"
                   />
                   <select
                     aria-label="Project currency"

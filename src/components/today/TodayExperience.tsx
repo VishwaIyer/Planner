@@ -405,7 +405,7 @@ export function TodayExperience() {
                   <button
                     type="button"
                     onClick={handleTurnIntoContent}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[rgba(243,236,228,0.16)] px-3 text-xs text-text hover:border-ember"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[rgba(255,214,160,0.24)] px-3 text-xs text-text hover:border-ember"
                   >
                     <Clapperboard className="h-3.5 w-3.5" strokeWidth={1.5} />
                     <span>Turn into content</span>
@@ -413,7 +413,7 @@ export function TodayExperience() {
                   <button
                     type="button"
                     onClick={handleAddToProofMap}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[rgba(243,236,228,0.16)] px-3 text-xs text-text hover:border-ember"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[rgba(255,214,160,0.24)] px-3 text-xs text-text hover:border-ember"
                   >
                     <Target className="h-3.5 w-3.5" strokeWidth={1.5} />
                     <span>Add to proof map</span>
@@ -461,7 +461,7 @@ export function TodayExperience() {
           <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/80" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,480px)] -translate-x-1/2 -translate-y-1/2 rounded-md border border-[rgba(243,236,228,0.16)] bg-raised p-6 text-text shadow-2xl"
+            className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,480px)] -translate-x-1/2 -translate-y-1/2 rounded-md border border-[rgba(255,214,160,0.24)] bg-raised p-6 text-text shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <Dialog.Title className="font-title-display text-lg text-text">

@@ -101,7 +101,7 @@ export function Horizon({
       </div>
 
       {/* Subtle time scale below the line */}
-      <div className="relative mt-1 h-4 text-[11px] font-num text-muted/70">
+      <div className="relative mt-1 h-4 text-[11px] font-num text-muted/90">
         {MAJOR_TICKS.filter((h) => h === 0 || h === 6 || h === 12 || h === 18 || h === 24).map(
           (hour) => {
             const left = (hour / 24) * 100;

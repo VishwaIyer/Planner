@@ -135,7 +135,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
         <button
           type="button"
           onClick={() => (showForm ? resetForm() : setShowForm(true))}
-          className="inline-flex min-h-[44px] items-center gap-2 border border-white/15 bg-raised px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
+          className="inline-flex min-h-[44px] items-center gap-2 border border-[rgba(255,214,160,0.24)] bg-raised px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
         >
           {showForm ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
           <span>{showForm ? 'Close' : 'New Recipe'}</span>
@@ -163,7 +163,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. System Design Critique"
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                 required
               />
             </div>
@@ -176,7 +176,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
                 id="recipe-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as AgentRecipeCategory)}
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               >
                 {CATEGORIES.filter((c) => c.value !== 'all').map((c) => (
                   <option key={c.value} value={c.value}>
@@ -194,7 +194,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
                 id="recipe-agent"
                 value={recommendedAgentId}
                 onChange={(e) => setRecommendedAgentId(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               >
                 {state.agents.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -215,7 +215,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What this recipe produces"
-              className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+              className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
             />
           </div>
 
@@ -231,7 +231,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
                   key={chip}
                   type="button"
                   onClick={() => insertVariable(chip)}
-                  className="min-h-[36px] border border-white/15 bg-ink px-2.5 font-num text-xs text-muted transition-colors hover:border-ember hover:text-text"
+                  className="min-h-[36px] border border-[rgba(255,214,160,0.24)] bg-ink px-2.5 font-num text-xs text-muted transition-colors hover:border-ember hover:text-text"
                 >
                   {`{{${chip}}}`}
                 </button>
@@ -243,7 +243,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
               value={promptTemplate}
               onChange={(e) => setPromptTemplate(e.target.value)}
               placeholder="Date: {{today}}. Help me break down {{task}}..."
-              className="w-full border border-white/15 bg-ink px-3 py-2.5 font-num text-xs leading-relaxed text-text"
+              className="w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 py-2.5 font-num text-xs leading-relaxed text-text"
               required
             />
           </div>
@@ -280,7 +280,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter recipes by title or variable..."
             aria-label="Filter recipes"
-            className="min-h-[44px] w-full border border-white/15 bg-surface pl-10 pr-3 text-sm text-text placeholder:text-muted/60"
+            className="min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface pl-10 pr-3 text-sm text-text placeholder:text-muted/90"
           />
         </div>
 
@@ -351,7 +351,7 @@ export function RecipesLibrary({ onSelectRecipe }: RecipesLibraryProps) {
                       {recipe.variables.map((v) => (
                         <span
                           key={v}
-                          className="border border-white/10 bg-surface px-2 py-0.5 font-num text-xs text-muted"
+                          className="border border-[rgba(255,214,160,0.16)] bg-surface px-2 py-0.5 font-num text-xs text-muted"
                         >
                           {`{{${v}}}`}
                         </span>

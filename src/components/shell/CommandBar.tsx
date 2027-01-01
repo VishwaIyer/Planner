@@ -341,7 +341,7 @@ export function CommandBar({ open, onOpenChange }: CommandBarProps) {
         <Dialog.Content
           onKeyDown={handleKeyDown}
           aria-describedby={undefined}
-          className="fixed left-1/2 top-[12vh] z-50 w-[min(92vw,620px)] -translate-x-1/2 overflow-hidden rounded-md border border-[rgba(243,236,228,0.14)] bg-raised text-text shadow-2xl"
+          className="fixed left-1/2 top-[12vh] z-50 w-[min(92vw,620px)] -translate-x-1/2 overflow-hidden rounded-md border border-[rgba(255,214,160,0.21)] bg-raised text-text shadow-2xl"
         >
           <Dialog.Title className="sr-only">Command bar</Dialog.Title>
 
@@ -353,7 +353,7 @@ export function CommandBar({ open, onOpenChange }: CommandBarProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Jump anywhere, search, add task (45m #video fri), or log expense (12.50 lunch)..."
-              className="min-h-[36px] flex-1 bg-transparent text-sm text-text placeholder:text-muted/70 focus:outline-none"
+              className="min-h-[36px] flex-1 bg-transparent text-sm text-text placeholder:text-muted/90 focus:outline-none"
             />
             <Dialog.Close asChild>
               <button

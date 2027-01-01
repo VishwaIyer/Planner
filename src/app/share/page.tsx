@@ -32,7 +32,7 @@ function ShareTargetHandler() {
   return (
     <main className="mx-auto max-w-xl px-6 py-16">
       <h1 className="text-3xl font-light tracking-tight text-text">Captured to Inbox</h1>
-      <div className="mt-6 border-t border-white/10 pt-6">
+      <div className="mt-6 border-t border-[rgba(255,214,160,0.16)] pt-6">
         {savedSummary ? (
           <p className="text-base text-muted">
             Saved <span className="text-text">{savedSummary}</span> into your Inbox for one-tap triage.
@@ -51,7 +51,7 @@ function ShareTargetHandler() {
           </Link>
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center border border-white/15 px-5 py-2.5 text-sm text-text transition-colors hover:bg-raised"
+            className="inline-flex min-h-[44px] items-center border border-[rgba(255,214,160,0.24)] px-5 py-2.5 text-sm text-text transition-colors hover:bg-raised"
           >
             Back to Today
           </Link>

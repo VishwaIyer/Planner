@@ -475,7 +475,7 @@ export function BudgetWorkspace() {
               }}
               aria-label="Fast entry"
               placeholder='Fast entry: "12.50 lunch" or "850 inr chai"'
-              className="min-h-[44px] flex-1 border border-[var(--hairline)] bg-surface px-4 text-sm text-text placeholder:text-muted/60"
+              className="min-h-[44px] flex-1 border border-[var(--hairline)] bg-surface px-4 text-sm text-text placeholder:text-muted/90"
             />
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -632,7 +632,7 @@ export function BudgetWorkspace() {
                 <div key={group.key} className="mt-6">
                   <h3 className="text-xs text-muted">{group.label}</h3>
                   {cats.length === 0 ? (
-                    <p className="mt-2 py-2 text-xs text-muted/60">No {group.label.toLowerCase()} planned yet.</p>
+                    <p className="mt-2 py-2 text-xs text-muted/90">No {group.label.toLowerCase()} planned yet.</p>
                   ) : (
                     <div className="mt-2 divide-y divide-[var(--hairline)] hairline-t">
                       {cats.map((cat) => {
@@ -1061,7 +1061,7 @@ export function BudgetWorkspace() {
                 value={closeDecision || monthPlan?.closeSummary?.nextMonthDecision || ''}
                 onChange={(e) => setCloseDecision(e.target.value)}
                 placeholder="Example: Cook weekday dinners and pause unused cloud GPU instances."
-                className="mt-1.5 w-full border border-[var(--hairline)] bg-surface p-3 text-sm text-text placeholder:text-muted/50"
+                className="mt-1.5 w-full border border-[var(--hairline)] bg-surface p-3 text-sm text-text placeholder:text-muted/90"
               />
             </div>
             <div className="flex items-center gap-3">

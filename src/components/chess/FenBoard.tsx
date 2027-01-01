@@ -165,7 +165,7 @@ export function FenBoard({
   if (!parsed.ok) {
     return (
       <div
-        className={`flex aspect-square w-full max-w-[320px] flex-col items-center justify-center border border-white/10 bg-surface p-6 text-center ${className}`}
+        className={`flex aspect-square w-full max-w-[320px] flex-col items-center justify-center border border-[rgba(255,214,160,0.16)] bg-surface p-6 text-center ${className}`}
         role="img"
         aria-label="Invalid FEN position"
       >
@@ -183,7 +183,7 @@ export function FenBoard({
     <div className={`inline-block w-full ${className}`} style={{ maxWidth: size }}>
       <svg
         viewBox={`0 0 ${boardPx} ${boardPx}`}
-        className="block h-auto w-full border border-white/15 bg-surface select-none"
+        className="block h-auto w-full border border-[rgba(255,214,160,0.24)] bg-surface select-none"
         role="img"
         aria-label={`Chess position, ${parsed.sideToMove === 'w' ? 'White' : 'Black'} to move`}
       >
@@ -203,11 +203,11 @@ export function FenBoard({
 
             // Quiet Cinematic board tones: warm sand vs warm umber
             const fill = isHighlighted
-              ? '#7A3A10'
+              ? '#A8541A'
               : isLight
-                ? '#4A4037'
-                : '#231E1A';
-            const coordColor = isLight ? '#1C1815' : '#A3978B';
+                ? '#8A6A48'
+                : '#4A2F1A';
+            const coordColor = isLight ? '#1C0F05' : '#E0D2BF';
 
             return (
               <g key={squareName}>

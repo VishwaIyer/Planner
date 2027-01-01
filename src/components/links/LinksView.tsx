@@ -181,7 +181,7 @@ export function LinksView() {
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder="Paste URL (https://...)"
             aria-label="URL to save"
-            className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+            className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
           />
           <button
             type="button"
@@ -202,7 +202,7 @@ export function LinksView() {
             onChange={(e) => setTitleInput(e.target.value)}
             placeholder="Title (auto-filled or manual)"
             aria-label="Link title"
-            className="min-h-[44px] border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+            className="min-h-[44px] border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
           />
           <input
             type="text"
@@ -210,7 +210,7 @@ export function LinksView() {
             onChange={(e) => setReason(e.target.value)}
             placeholder="Why did you save this?"
             aria-label="Reason for saving"
-            className="min-h-[44px] border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+            className="min-h-[44px] border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
           />
           <div className="flex gap-2">
             <input
@@ -219,7 +219,7 @@ export function LinksView() {
               onChange={(e) => setTagsRaw(e.target.value)}
               placeholder="Tags (comma-separated)"
               aria-label="Tags"
-              className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+              className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
             />
             <button
               type="submit"
@@ -298,7 +298,7 @@ export function LinksView() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter links by title, domain, tag, or reason..."
               aria-label="Filter tech links"
-              className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-surface pl-10 pr-4 text-sm text-text placeholder:text-muted/60"
+              className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-surface pl-10 pr-4 text-sm text-text placeholder:text-muted/90"
             />
           </div>
           <div className="flex items-center gap-1">

@@ -1,28 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0B0908;
-  --color-surface: #14110F;
-  --color-raised: #1C1815;
+  --color-ink: #2E1C0E;
+  --color-surface: #3D2814;
+  --color-raised: #4B321D;
   --color-text: #F3ECE4;
-  --color-muted: #A3978B;
+  --color-muted: #CDBFAE;
   --color-ember: #FF7A1A;
-  --color-ember-dim: #7A3A10;
+  --color-ember-dim: #8F4514;
 
   --font-sans: "Archivo Variable", "Archivo", system-ui, -apple-system, sans-serif;
 }
 
 :root {
   color-scheme: dark;
-  --ink: #0B0908;
-  --surface: #14110F;
-  --raised: #1C1815;
+  --ink: #2E1C0E;
+  --surface: #3D2814;
+  --raised: #4B321D;
   --text: #F3ECE4;
-  --muted: #A3978B;
+  --muted: #CDBFAE;
   --ember: #FF7A1A;
-  --ember-dim: #7A3A10;
-  --hairline: rgba(243, 236, 228, 0.1);
-  --hairline-strong: rgba(243, 236, 228, 0.18);
+  --ember-dim: #8F4514;
+  --hairline: rgba(255, 214, 160, 0.16);
+  --hairline-strong: rgba(255, 214, 160, 0.28);
 }
 
 html,
@@ -34,6 +34,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
   /* clip, not hidden: hidden makes body a scroll container, which breaks the sticky sidebar. */
   overflow-x: clip;
+}
+
+/* Every page: morning light falling from the top, settling into warm brown. */
+.warm-page {
+  background: linear-gradient(180deg, #5e3511 0, #42270f 420px, #2e1c0e 1100px) no-repeat var(--ink);
+}
+.warm-side {
+  background: linear-gradient(180deg, #54300f, #3a2310 60%, #2e1c0e);
 }
 
 /* Variable Archivo width-axis helpers */
@@ -90,9 +98,7 @@ body {
 /* Dashboard only: smoked panels over the live background. No backdrop blur, it stutters over motion. */
 @layer components {
   .dash-panel {
-    /* Warm smoke; the lighter grey keeps small text readable when the sun is behind a card. */
-    --muted: #cdbfae;
-    --color-muted: #cdbfae;
+    /* Warm smoke over the picture. */
     background: linear-gradient(180deg, rgba(46, 30, 18, 0.88), rgba(30, 19, 11, 0.9));
     border: 1px solid rgba(255, 214, 160, 0.22);
     border-radius: 14px;

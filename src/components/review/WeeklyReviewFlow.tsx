@@ -234,7 +234,7 @@ export function WeeklyReviewFlow() {
                 value={wins}
                 onChange={(e) => setWins(e.target.value)}
                 placeholder="Shipped a feature, solved a tough DSA pattern, had a strong call..."
-                className="mt-2 w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface p-3.5 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                className="mt-2 w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface p-3.5 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
               />
             </div>
           </div>
@@ -277,7 +277,7 @@ export function WeeklyReviewFlow() {
                 value={slipped}
                 onChange={(e) => setSlipped(e.target.value)}
                 placeholder="Overestimated energy after lectures, scope was too vague..."
-                className="mt-2 w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface p-3.5 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                className="mt-2 w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface p-3.5 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
               />
             </div>
           </div>
@@ -390,7 +390,7 @@ export function WeeklyReviewFlow() {
                     setPriorities(next);
                   }}
                   placeholder={`Priority #${idx + 1} for next week`}
-                  className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                  className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
                 />
               </div>
             ))}
@@ -440,7 +440,7 @@ export function WeeklyReviewFlow() {
                 value={monthBiggestChange}
                 onChange={(e) => setMonthBiggestChange(e.target.value)}
                 placeholder="e.g. Lower eating-out spend, or first consulting invoice paid"
-                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
               />
             </div>
 
@@ -453,7 +453,7 @@ export function WeeklyReviewFlow() {
                 value={monthDecision}
                 onChange={(e) => setMonthDecision(e.target.value)}
                 placeholder="e.g. Cancel unused subscription, move €300 to savings on day 1"
-                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
               />
             </div>
           </div>
@@ -472,7 +472,7 @@ export function WeeklyReviewFlow() {
           type="button"
           disabled={step === 0}
           onClick={() => setStep((s) => Math.max(0, s - 1))}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[rgba(243,236,228,0.14)] px-4 text-sm text-text transition-colors hover:bg-surface disabled:opacity-35"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[rgba(255,214,160,0.21)] px-4 text-sm text-text transition-colors hover:bg-surface disabled:opacity-35"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
           <span>Back</span>

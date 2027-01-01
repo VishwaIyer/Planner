@@ -439,7 +439,7 @@ export function PapersView() {
                     value={lookupInput}
                     onChange={(e) => setLookupInput(e.target.value)}
                     placeholder="e.g. 2307.09288 or 10.1145/... or https://arxiv.org/abs/..."
-                    className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                    className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                   />
                   <button
                     type="button"
@@ -804,7 +804,7 @@ export function PapersView() {
                             })
                           }
                           placeholder={field.placeholder}
-                          className="w-full border border-[var(--hairline)] bg-surface p-3 text-sm text-text placeholder:text-muted/50 focus:border-ember focus:outline-none"
+                          className="w-full border border-[var(--hairline)] bg-surface p-3 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
                         />
                       </label>
                     ))}

@@ -103,7 +103,7 @@ export function RatingChart({ ratings }: RatingChartProps) {
                   y={y + 3}
                   textAnchor="end"
                   fontSize="10"
-                  fill="#A3978B"
+                  fill="#CDBFAE"
                   fontFamily="Archivo Variable, Archivo, sans-serif"
                 >
                   {tick}
@@ -141,7 +141,7 @@ export function RatingChart({ ratings }: RatingChartProps) {
                   cy={pt.y}
                   r={isActive ? 4.5 : 3}
                   fill={isActive ? '#FF7A1A' : '#F3ECE4'}
-                  stroke="#0B0908"
+                  stroke="#2E1C0E"
                   strokeWidth={1.5}
                 />
               </g>
@@ -155,7 +155,7 @@ export function RatingChart({ ratings }: RatingChartProps) {
                 y={height - 6}
                 textAnchor="start"
                 fontSize="10"
-                fill="#A3978B"
+                fill="#CDBFAE"
                 fontFamily="Archivo Variable, Archivo, sans-serif"
               >
                 {sorted[0]?.dateKey}
@@ -166,7 +166,7 @@ export function RatingChart({ ratings }: RatingChartProps) {
                   y={height - 6}
                   textAnchor="end"
                   fontSize="10"
-                  fill="#A3978B"
+                  fill="#CDBFAE"
                   fontFamily="Archivo Variable, Archivo, sans-serif"
                 >
                   {sorted[sorted.length - 1]?.dateKey}

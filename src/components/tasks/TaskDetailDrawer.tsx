@@ -155,13 +155,13 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                   id="task-title-field"
                   value={task.title}
                   onChange={(e) => actions.updateTask(task.id, { title: e.target.value })}
-                  className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-base text-text focus:border-ember focus:outline-none"
+                  className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-base text-text focus:border-ember focus:outline-none"
                 />
               </div>
 
               {/* Rollover status */}
               {(task.rolloverBlocked || task.rolloverCount > 0) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[rgba(243,236,228,0.12)] bg-surface px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[rgba(255,214,160,0.18)] bg-surface px-4 py-3 text-xs">
                   <div className="flex items-center gap-2">
                     <AlertTriangle
                       className={`h-4 w-4 ${task.rolloverBlocked ? 'text-ember' : 'text-muted'}`}
@@ -184,7 +184,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                     <button
                       type="button"
                       onClick={handleIncrementRollover}
-                      className="min-h-[36px] rounded border border-[rgba(243,236,228,0.14)] px-2.5 text-xs text-muted hover:text-text"
+                      className="min-h-[36px] rounded border border-[rgba(255,214,160,0.21)] px-2.5 text-xs text-muted hover:text-text"
                     >
                       +1 rollover
                     </button>
@@ -204,7 +204,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                     onChange={(e) =>
                       actions.setTaskStatus(task.id, e.target.value as TaskStatus)
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
                   >
                     {STATUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -224,7 +224,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                     onChange={(e) =>
                       actions.updateTask(task.id, { goalId: e.target.value || null })
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
                   >
                     <option value="">None</option>
                     {state.goals.map((g) => (
@@ -251,7 +251,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                         estimateMinutes: Math.max(5, Math.min(480, Number(e.target.value) || 45)),
                       })
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 font-num text-sm text-text focus:border-ember focus:outline-none"
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 font-num text-sm text-text focus:border-ember focus:outline-none"
                   />
                 </div>
 
@@ -267,7 +267,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                         energy: e.target.value as 'deep' | 'light',
                       })
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
                   >
                     <option value="deep">Deep</option>
                     <option value="light">Light</option>
@@ -285,7 +285,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                     onChange={(e) =>
                       actions.updateTask(task.id, { dueDateKey: e.target.value || null })
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 font-num text-sm text-text focus:border-ember focus:outline-none"
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 font-num text-sm text-text focus:border-ember focus:outline-none"
                   />
                 </div>
 
@@ -301,7 +301,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                         assignedAgentId: e.target.value || null,
                       })
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
                   >
                     <option value="">None</option>
                     {state.agents.map((a) => (
@@ -347,7 +347,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
                             sub.done
                               ? 'border-ember-dim bg-ember-dim text-text'
-                              : 'border-[rgba(243,236,228,0.2)] text-transparent'
+                              : 'border-[rgba(255,214,160,0.3)] text-transparent'
                           }`}
                         >
                           <Check className="h-3 w-3" strokeWidth={2.2} />
@@ -372,12 +372,12 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                     value={newSubtask}
                     onChange={(e) => setNewSubtask(e.target.value)}
                     placeholder="Add subtask..."
-                    className="min-h-[44px] flex-1 rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                    className="min-h-[44px] flex-1 rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
                   />
                   <button
                     type="submit"
                     aria-label="Add subtask"
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[rgba(243,236,228,0.14)] text-muted hover:bg-surface hover:text-text"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[rgba(255,214,160,0.21)] text-muted hover:bg-surface hover:text-text"
                   >
                     <Plus className="h-4 w-4" strokeWidth={1.5} />
                   </button>
@@ -395,7 +395,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                   value={task.notes}
                   onChange={(e) => actions.updateTask(task.id, { notes: e.target.value })}
                   placeholder="Context, criteria, links to Drive files..."
-                  className="mt-2 w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface p-3 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                  className="mt-2 w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface p-3 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
                 />
               </div>
 
@@ -437,11 +437,11 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                     value={newLink}
                     onChange={(e) => setNewLink(e.target.value)}
                     placeholder="https://..."
-                    className="min-h-[44px] flex-1 rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                    className="min-h-[44px] flex-1 rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] px-3 text-xs text-muted hover:bg-surface hover:text-text"
+                    className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] px-3 text-xs text-muted hover:bg-surface hover:text-text"
                   >
                     Add
                   </button>
@@ -455,7 +455,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                   <span>Backlinks ({backlinks.length})</span>
                 </h3>
                 {backlinks.length === 0 ? (
-                  <p className="mt-2 text-xs text-muted/80">
+                  <p className="mt-2 text-xs text-muted/90">
                     No connections yet. Linked roadmaps, content ideas, or proof items appear here.
                   </p>
                 ) : (

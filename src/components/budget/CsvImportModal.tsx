@@ -220,7 +220,7 @@ export function CsvImportModal({
                 value={rawCsv}
                 onChange={(e) => applyCsvAndPreset(e.target.value, preset)}
                 placeholder={'Date,Description,Amount,Currency\n2027-01-12,Tesco Cork,-24.50,EUR'}
-                className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 font-mono text-xs text-text placeholder:text-muted/50"
+                className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 font-mono text-xs text-text placeholder:text-muted/90"
               />
             </div>
 

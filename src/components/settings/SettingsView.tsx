@@ -204,7 +204,7 @@ export function SettingsView() {
           <button
             type="button"
             onClick={triggerMidnightCutPreview}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[rgba(243,236,228,0.16)] px-4 text-xs text-text transition-colors hover:border-ember"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[rgba(255,214,160,0.24)] px-4 text-xs text-text transition-colors hover:border-ember"
           >
             <Moon className="h-3.5 w-3.5 text-ember" strokeWidth={1.5} />
             <span>Preview Midnight Cut</span>
@@ -256,7 +256,7 @@ export function SettingsView() {
                       })
                     }
                     aria-label={`Weekly target hours for ${goal.shortTag}`}
-                    className="min-h-[40px] w-16 rounded border border-[rgba(243,236,228,0.14)] bg-surface px-2 text-center text-text focus:border-ember focus:outline-none"
+                    className="min-h-[40px] w-16 rounded border border-[rgba(255,214,160,0.21)] bg-surface px-2 text-center text-text focus:border-ember focus:outline-none"
                   />
                   <span>h/wk</span>
                 </label>
@@ -266,7 +266,7 @@ export function SettingsView() {
                   disabled={idx === 0}
                   onClick={() => moveGoal(idx, -1)}
                   aria-label={`Move ${goal.shortTag} up`}
-                  className="flex h-10 w-10 items-center justify-center rounded border border-[rgba(243,236,228,0.12)] text-muted hover:text-text disabled:opacity-30"
+                  className="flex h-10 w-10 items-center justify-center rounded border border-[rgba(255,214,160,0.18)] text-muted hover:text-text disabled:opacity-30"
                 >
                   <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </button>
@@ -275,7 +275,7 @@ export function SettingsView() {
                   disabled={idx === sortedGoals.length - 1}
                   onClick={() => moveGoal(idx, 1)}
                   aria-label={`Move ${goal.shortTag} down`}
-                  className="flex h-10 w-10 items-center justify-center rounded border border-[rgba(243,236,228,0.12)] text-muted hover:text-text disabled:opacity-30"
+                  className="flex h-10 w-10 items-center justify-center rounded border border-[rgba(255,214,160,0.18)] text-muted hover:text-text disabled:opacity-30"
                 >
                   <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </button>
@@ -316,7 +316,7 @@ export function SettingsView() {
                   onChange={(e) =>
                     updateCapacityHours(idx, Number(e.target.value) || 0)
                   }
-                  className="min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-2.5 text-center font-num text-sm text-text focus:border-ember focus:outline-none"
+                  className="min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-2.5 text-center font-num text-sm text-text focus:border-ember focus:outline-none"
                 />
               </div>
             );
@@ -382,7 +382,7 @@ export function SettingsView() {
                 actions.updateSettings({ lichessUsername: e.target.value })
               }
               placeholder="Optional"
-              className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-sm text-text focus:border-ember focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text focus:border-ember focus:outline-none"
             />
           </div>
           <div>
@@ -396,7 +396,7 @@ export function SettingsView() {
                 actions.updateSettings({ chessComUsername: e.target.value })
               }
               placeholder="Optional"
-              className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-sm text-text focus:border-ember focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text focus:border-ember focus:outline-none"
             />
           </div>
         </div>
@@ -404,7 +404,7 @@ export function SettingsView() {
         <div className="mt-5">
           <Link
             href="/agents"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[rgba(243,236,228,0.14)] px-4 text-sm text-text transition-colors hover:border-ember"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[rgba(255,214,160,0.21)] px-4 text-sm text-text transition-colors hover:border-ember"
           >
             <Bot className="h-4 w-4 text-ember" strokeWidth={1.5} />
             <span>Open Agent Registry ({state.agents.length} agents)</span>
@@ -451,25 +451,25 @@ export function SettingsView() {
             onChange={(e) => setNewFpTitle(e.target.value)}
             placeholder="Add fixed point..."
             aria-label="New fixed point title"
-            className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+            className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
           />
           <input
             type="date"
             value={newFpDate}
             onChange={(e) => setNewFpDate(e.target.value)}
             aria-label="Fixed point date"
-            className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 font-num text-xs text-text focus:border-ember focus:outline-none"
+            className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 font-num text-xs text-text focus:border-ember focus:outline-none"
           />
           <input
             value={newFpDisplay}
             onChange={(e) => setNewFpDisplay(e.target.value)}
             placeholder="Display label (opt)"
             aria-label="Fixed point display date"
-            className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-xs text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+            className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-xs text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
           />
           <button
             type="submit"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[rgba(243,236,228,0.16)] px-4 text-xs text-text hover:border-ember"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[rgba(255,214,160,0.24)] px-4 text-xs text-text hover:border-ember"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
             <span>Add</span>
@@ -499,7 +499,7 @@ export function SettingsView() {
           <button
             type="button"
             onClick={handleExportMarkdown}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[rgba(243,236,228,0.16)] px-4 text-sm text-text hover:border-ember"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[rgba(255,214,160,0.24)] px-4 text-sm text-text hover:border-ember"
           >
             <Download className="h-4 w-4" strokeWidth={1.5} />
             <span>Export Markdown</span>
@@ -518,7 +518,7 @@ export function SettingsView() {
 
         <div className="mt-6 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-[rgba(243,236,228,0.16)] px-4 text-xs text-text hover:border-ember">
+            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border border-[rgba(255,214,160,0.24)] px-4 text-xs text-text hover:border-ember">
               <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Restore from JSON file</span>
               <input
@@ -536,7 +536,7 @@ export function SettingsView() {
             onChange={(e) => setRestoreText(e.target.value)}
             placeholder="Or paste exported JSON here to restore..."
             aria-label="Paste JSON snapshot to restore"
-            className="w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface p-3 font-num text-xs text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+            className="w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface p-3 font-num text-xs text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
           />
           {restoreText.trim().length > 0 && (
             <button

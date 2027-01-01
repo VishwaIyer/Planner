@@ -328,7 +328,7 @@ export function ContentStudio() {
 
                   <div className="mt-3 flex flex-col divide-y divide-[var(--hairline)]">
                     {items.length === 0 ? (
-                      <p className="py-6 text-xs text-muted/70">Nothing in {stage.label.toLowerCase()}.</p>
+                      <p className="py-6 text-xs text-muted/90">Nothing in {stage.label.toLowerCase()}.</p>
                     ) : (
                       items.map((item) => {
                         const stageIdx = STAGES.findIndex((s) => s.key === item.stage);
@@ -357,7 +357,7 @@ export function ContentStudio() {
                               {item.hook && (
                                 <p className="mt-1 line-clamp-2 text-xs text-muted">{item.hook}</p>
                               )}
-                              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted/80">
+                              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted/90">
                                 <span>{FORMATS.find((f) => f.value === item.format)?.label ?? item.format}</span>
                                 {item.platforms.length > 0 && (
                                   <span>· {item.platforms.join(', ')}</span>
@@ -493,7 +493,7 @@ export function ContentStudio() {
                           type="button"
                           onClick={() => openNew('scheduled', cell.dateKey)}
                           aria-label={`Schedule piece for ${cell.dateKey}`}
-                          className="inline-flex h-6 w-6 items-center justify-center text-muted/60 hover:text-text"
+                          className="inline-flex h-6 w-6 items-center justify-center text-muted/90 hover:text-text"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
@@ -559,7 +559,7 @@ export function ContentStudio() {
                     if (validationError) setValidationError(null);
                   }}
                   placeholder="How I built an offline-first Second Brain in 2027"
-                  className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/50"
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
 
@@ -652,7 +652,7 @@ export function ContentStudio() {
                   value={draft.hook}
                   onChange={(e) => setDraft({ ...draft, hook: e.target.value })}
                   placeholder="First 3 seconds or opening line"
-                  className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/50"
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
 
@@ -666,7 +666,7 @@ export function ContentStudio() {
                   value={draft.script}
                   onChange={(e) => setDraft({ ...draft, script: e.target.value })}
                   placeholder="Outline, beats, or full spoken script..."
-                  className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 text-sm text-text placeholder:text-muted/50"
+                  className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
 
@@ -680,7 +680,7 @@ export function ContentStudio() {
                   value={draft.shotList}
                   onChange={(e) => setDraft({ ...draft, shotList: e.target.value })}
                   placeholder="A-roll desk, B-roll screen capture, Cork walk..."
-                  className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 text-sm text-text placeholder:text-muted/50"
+                  className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
 
@@ -696,7 +696,7 @@ export function ContentStudio() {
                       value={draft.driveUrl}
                       onChange={(e) => setDraft({ ...draft, driveUrl: e.target.value })}
                       placeholder="https://drive.google.com/..."
-                      className="min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/50"
+                      className="min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                     />
                     {draft.driveUrl && (
                       <a
@@ -736,7 +736,7 @@ export function ContentStudio() {
                   value={draft.result}
                   onChange={(e) => setDraft({ ...draft, result: e.target.value })}
                   placeholder="Views, saves, inbound DMs, what worked"
-                  className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/50"
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
 

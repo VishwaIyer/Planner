@@ -207,7 +207,7 @@ export function ReelExperience() {
         </div>
 
         {/* Month axis */}
-        <div className="mt-2 grid grid-cols-12 text-[11px] font-num text-muted/75">
+        <div className="mt-2 grid grid-cols-12 text-[11px] font-num text-muted/90">
           {MONTH_NAMES.map((m) => (
             <span key={m}>{m}</span>
           ))}
@@ -372,7 +372,7 @@ export function ReelExperience() {
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="Add a quarter or month outcome..."
             aria-label="Quarter or month goal title"
-            className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+            className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
           />
           <select
             value={newQuarter}
@@ -380,7 +380,7 @@ export function ReelExperience() {
               setNewQuarter(e.target.value as QuarterGoal['quarter'])
             }
             aria-label="Quarter"
-            className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 font-num text-xs text-text focus:border-ember focus:outline-none"
+            className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 font-num text-xs text-text focus:border-ember focus:outline-none"
           >
             <option value="Q1">Q1</option>
             <option value="Q2">Q2</option>
@@ -392,13 +392,13 @@ export function ReelExperience() {
             onChange={(e) => setNewMonthKey(e.target.value)}
             placeholder="2027-03 (opt)"
             aria-label="Optional month (YYYY-MM)"
-            className="min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 font-num text-xs text-text placeholder:text-muted/60 focus:border-ember focus:outline-none sm:w-32"
+            className="min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 font-num text-xs text-text placeholder:text-muted/90 focus:border-ember focus:outline-none sm:w-32"
           />
           <select
             value={newGoalId}
             onChange={(e) => setNewGoalId(e.target.value)}
             aria-label="Link to 2027 goal"
-            className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
+            className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
           >
             <option value="">Any goal</option>
             {state.goals.map((g) => (

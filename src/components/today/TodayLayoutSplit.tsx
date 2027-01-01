@@ -85,7 +85,7 @@ export function TodayLayoutSplit({
             <button
               type="button"
               onClick={onProposePlan}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[rgba(243,236,228,0.14)] px-3 text-xs text-muted hover:bg-surface hover:text-text"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[rgba(255,214,160,0.21)] px-3 text-xs text-muted hover:bg-surface hover:text-text"
             >
               <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Re-propose</span>
@@ -164,7 +164,7 @@ export function TodayLayoutSplit({
                     }`}
                   >
                     <div className="flex items-start gap-3.5">
-                      <span className="mt-2.5 w-6 shrink-0 font-num text-xs text-muted/70">
+                      <span className="mt-2.5 w-6 shrink-0 font-num text-xs text-muted/90">
                         {String(index + 1).padStart(2, '0')}
                       </span>
 
@@ -179,7 +179,7 @@ export function TodayLayoutSplit({
                         className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 ${
                           block.done
                             ? 'border-ember-dim bg-ember-dim text-text'
-                            : 'border-[rgba(243,236,228,0.18)] text-transparent hover:border-ember'
+                            : 'border-[rgba(255,214,160,0.27)] text-transparent hover:border-ember'
                         }`}
                       >
                         <Check className="h-4 w-4" strokeWidth={2.2} />
@@ -221,7 +221,7 @@ export function TodayLayoutSplit({
                               setOpenReasonId(showReason ? null : block.taskId)
                             }
                             aria-expanded={showReason}
-                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/80 hover:text-text"
+                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/90 hover:text-text"
                           >
                             <Info className="h-3 w-3" strokeWidth={1.5} />
                             <span>Why</span>
@@ -229,7 +229,7 @@ export function TodayLayoutSplit({
                           <button
                             type="button"
                             onClick={() => onSwapBlock(block.taskId)}
-                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/80 hover:text-text"
+                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/90 hover:text-text"
                           >
                             <ArrowLeftRight className="h-3 w-3" strokeWidth={1.5} />
                             <span>Swap</span>
@@ -238,7 +238,7 @@ export function TodayLayoutSplit({
                             type="button"
                             onClick={() => onRemoveBlock(block.taskId)}
                             aria-label={`Remove ${block.title} from today`}
-                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/80 hover:text-text"
+                            className="inline-flex min-h-[28px] items-center gap-1 text-muted/90 hover:text-text"
                           >
                             <Trash2 className="h-3 w-3" strokeWidth={1.5} />
                             <span>Remove</span>

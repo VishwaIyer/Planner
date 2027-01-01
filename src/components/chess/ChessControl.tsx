@@ -229,7 +229,7 @@ export function ChessControl() {
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-2 border border-white/15 bg-surface px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
+              className="inline-flex min-h-[44px] items-center gap-2 border border-[rgba(255,214,160,0.24)] bg-surface px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
             >
               <span>{link.label}</span>
               <ArrowUpRight className="h-4 w-4 text-muted" aria-hidden="true" />
@@ -312,7 +312,7 @@ export function ChessControl() {
             <button
               type="button"
               onClick={() => setShowAddMistake((v) => !v)}
-              className="inline-flex min-h-[44px] items-center gap-2 border border-white/15 bg-raised px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
+              className="inline-flex min-h-[44px] items-center gap-2 border border-[rgba(255,214,160,0.24)] bg-raised px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
             >
               {showAddMistake ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               <span>{showAddMistake ? 'Close form' : 'Add position (FEN)'}</span>
@@ -339,7 +339,7 @@ export function ChessControl() {
                       setMistakeError(null);
                     }}
                     placeholder="r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
-                    className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                    className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                     required
                   />
                 </div>
@@ -358,7 +358,7 @@ export function ChessControl() {
                         setMistakeError(null);
                       }}
                       placeholder="e.g. Nf6 or Bxf7+"
-                      className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                      className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                       required
                     />
                   </div>
@@ -372,7 +372,7 @@ export function ChessControl() {
                       value={playedMoveInput}
                       onChange={(e) => setPlayedMoveInput(e.target.value)}
                       placeholder="e.g. Bc5?"
-                      className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                      className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                     />
                   </div>
                 </div>
@@ -388,7 +388,7 @@ export function ChessControl() {
                       value={themeInput}
                       onChange={(e) => setThemeInput(e.target.value)}
                       placeholder="Pin, back-rank, rook endgame..."
-                      className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                      className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                     />
                   </div>
                   <div>
@@ -401,7 +401,7 @@ export function ChessControl() {
                       value={mistakeNotesInput}
                       onChange={(e) => setMistakeNotesInput(e.target.value)}
                       placeholder="Always check forcing captures first"
-                      className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                      className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                     />
                   </div>
                 </div>
@@ -529,7 +529,7 @@ export function ChessControl() {
                       <button
                         type="button"
                         onClick={() => handleGradeMistake(currentQuizMistake, false)}
-                        className="inline-flex min-h-[44px] items-center gap-2 border border-white/15 bg-surface px-5 text-sm text-text transition-colors hover:border-ember"
+                        className="inline-flex min-h-[44px] items-center gap-2 border border-[rgba(255,214,160,0.24)] bg-surface px-5 text-sm text-text transition-colors hover:border-ember"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                         <span>Missed again</span>
@@ -671,7 +671,7 @@ export function ChessControl() {
                 setChessComDraft(state.settings.chessComUsername);
                 setEditingProfiles((v) => !v);
               }}
-              className="inline-flex min-h-[44px] items-center border border-white/15 bg-surface px-4 text-sm text-text hover:border-ember"
+              className="inline-flex min-h-[44px] items-center border border-[rgba(255,214,160,0.24)] bg-surface px-4 text-sm text-text hover:border-ember"
             >
               {editingProfiles ? 'Close' : 'Edit usernames'}
             </button>
@@ -692,7 +692,7 @@ export function ChessControl() {
                   value={lichessDraft}
                   onChange={(e) => setLichessDraft(e.target.value)}
                   placeholder="username"
-                  className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                  className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                 />
               </div>
               <div>
@@ -705,7 +705,7 @@ export function ChessControl() {
                   value={chessComDraft}
                   onChange={(e) => setChessComDraft(e.target.value)}
                   placeholder="username"
-                  className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                  className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                 />
               </div>
               <button
@@ -759,7 +759,7 @@ export function ChessControl() {
                 value={ratingValueInput}
                 onChange={(e) => setRatingValueInput(e.target.value)}
                 placeholder="1650"
-                className="font-num mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="font-num mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                 required
               />
             </div>
@@ -771,7 +771,7 @@ export function ChessControl() {
                 id="rating-platform"
                 value={ratingPlatformInput}
                 onChange={(e) => setRatingPlatformInput(e.target.value as ChessRating['platform'])}
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               >
                 {PLATFORMS.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -790,7 +790,7 @@ export function ChessControl() {
                 onChange={(e) =>
                   setRatingControlInput(e.target.value as ChessRating['timeControl'])
                 }
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               >
                 {TIME_CONTROLS.map((tc) => (
                   <option key={tc.value} value={tc.value}>
@@ -808,7 +808,7 @@ export function ChessControl() {
                 type="date"
                 value={ratingDateInput}
                 onChange={(e) => setRatingDateInput(e.target.value)}
-                className="font-num mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="font-num mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               />
             </div>
             <button
@@ -906,7 +906,7 @@ export function ChessControl() {
                 onChange={(e) =>
                   setTrainingTypeInput(e.target.value as ChessTrainingLog['type'])
                 }
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               >
                 {TRAINING_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -926,7 +926,7 @@ export function ChessControl() {
                 max={480}
                 value={trainingMinutesInput}
                 onChange={(e) => setTrainingMinutesInput(e.target.value)}
-                className="font-num mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="font-num mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                 required
               />
             </div>
@@ -939,7 +939,7 @@ export function ChessControl() {
                 type="date"
                 value={trainingDateInput}
                 onChange={(e) => setTrainingDateInput(e.target.value)}
-                className="font-num mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="font-num mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               />
             </div>
             <div>
@@ -952,7 +952,7 @@ export function ChessControl() {
                 value={trainingNotesInput}
                 onChange={(e) => setTrainingNotesInput(e.target.value)}
                 placeholder="Lucena & Philidor positions"
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               />
             </div>
             <button

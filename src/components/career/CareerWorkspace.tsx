@@ -753,7 +753,7 @@ export function CareerWorkspace() {
                   value={appDraft.interviewNotes}
                   onChange={(e) => setAppDraft({ ...appDraft, interviewNotes: e.target.value })}
                   placeholder="System design topics, hiring manager questions, feedback..."
-                  className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 text-sm text-text placeholder:text-muted/50"
+                  className="mt-1.5 w-full border border-[var(--hairline)] bg-ink p-3 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
 
@@ -797,14 +797,14 @@ export function CareerWorkspace() {
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="Contact name"
-                    className="min-h-[44px] border border-[var(--hairline)] bg-ink px-3 text-xs text-text placeholder:text-muted/50"
+                    className="min-h-[44px] border border-[var(--hairline)] bg-ink px-3 text-xs text-text placeholder:text-muted/90"
                   />
                   <input
                     type="text"
                     value={contactRole}
                     onChange={(e) => setContactRole(e.target.value)}
                     placeholder="Role (e.g. Staff ML Eng)"
-                    className="min-h-[44px] border border-[var(--hairline)] bg-ink px-3 text-xs text-text placeholder:text-muted/50"
+                    className="min-h-[44px] border border-[var(--hairline)] bg-ink px-3 text-xs text-text placeholder:text-muted/90"
                   />
                   <div>
                     <label className="block text-[11px] text-muted">Last contacted</label>

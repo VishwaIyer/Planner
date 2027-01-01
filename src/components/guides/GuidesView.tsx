@@ -158,7 +158,7 @@ export function GuidesView() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Spring Boot Production Checklist"
-                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/60"
+                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/90"
               />
             </label>
             <label className="block space-y-1.5 text-sm">
@@ -168,7 +168,7 @@ export function GuidesView() {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="e.g. Backend, PyTorch, System Design"
-                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/60"
+                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/90"
               />
             </label>
             <label className="block space-y-1.5 text-sm">
@@ -178,7 +178,7 @@ export function GuidesView() {
                 value={tagsRaw}
                 onChange={(e) => setTagsRaw(e.target.value)}
                 placeholder="java, rag, deployment"
-                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/60"
+                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/90"
               />
             </label>
             <label className="block space-y-1.5 text-sm">
@@ -188,7 +188,7 @@ export function GuidesView() {
                 value={driveUrl}
                 onChange={(e) => setDriveUrl(e.target.value)}
                 placeholder="https://drive.google.com/..."
-                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/60"
+                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/90"
               />
             </label>
           </div>
@@ -199,7 +199,7 @@ export function GuidesView() {
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Short description for fast recall during search"
-              className="w-full border border-[var(--hairline-strong)] bg-ink p-3 text-text placeholder:text-muted/60"
+              className="w-full border border-[var(--hairline-strong)] bg-ink p-3 text-text placeholder:text-muted/90"
             />
           </label>
           <div className="flex justify-end gap-3">
@@ -231,7 +231,7 @@ export function GuidesView() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search guides by name, topic, tag, or summary..."
               aria-label="Search guides"
-              className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-surface pl-10 pr-4 text-sm text-text placeholder:text-muted/60"
+              className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-surface pl-10 pr-4 text-sm text-text placeholder:text-muted/90"
             />
           </div>
 

@@ -54,7 +54,7 @@ export function DashDialog({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/80" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-1/2 z-50 max-h-[86dvh] w-[min(94vw,540px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-[rgba(243,236,228,0.16)] bg-raised p-5 text-text sm:p-6"
+          className="fixed left-1/2 top-1/2 z-50 max-h-[86dvh] w-[min(94vw,540px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-[rgba(255,214,160,0.24)] bg-raised p-5 text-text sm:p-6"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <Dialog.Title className="font-title-display text-xl">{title}</Dialog.Title>

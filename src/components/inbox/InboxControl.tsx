@@ -365,7 +365,7 @@ export function InboxControl() {
               actions.undo();
               showToast('Undid last action.');
             }}
-            className="inline-flex min-h-[44px] items-center gap-2 self-start border border-white/15 bg-surface px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
+            className="inline-flex min-h-[44px] items-center gap-2 self-start border border-[rgba(255,214,160,0.24)] bg-surface px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
           >
             <Undo2 className="h-4 w-4" aria-hidden="true" />
             <span>Undo</span>
@@ -387,7 +387,7 @@ export function InboxControl() {
               value={captureInput}
               onChange={(e) => setCaptureInput(e.target.value)}
               placeholder='Paste a link, jot a task ("Edit reel 45m #video fri"), or log an expense ("12.50 lunch")'
-              className="min-h-[48px] flex-1 border border-white/15 bg-surface px-4 text-sm text-text placeholder:text-muted/60 focus:border-ember"
+              className="min-h-[48px] flex-1 border border-[rgba(255,214,160,0.24)] bg-surface px-4 text-sm text-text placeholder:text-muted/90 focus:border-ember"
             />
             <button
               type="submit"
@@ -557,7 +557,7 @@ export function InboxControl() {
                     {item.triagedTo && (
                       <Link
                         href={getDestinationHref(item.triagedTo.entityType)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/15 bg-surface px-3 text-xs text-text hover:border-ember hover:text-ember"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-xs text-text hover:border-ember hover:text-ember"
                       >
                         <span>Triaged to {item.triagedTo.entityType.replace('_', ' ')}</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -571,7 +571,7 @@ export function InboxControl() {
                       <button
                         type="button"
                         onClick={() => handleTriageToTask(item)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/15 bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-[rgba(255,214,160,0.24)] bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
                       >
                         <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Turn into Task</span>
@@ -581,7 +581,7 @@ export function InboxControl() {
                         type="button"
                         onClick={() => handleTriageToLink(item)}
                         disabled={!itemUrl}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/15 bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-[rgba(255,214,160,0.24)] bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Save as Tech Link</span>
@@ -590,7 +590,7 @@ export function InboxControl() {
                       <button
                         type="button"
                         onClick={() => handleTriageToPaper(item)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/15 bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-[rgba(255,214,160,0.24)] bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
                       >
                         <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Add as Research Paper</span>
@@ -599,7 +599,7 @@ export function InboxControl() {
                       <button
                         type="button"
                         onClick={() => handleTriageToContent(item)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/15 bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-[rgba(255,214,160,0.24)] bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
                       >
                         <Film className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Send to Content Idea</span>
@@ -608,7 +608,7 @@ export function InboxControl() {
                       <button
                         type="button"
                         onClick={() => handleTriageToExpense(item)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/15 bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 border border-[rgba(255,214,160,0.24)] bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
                       >
                         <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>
@@ -649,7 +649,7 @@ export function InboxControl() {
                           value={expenseAmountDraft}
                           onChange={(e) => setExpenseAmountDraft(e.target.value)}
                           placeholder="12.50"
-                          className="font-num mt-1 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                          className="font-num mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                           required
                         />
                       </div>
@@ -666,7 +666,7 @@ export function InboxControl() {
                           onChange={(e) =>
                             setExpenseCurrencyDraft(e.target.value as 'EUR' | 'INR')
                           }
-                          className="mt-1 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                          className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                         >
                           <option value="EUR">EUR (€)</option>
                           <option value="INR">INR (₹)</option>
@@ -685,7 +685,7 @@ export function InboxControl() {
                           value={expenseCategoryDraft}
                           onChange={(e) => setExpenseCategoryDraft(e.target.value)}
                           placeholder="Food & Groceries"
-                          className="mt-1 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                          className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                         />
                       </div>
                       <div className="flex gap-2">

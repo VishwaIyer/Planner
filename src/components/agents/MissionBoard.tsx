@@ -164,7 +164,7 @@ export function MissionBoard({ onOpenReply, onStartNewMission }: MissionBoardPro
                               onClick={() => moveStage(mission, -1)}
                               disabled={colIdx === 0}
                               aria-label={`Move ${mission.title} to previous stage`}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-white/10 bg-surface text-muted transition-colors hover:border-ember hover:text-text disabled:opacity-30"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-[rgba(255,214,160,0.16)] bg-surface text-muted transition-colors hover:border-ember hover:text-text disabled:opacity-30"
                             >
                               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -173,7 +173,7 @@ export function MissionBoard({ onOpenReply, onStartNewMission }: MissionBoardPro
                               onClick={() => moveStage(mission, 1)}
                               disabled={colIdx === COLUMNS.length - 1}
                               aria-label={`Move ${mission.title} to next stage`}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-white/10 bg-surface text-muted transition-colors hover:border-ember hover:text-text disabled:opacity-30"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-[rgba(255,214,160,0.16)] bg-surface text-muted transition-colors hover:border-ember hover:text-text disabled:opacity-30"
                             >
                               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -184,7 +184,7 @@ export function MissionBoard({ onOpenReply, onStartNewMission }: MissionBoardPro
                               <button
                                 type="button"
                                 onClick={() => onOpenReply(mission.id)}
-                                className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/15 bg-surface px-3 text-xs text-text hover:border-ember hover:text-ember"
+                                className="inline-flex min-h-[44px] items-center gap-1.5 border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-xs text-text hover:border-ember hover:text-ember"
                               >
                                 <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>Reply</span>

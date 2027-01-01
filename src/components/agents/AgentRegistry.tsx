@@ -83,7 +83,7 @@ export function AgentRegistry() {
         <button
           type="button"
           onClick={() => (showAddForm ? resetForm() : startAdd())}
-          className="inline-flex min-h-[44px] items-center gap-2 border border-white/15 bg-raised px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
+          className="inline-flex min-h-[44px] items-center gap-2 border border-[rgba(255,214,160,0.24)] bg-raised px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember"
         >
           {showAddForm ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
           <span>{showAddForm ? 'Close' : 'Add Agent'}</span>
@@ -110,7 +110,7 @@ export function AgentRegistry() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Claude, Gemini Pro, Muse"
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
                 required
               />
             </div>
@@ -125,7 +125,7 @@ export function AgentRegistry() {
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://..."
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
               />
             </div>
           </div>
@@ -140,7 +140,7 @@ export function AgentRegistry() {
               value={strengths}
               onChange={(e) => setStrengths(e.target.value)}
               placeholder="Scripting, coding, market research, video teardowns..."
-              className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-ink px-3 text-sm text-text"
+              className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 text-sm text-text"
             />
           </div>
 
@@ -154,7 +154,7 @@ export function AgentRegistry() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="When to pick this agent..."
-              className="mt-1.5 w-full border border-white/15 bg-ink px-3 py-2 text-sm text-text"
+              className="mt-1.5 w-full border border-[rgba(255,214,160,0.24)] bg-ink px-3 py-2 text-sm text-text"
             />
           </div>
 
@@ -169,7 +169,7 @@ export function AgentRegistry() {
                   className={`inline-flex min-h-[44px] items-center gap-2 border px-3 text-xs transition-colors ${
                     color === swatch.value
                       ? 'border-ember text-text'
-                      : 'border-white/15 text-muted hover:text-text'
+                      : 'border-[rgba(255,214,160,0.24)] text-muted hover:text-text'
                   }`}
                 >
                   <span
@@ -249,7 +249,7 @@ export function AgentRegistry() {
                 <button
                   type="button"
                   onClick={() => startEdit(agent)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 border border-white/15 bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 border border-[rgba(255,214,160,0.24)] bg-surface px-3.5 text-xs text-text transition-colors hover:border-ember hover:text-ember"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{missingUrl ? 'Add URL' : 'Edit'}</span>

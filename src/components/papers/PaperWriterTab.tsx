@@ -445,7 +445,7 @@ export function PaperWriterTab() {
               onChange={(e) => updateDraft({ title: e.target.value })}
               placeholder="Paper title"
               aria-label="Paper title"
-              className="font-title-wide w-full border-b border-[var(--hairline)] bg-transparent pb-2 text-2xl text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+              className="font-title-wide w-full border-b border-[var(--hairline)] bg-transparent pb-2 text-2xl text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1 text-xs">
@@ -489,7 +489,7 @@ export function PaperWriterTab() {
               value={activeDraft.abstract}
               onChange={(e) => updateDraft({ abstract: e.target.value })}
               placeholder="Concise summary of problem, approach, and key findings..."
-              className="w-full border border-[var(--hairline-strong)] bg-surface p-3.5 text-sm leading-relaxed text-text placeholder:text-muted/60"
+              className="w-full border border-[var(--hairline-strong)] bg-surface p-3.5 text-sm leading-relaxed text-text placeholder:text-muted/90"
             />
           </label>
 
@@ -551,7 +551,7 @@ export function PaperWriterTab() {
                       })
                     }
                     placeholder="Write section text... click 'Insert' on a paper in the left rail to cite it here."
-                    className="w-full border border-[var(--hairline)] bg-surface p-3.5 text-sm leading-relaxed text-text placeholder:text-muted/60"
+                    className="w-full border border-[var(--hairline)] bg-surface p-3.5 text-sm leading-relaxed text-text placeholder:text-muted/90"
                   />
                 </div>
               );
@@ -564,7 +564,7 @@ export function PaperWriterTab() {
                 value={newSectionTitle}
                 onChange={(e) => setNewSectionTitle(e.target.value)}
                 placeholder="Add section heading (e.g. 6. Appendix)"
-                className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
               />
               <button
                 type="submit"

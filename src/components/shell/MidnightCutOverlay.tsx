@@ -133,7 +133,7 @@ export function MidnightCutOverlay() {
       </p>
       <div className="font-title-wide font-num mt-4 text-[clamp(3rem,10vw,6.5rem)] leading-none text-text">
         Day {cutInfo.dayNum}
-        <span className="text-muted/45"> / {cutInfo.totalDays}</span>
+        <span className="text-muted/90"> / {cutInfo.totalDays}</span>
       </div>
       <div className="mt-8 h-[1px] w-32 bg-ember/70" aria-hidden="true" />
       <button

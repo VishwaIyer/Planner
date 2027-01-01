@@ -439,7 +439,7 @@ export function RoundTripBuilder({
                   setPromptOverride(null);
                   setSendFeedback(null);
                 }}
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
               >
                 {state.agentRecipes.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -457,7 +457,7 @@ export function RoundTripBuilder({
                 id="rt-agent"
                 value={selectedAgent?.id ?? ''}
                 onChange={(e) => setAgentId(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                className="mt-1.5 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
               >
                 {state.agents.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -489,7 +489,7 @@ export function RoundTripBuilder({
                       setSelectedTaskId(e.target.value);
                       setPromptOverride(null);
                     }}
-                    className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
                     {state.tasks.map((t) => (
@@ -513,7 +513,7 @@ export function RoundTripBuilder({
                       setSelectedStepKey(e.target.value);
                       setPromptOverride(null);
                     }}
-                    className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
                     {roadmapStepOptions.map((opt) => (
@@ -537,7 +537,7 @@ export function RoundTripBuilder({
                       setSelectedPaperId(e.target.value);
                       setPromptOverride(null);
                     }}
-                    className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
                     {state.papers.map((p) => (
@@ -561,7 +561,7 @@ export function RoundTripBuilder({
                       setSelectedContentId(e.target.value);
                       setPromptOverride(null);
                     }}
-                    className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
                     {state.contentItems.map((c) => (
@@ -585,7 +585,7 @@ export function RoundTripBuilder({
                       setSelectedClientId(e.target.value);
                       setPromptOverride(null);
                     }}
-                    className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
                     {state.clients.map((c) => (
@@ -609,7 +609,7 @@ export function RoundTripBuilder({
                       setSelectedCareerId(e.target.value);
                       setPromptOverride(null);
                     }}
-                    className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
                     {state.careerApplications.map((c) => (
@@ -633,7 +633,7 @@ export function RoundTripBuilder({
                       setSelectedMistakeId(e.target.value);
                       setPromptOverride(null);
                     }}
-                    className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
                     {state.chessMistakes.map((m) => (
@@ -657,7 +657,7 @@ export function RoundTripBuilder({
                       setSelectedGoalId(e.target.value);
                       setPromptOverride(null);
                     }}
-                    className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
                     {state.goals.map((g) => (
@@ -682,13 +682,13 @@ export function RoundTripBuilder({
                     setPromptOverride(null);
                   }}
                   placeholder="Paste any extra details if the item isn't in the store yet..."
-                  className="mt-1 w-full border border-white/15 bg-surface px-3 py-2 text-sm text-text placeholder:text-muted/60"
+                  className="mt-1 w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 py-2 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
             </div>
 
             {/* Hard Budget Redaction Gate */}
-            <div className="border border-white/15 bg-surface p-4">
+            <div className="border border-[rgba(255,214,160,0.24)] bg-surface p-4">
               <label className="flex min-h-[44px] cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -753,7 +753,7 @@ export function RoundTripBuilder({
               rows={11}
               value={finalPrompt}
               onChange={(e) => setPromptOverride(e.target.value)}
-              className="w-full border border-white/15 bg-surface p-4 font-num text-xs leading-relaxed text-text"
+              className="w-full border border-[rgba(255,214,160,0.24)] bg-surface p-4 font-num text-xs leading-relaxed text-text"
             />
           </div>
 
@@ -776,7 +776,7 @@ export function RoundTripBuilder({
               type="button"
               onClick={handleQueueReady}
               disabled={!selectedAgent || !finalPrompt.trim()}
-              className="inline-flex min-h-[48px] items-center gap-2 border border-white/15 bg-surface px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember disabled:opacity-40"
+              className="inline-flex min-h-[48px] items-center gap-2 border border-[rgba(255,214,160,0.24)] bg-surface px-4 text-sm text-text transition-colors hover:border-ember hover:text-ember disabled:opacity-40"
             >
               <Layers className="h-4 w-4" aria-hidden="true" />
               <span>Save as Ready</span>
@@ -810,7 +810,7 @@ export function RoundTripBuilder({
                 id="rt-active-mission"
                 value={activeMissionId}
                 onChange={(e) => setActiveMissionId(e.target.value)}
-                className="mt-1 min-h-[44px] w-full border border-white/15 bg-surface px-3 text-sm text-text"
+                className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
               >
                 <option value="">Create new mission on commit</option>
                 {openMissions.map((m) => (
@@ -838,7 +838,7 @@ export function RoundTripBuilder({
                 setCommitFeedback(null);
               }}
               placeholder={'Paste the full reply here — including the ```json { ... } ``` block at the end.'}
-              className="w-full border border-white/15 bg-surface p-4 font-num text-xs leading-relaxed text-text placeholder:text-muted/60"
+              className="w-full border border-[rgba(255,214,160,0.24)] bg-surface p-4 font-num text-xs leading-relaxed text-text placeholder:text-muted/90"
             />
           </div>
 
@@ -867,7 +867,7 @@ export function RoundTripBuilder({
             {parsedReplyResult?.ok && (
               <div className="space-y-5 bg-surface p-5">
                 {parsedReplyResult.payload.summary && (
-                  <p className="text-sm text-text border-b border-white/10 pb-3">
+                  <p className="text-sm text-text border-b border-[rgba(255,214,160,0.16)] pb-3">
                     {parsedReplyResult.payload.summary}
                   </p>
                 )}

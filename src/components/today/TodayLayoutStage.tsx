@@ -145,7 +145,7 @@ export function TodayLayoutStage({
             <button
               type="button"
               onClick={onProposePlan}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[rgba(243,236,228,0.14)] px-3 text-xs text-muted hover:bg-surface hover:text-text"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[rgba(255,214,160,0.21)] px-3 text-xs text-muted hover:bg-surface hover:text-text"
             >
               <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Re-propose</span>
@@ -239,7 +239,7 @@ export function TodayLayoutStage({
                           className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
                             block.done
                               ? 'border-ember-dim bg-ember-dim text-text'
-                              : 'border-[rgba(243,236,228,0.2)] text-transparent hover:border-ember'
+                              : 'border-[rgba(255,214,160,0.3)] text-transparent hover:border-ember'
                           }`}
                         >
                           <Check className="h-4 w-4" strokeWidth={2.2} />
@@ -278,7 +278,7 @@ export function TodayLayoutStage({
                                 setOpenReasonId(showReason ? null : block.taskId)
                               }
                               aria-expanded={showReason}
-                              className="inline-flex min-h-[32px] items-center gap-1 text-muted/80 transition-colors hover:text-text"
+                              className="inline-flex min-h-[32px] items-center gap-1 text-muted/90 transition-colors hover:text-text"
                             >
                               <Info className="h-3 w-3" strokeWidth={1.5} />
                               <span>Why picked</span>
@@ -286,7 +286,7 @@ export function TodayLayoutStage({
                             <button
                               type="button"
                               onClick={() => onSwapBlock(block.taskId)}
-                              className="inline-flex min-h-[32px] items-center gap-1 text-muted/80 transition-colors hover:text-text"
+                              className="inline-flex min-h-[32px] items-center gap-1 text-muted/90 transition-colors hover:text-text"
                             >
                               <ArrowLeftRight className="h-3 w-3" strokeWidth={1.5} />
                               <span>Swap</span>
@@ -295,7 +295,7 @@ export function TodayLayoutStage({
                               type="button"
                               onClick={() => onRemoveBlock(block.taskId)}
                               aria-label={`Remove ${block.title} from today`}
-                              className="inline-flex min-h-[32px] items-center gap-1 text-muted/80 transition-colors hover:text-text"
+                              className="inline-flex min-h-[32px] items-center gap-1 text-muted/90 transition-colors hover:text-text"
                             >
                               <Trash2 className="h-3 w-3" strokeWidth={1.5} />
                               <span>Remove</span>
@@ -342,7 +342,7 @@ export function TodayLayoutStage({
                           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${
                             block.done
                               ? 'border-ember-dim bg-ember-dim text-text'
-                              : 'border-[rgba(243,236,228,0.16)] text-transparent hover:border-text/40'
+                              : 'border-[rgba(255,214,160,0.24)] text-transparent hover:border-text/40'
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" strokeWidth={2} />
@@ -352,7 +352,7 @@ export function TodayLayoutStage({
                           onClick={() => onSelectActive(block.taskId)}
                           className={`min-w-0 truncate text-left text-[15px] transition-colors ${
                             block.done
-                              ? 'text-muted/70 line-through'
+                              ? 'text-muted/90 line-through'
                               : isActive
                                 ? 'text-text'
                                 : 'text-text/85 hover:text-text'

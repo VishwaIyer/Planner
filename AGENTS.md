@@ -11,7 +11,8 @@ Read `PRD.md` at the start of every phase. The earlier Ember 27 specification is
 - Never deploy without explicit approval.
 
 ## 2. Visual Direction: Quiet Cinematic
-- Tokens: `ink #0B0908`, `surface #14110F`, `raised #1C1815`, `text #F3ECE4`, `muted #A3978B`, `ember #FF7A1A`, `ember-dim #7A3A10`.
+- Tokens: `ink #2E1C0E`, `surface #3D2814`, `raised #4B321D`, `text #F3ECE4`, `muted #CDBFAE`, `ember #FF7A1A`, `ember-dim #8F4514`.
+- Every page is warm brown, lit from the top (`warm-page`, `warm-side`). Vishwa asked for this; do not return to near-black. Artwork stays on the home screen only.
 - **Ember means "now" or "needs you"** — never decoration.
 - **Glow** appears **only** on: the Horizon, the active timer, and today's frame in the Reel.
 - Single variable font family with width axis: **Archivo** (wide & light for titles, normal for text, `tabular-nums` for numbers).

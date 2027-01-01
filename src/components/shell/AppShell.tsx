@@ -86,11 +86,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [commandOpen, captureOpen]);
 
   return (
-    <div className="flex min-h-[100dvh] bg-ink text-text">
+    <div className="warm-page flex min-h-[100dvh] text-text">
       {/* Desktop Collapsible Sidebar (>= 1024px) */}
       <aside
         aria-label="Primary navigation"
-        className={`sticky top-0 z-20 hidden h-[100dvh] shrink-0 flex-col hairline-r bg-ink transition-[width] duration-200 ease-out lg:flex ${
+        className={`sticky top-0 z-20 hidden h-[100dvh] shrink-0 flex-col hairline-r warm-side transition-[width] duration-200 ease-out lg:flex ${
           collapsed ? 'w-[68px]' : 'w-[228px]'
         }`}
       >
@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setCommandOpen(true)}
             aria-label="Open command bar"
             title="Command bar (Ctrl/Cmd+K)"
-            className={`flex min-h-[40px] items-center rounded-md border border-[rgba(243,236,228,0.1)] bg-surface/60 text-xs text-muted transition-colors hover:border-[rgba(243,236,228,0.2)] hover:text-text ${
+            className={`flex min-h-[40px] items-center rounded-md border border-[rgba(255,214,160,0.15)] bg-surface/60 text-xs text-muted transition-colors hover:border-[rgba(255,214,160,0.3)] hover:text-text ${
               collapsed ? 'w-full justify-center' : 'flex-1 justify-between px-2.5'
             }`}
           >
@@ -139,7 +139,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
               {!collapsed && <span>Search</span>}
             </span>
-            {!collapsed && <kbd className="font-num text-[10px] text-muted/80">⌘K</kbd>}
+            {!collapsed && <kbd className="font-num text-[10px] text-muted/90">⌘K</kbd>}
           </button>
 
           <button
@@ -147,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setCaptureOpen(true)}
             aria-label="Quick capture"
             title="Quick capture (C)"
-            className={`flex h-10 items-center justify-center rounded-md border border-[rgba(243,236,228,0.1)] bg-surface/60 text-muted transition-colors hover:border-ember/50 hover:text-ember ${
+            className={`flex h-10 items-center justify-center rounded-md border border-[rgba(255,214,160,0.15)] bg-surface/60 text-muted transition-colors hover:border-ember/50 hover:text-ember ${
               collapsed ? 'w-full' : 'w-10 shrink-0'
             }`}
           >
@@ -159,7 +159,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {NAV_GROUPS.map((group, groupIndex) => (
             <div key={group.label} className={groupIndex === 0 ? 'mt-1' : 'mt-5'}>
               {!collapsed ? (
-                <div className="px-3 pb-1.5 text-[11px] font-medium tracking-[0.04em] text-muted/70">
+                <div className="px-3 pb-1.5 text-[11px] font-medium tracking-[0.04em] text-muted/90">
                   {group.label}
                 </div>
               ) : (
@@ -182,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           collapsed ? 'justify-center px-0 py-2' : 'gap-2.5 px-3 py-1.5'
                         } ${
                           active
-                            ? 'bg-surface text-text'
+                            ? 'bg-[rgba(255,214,160,0.13)] text-text'
                             : 'text-muted hover:bg-surface/60 hover:text-text'
                         }`}
                       >
@@ -218,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         {!collapsed && (
-          <div className="flex items-center justify-between hairline-t px-4 py-3 text-[11px] text-muted/80">
+          <div className="flex items-center justify-between hairline-t px-4 py-3 text-[11px] text-muted/90">
             <span>
               <kbd className="rounded bg-raised px-1.5 py-0.5 font-num text-text/80">[</kbd>{' '}
               sidebar ·{' '}
@@ -341,7 +341,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="space-y-5">
                   {NAV_GROUPS.map((group) => (
                     <div key={group.label}>
-                      <div className="mb-2 text-xs text-muted/80">{group.label}</div>
+                      <div className="mb-2 text-xs text-muted/90">{group.label}</div>
                       <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                         {group.items.map((item) => {
                           const active =

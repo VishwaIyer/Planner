@@ -56,13 +56,13 @@ Dark, minimal, large type, lots of empty space, subtle glow. Think film title ca
 
 | Token | Value | Use |
 |---|---|---|
-| ink | `#0B0908` | Background (warm black, not blue-black) |
-| surface | `#14110F` | Panels |
-| raised | `#1C1815` | Menus, dialogs |
+| ink | `#2E1C0E` | Background (warm brown, not near-black) |
+| surface | `#3D2814` | Panels |
+| raised | `#4B321D` | Menus, dialogs |
 | text | `#F3ECE4` | Primary text |
-| muted | `#A3978B` | Secondary text |
+| muted | `#CDBFAE` | Secondary text |
 | ember | `#FF7A1A` | The one accent |
-| ember-dim | `#7A3A10` | Quiet accent states |
+| ember-dim | `#8F4514` | Quiet accent states |
 
 **Rules**
 

@@ -619,7 +619,7 @@ export function RoadmapsView() {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="e.g. LLM Systems & Evaluation"
-                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/60"
+                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/90"
               />
             </label>
             <label className="block space-y-1.5 text-sm">
@@ -658,7 +658,7 @@ export function RoadmapsView() {
                 value={newDriveUrl}
                 onChange={(e) => setNewDriveUrl(e.target.value)}
                 placeholder="https://drive.google.com/..."
-                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/60"
+                className="min-h-[44px] w-full border border-[var(--hairline-strong)] bg-ink px-3 text-text placeholder:text-muted/90"
               />
             </label>
           </div>
@@ -669,7 +669,7 @@ export function RoadmapsView() {
               value={newNotes}
               onChange={(e) => setNewNotes(e.target.value)}
               placeholder="Scope, milestones, or source notes"
-              className="w-full border border-[var(--hairline-strong)] bg-ink p-3 text-text placeholder:text-muted/60"
+              className="w-full border border-[var(--hairline-strong)] bg-ink p-3 text-text placeholder:text-muted/90"
             />
           </label>
           <div className="flex justify-end gap-3">
@@ -756,7 +756,7 @@ export function RoadmapsView() {
             value={importText}
             onChange={(e) => handleParseImport(e.target.value)}
             placeholder='Paste roadmap JSON here: { "name": "...", "phases": [{ "title": "...", "steps": [{ "title": "...", "estimateMinutes": 60 }] }] }'
-            className="w-full border border-[var(--hairline-strong)] bg-ink p-3 font-mono text-xs text-text placeholder:text-muted/60"
+            className="w-full border border-[var(--hairline-strong)] bg-ink p-3 font-mono text-xs text-text placeholder:text-muted/90"
           />
 
           {importError && (
@@ -994,7 +994,7 @@ export function RoadmapsView() {
                     })
                   }
                   placeholder="Paste Google Drive link..."
-                  className="min-h-[44px] flex-1 border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                  className="min-h-[44px] flex-1 border border-[var(--hairline)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                 />
               </div>
 
@@ -1184,7 +1184,7 @@ export function RoadmapsView() {
                     value={newPhaseTitle}
                     onChange={(e) => setNewPhaseTitle(e.target.value)}
                     placeholder="Add a new phase (e.g. Phase 4 — System Design)"
-                    className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/60"
+                    className="min-h-[44px] flex-1 border border-[var(--hairline-strong)] bg-ink px-3 text-sm text-text placeholder:text-muted/90"
                   />
                   <button
                     type="submit"

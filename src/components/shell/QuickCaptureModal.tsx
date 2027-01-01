@@ -127,7 +127,7 @@ export function QuickCaptureModal({ open, onOpenChange }: QuickCaptureModalProps
         <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/80" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,520px)] -translate-x-1/2 -translate-y-1/2 rounded-md border border-[rgba(243,236,228,0.14)] bg-raised p-6 text-text shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,520px)] -translate-x-1/2 -translate-y-1/2 rounded-md border border-[rgba(255,214,160,0.21)] bg-raised p-6 text-text shadow-2xl"
         >
           <div className="flex items-center justify-between">
             <Dialog.Title className="font-title-display text-xl text-text">
@@ -200,7 +200,7 @@ export function QuickCaptureModal({ open, onOpenChange }: QuickCaptureModalProps
                         ? 'Attention paper notes'
                         : 'Capture anything — sort it later in Inbox'
                 }
-                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
               />
             </div>
 
@@ -215,7 +215,7 @@ export function QuickCaptureModal({ open, onOpenChange }: QuickCaptureModalProps
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="https://..."
-                  className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                  className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
                 />
               </div>
             )}

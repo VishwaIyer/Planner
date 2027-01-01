@@ -373,7 +373,7 @@ function TrayStep({ item, onAdd }: { item: RoadmapTrayStep; onAdd: () => void })
       ref={setNodeRef}
       {...pointerListeners}
       data-testid="tray-step"
-      className={`flex cursor-grab select-none items-center gap-2 rounded-lg border border-[rgba(243,236,228,0.1)] pl-2 ${
+      className={`flex cursor-grab select-none items-center gap-2 rounded-lg border border-[rgba(255,214,160,0.15)] pl-2 ${
         isDragging ? 'opacity-40' : ''
       }`}
     >

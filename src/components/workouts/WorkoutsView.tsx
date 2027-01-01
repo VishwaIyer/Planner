@@ -361,7 +361,7 @@ export function WorkoutsView() {
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
             placeholder={`[\n  {\n    "name": "Session name",\n    "weekday": 0,\n    "sessionType": "strength",\n    "targetMinutes": 60,\n    "intensity": "moderate",\n    "isHardLeg": false,\n    "isHardRun": false,\n    "exercises": []\n  }\n]`}
-            className="w-full border border-[var(--hairline-strong)] bg-ink p-3 font-mono text-xs text-text placeholder:text-muted/60"
+            className="w-full border border-[var(--hairline-strong)] bg-ink p-3 font-mono text-xs text-text placeholder:text-muted/90"
           />
 
           {importError && (

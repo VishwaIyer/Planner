@@ -173,7 +173,7 @@ export function TasksWorkspace() {
             value={quickInput}
             onChange={(e) => setQuickInput(e.target.value)}
             placeholder="Edit reel for client 45m #video fri"
-            className="min-h-[48px] flex-1 rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-4 text-sm text-text placeholder:text-muted/65 focus:border-ember focus:outline-none"
+            className="min-h-[48px] flex-1 rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-4 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
           />
           <button
             type="submit"
@@ -235,13 +235,13 @@ export function TasksWorkspace() {
               >
                 <div className="mb-3 flex items-baseline justify-between px-1">
                   <h2 className="text-xs font-medium text-muted">{col.label}</h2>
-                  <span className="font-num text-xs text-muted/70">
+                  <span className="font-num text-xs text-muted/90">
                     {colTasks.length}
                   </span>
                 </div>
 
                 {colTasks.length === 0 ? (
-                  <p className="px-1 py-6 text-xs text-muted/60">Nothing here.</p>
+                  <p className="px-1 py-6 text-xs text-muted/90">Nothing here.</p>
                 ) : (
                   <ul className="divide-y divide-[rgba(243,236,228,0.08)]">
                     {colTasks.map((task) => {
@@ -330,14 +330,14 @@ export function TasksWorkspace() {
               onChange={(e) => setSearchFilter(e.target.value)}
               placeholder="Filter tasks..."
               aria-label="Filter tasks by keyword"
-              className="min-h-[44px] w-full rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none sm:w-52"
+              className="min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none sm:w-52"
             />
 
             <select
               value={goalFilter}
               onChange={(e) => setGoalFilter(e.target.value)}
               aria-label="Filter by goal"
-              className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
+              className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
             >
               <option value="all">All goals</option>
               {state.goals.map((g) => (
@@ -351,7 +351,7 @@ export function TasksWorkspace() {
               value={roadmapFilter}
               onChange={(e) => setRoadmapFilter(e.target.value)}
               aria-label="Filter by roadmap"
-              className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
+              className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
             >
               <option value="all">All roadmaps</option>
               {state.roadmaps.map((r) => (
@@ -365,7 +365,7 @@ export function TasksWorkspace() {
               value={effortFilter}
               onChange={(e) => setEffortFilter(e.target.value as EffortFilter)}
               aria-label="Filter by effort"
-              className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
+              className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
             >
               <option value="all">Any effort</option>
               <option value="quick">≤ 30m</option>
@@ -379,7 +379,7 @@ export function TasksWorkspace() {
                 setEnergyFilter(e.target.value as 'all' | 'deep' | 'light')
               }
               aria-label="Filter by energy"
-              className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
+              className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
             >
               <option value="all">Any energy</option>
               <option value="deep">Deep</option>
@@ -390,7 +390,7 @@ export function TasksWorkspace() {
               value={dueFilter}
               onChange={(e) => setDueFilter(e.target.value as DueFilter)}
               aria-label="Filter by due date"
-              className="min-h-[44px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
+              className="min-h-[44px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-xs text-text focus:border-ember focus:outline-none"
             >
               <option value="all">Any due date</option>
               <option value="overdue">Overdue</option>
@@ -446,7 +446,7 @@ export function TasksWorkspace() {
                         actions.setTaskStatus(task.id, e.target.value as TaskStatus)
                       }
                       aria-label={`Change status for ${task.title}`}
-                      className="min-h-[40px] rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-2.5 text-xs text-text focus:border-ember focus:outline-none"
+                      className="min-h-[40px] rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-2.5 text-xs text-text focus:border-ember focus:outline-none"
                     >
                       {BOARD_COLUMNS.map((c) => (
                         <option key={c.status} value={c.status}>

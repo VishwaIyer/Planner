@@ -70,7 +70,7 @@ export function RolloverBlockerModal({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/80" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,500px)] -translate-x-1/2 -translate-y-1/2 rounded-md border border-[rgba(243,236,228,0.16)] bg-raised p-6 text-text shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,500px)] -translate-x-1/2 -translate-y-1/2 rounded-md border border-[rgba(255,214,160,0.24)] bg-raised p-6 text-text shadow-2xl"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -99,7 +99,7 @@ export function RolloverBlockerModal({
             <button
               type="button"
               onClick={handleDoFirstTomorrow}
-              className="flex min-h-[48px] w-full items-center justify-between rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-4 text-left text-sm text-text transition-colors hover:border-ember"
+              className="flex min-h-[48px] w-full items-center justify-between rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-4 text-left text-sm text-text transition-colors hover:border-ember"
             >
               <span>Do it first tomorrow</span>
               <span className="text-xs text-ember">Pin slot #1</span>
@@ -108,7 +108,7 @@ export function RolloverBlockerModal({
             <button
               type="button"
               onClick={handleShrink}
-              className="flex min-h-[48px] w-full items-center justify-between rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-4 text-left text-sm text-text transition-colors hover:border-ember"
+              className="flex min-h-[48px] w-full items-center justify-between rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-4 text-left text-sm text-text transition-colors hover:border-ember"
             >
               <span>Shrink to 25 minutes</span>
               <span className="font-num text-xs text-muted">
@@ -130,11 +130,11 @@ export function RolloverBlockerModal({
                   setError(null);
                 }}
                 placeholder="No longer aligned with this week's priority..."
-                className="min-h-[44px] flex-1 rounded-md border border-[rgba(243,236,228,0.14)] bg-surface px-3 text-sm text-text placeholder:text-muted/60 focus:border-ember focus:outline-none"
+                className="min-h-[44px] flex-1 rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text placeholder:text-muted/90 focus:border-ember focus:outline-none"
               />
               <button
                 type="submit"
-                className="min-h-[44px] shrink-0 rounded-md border border-[rgba(243,236,228,0.18)] px-4 text-sm text-text transition-colors hover:bg-surface"
+                className="min-h-[44px] shrink-0 rounded-md border border-[rgba(255,214,160,0.27)] px-4 text-sm text-text transition-colors hover:bg-surface"
               >
                 Drop
               </button>

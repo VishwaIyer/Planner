@@ -195,7 +195,7 @@ export function FocusTimer({
               onClick={commitSession}
               aria-label="Log session and reset timer"
               title="Log elapsed time to task"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[rgba(243,236,228,0.14)] px-3 text-xs text-text transition-colors hover:bg-raised"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[rgba(255,214,160,0.21)] px-3 text-xs text-text transition-colors hover:bg-raised"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Log</span>
