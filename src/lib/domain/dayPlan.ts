@@ -130,6 +130,24 @@ export function getNextRoadmapSteps(
     .slice(0, limit);
 }
 
+/** Ignores case, accents and curly quotes, so "kadane's" finds "Kadane’s". */
+const searchable = (text: string): string =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'").toLowerCase();
+
+/** Every unfinished step whose title, topic or phase contains all the words, in roadmap order. */
+export function searchRoadmapSteps(
+  roadmap: Roadmap,
+  plannedTaskIds: Set<string>,
+  query: string,
+): RoadmapTrayStep[] {
+  const words = searchable(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return getNextRoadmapSteps(roadmap, plannedTaskIds, Infinity).filter((item) => {
+    const text = searchable(`${item.step.title} ${item.step.pattern} ${item.phaseTitle}`);
+    return words.every((w) => text.includes(w));
+  });
+}
+
 export function getRoadmapProgress(roadmap: Roadmap): { done: number; total: number } {
   const steps = roadmap.phases.flatMap((p) => p.steps);
   return { done: steps.filter((s) => s.done).length, total: steps.length };

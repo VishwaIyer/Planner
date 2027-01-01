@@ -12,6 +12,7 @@ import {
   minutesOverCapacity,
   movePlanBlock,
   minutesForDay,
+  searchRoadmapSteps,
   syncRoadmapStepDone,
 } from '../dayPlan';
 import { computeDayScore, computeHabitStreak, getHabitWeek, weekdayIndexOfDateKey } from '../habits';
@@ -150,6 +151,29 @@ describe('day plan', () => {
     expect(getNextRoadmapSteps(updated!, new Set(), 5).map((s) => s.step.id)).toEqual(['s2', 's3']);
     const [undone] = syncRoadmapStepDone([updated!], t, false, NOW);
     expect(getNextRoadmapSteps(undone!, new Set(), 1)[0]?.step.id).toBe('s1');
+  });
+
+  it('searches every unfinished step by title, topic and phase', () => {
+    const make = (id: string, title: string, pattern: string, patch = {}) =>
+      RoadmapStepSchema.parse({ id, title, pattern, estimateMinutes: 20, ...patch });
+    const rm = RoadmapSchema.parse({
+      id: 'rm', name: 'DSA', createdAt: NOW, updatedAt: NOW,
+      phases: [
+        { id: 'p2', title: 'Part 2', order: 1, steps: [make('c', 'Target sum', 'DSA › Dynamic Programming')] },
+        { id: 'p1', title: 'Part 1', order: 0, steps: [
+          make('a', 'Kadane’s Algorithm', 'DSA › Arrays'),
+          make('b', 'Coin change', 'DSA › Dynamic Programming'),
+          make('d', 'House robber', 'DSA › Dynamic Programming', { done: true }),
+          make('e', 'Frog jump', 'DSA › Dynamic Programming', { sentTaskId: 'today' }),
+        ] },
+      ],
+    });
+    const find = (q: string) => searchRoadmapSteps(rm, new Set(['today']), q).map((s) => s.step.id);
+    expect(find("kadane's")).toEqual(['a']);
+    expect(find('programming DYNAMIC')).toEqual(['b', 'c']);
+    expect(find('part 2 sum')).toEqual(['c']);
+    expect(find('graph')).toEqual([]);
+    expect(find('   ')).toEqual([]);
   });
 
   it('plans a whole course as sessions and never ticks it for you', () => {

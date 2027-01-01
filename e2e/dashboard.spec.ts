@@ -146,6 +146,37 @@ test('adds, reorders, finishes and removes by keyboard, and survives a refresh',
   await expect(page.getByTestId('tray-step')).toHaveCount(2);
 });
 
+test('finds any roadmap task by searching, then drags it into the day', async ({ page }, info) => {
+  await openWith(page, [roadmap(Array.from({ length: 60 }, () => 30))]);
+  const tray = page.getByTestId('tray-step');
+  await expect(tray).toHaveCount(5);
+  const search = page.getByRole('searchbox', { name: 'Search Test roadmap' });
+  await search.fill('step');
+  await expect(page.getByText('60 tasks found')).toBeVisible();
+  await expect(tray).toHaveCount(20);
+  await page.getByRole('button', { name: 'Show more' }).click();
+  await expect(tray).toHaveCount(40);
+  const card = page.getByRole('region', { name: 'Daily planner', exact: true });
+  await card.screenshot({ path: `playwright-report/screens/search-${info.project.name}.png` });
+
+  await search.fill('step 57');
+  await expect(tray).toHaveCount(1);
+  // Away from the screen edge, where a drag scrolls the page.
+  await day(page).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const from = (await tray.boundingBox())!;
+  const to = (await day(page).boundingBox())!;
+  await page.mouse.move(from.x + 60, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 70, from.y - 10, { steps: 4 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect(day(page)).toContainText('Step 57');
+  await expect(page.getByText('Nothing left to do in Test roadmap matches that')).toBeVisible();
+  await search.fill('');
+  await expect(tray).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test('asks what to move when the day is full', async ({ page }) => {
   await openWith(page, [roadmap([180, 180, 180])]);
   for (const step of ['Step 1', 'Step 2']) {

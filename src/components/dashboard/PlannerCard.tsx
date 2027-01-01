@@ -34,6 +34,7 @@ import {
   minutesOverCapacity,
   isLongStep,
   minutesForDay,
+  searchRoadmapSteps,
   type RoadmapTrayStep,
 } from '@/lib/domain/dayPlan';
 import { weekdayIndexOfDateKey } from '@/lib/domain/habits';
@@ -44,6 +45,7 @@ import { EmptyNote, Panel } from './Panel';
 
 const DROP_ID = 'day-drop';
 const TRAY_LIMIT = 5;
+const RESULTS_PAGE = 20;
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 const stepDragId = (s: RoadmapTrayStep) => `step:${s.roadmapId}:${s.step.id}`;
@@ -64,15 +66,21 @@ export function PlannerCard({
   const { state, actions } = useSecondBrain();
   const { blocks, capacityMinutes, plannedMinutes, isProposal, hasEligibleTasks } = layout;
   const [roadmapId, setRoadmapId] = useState('');
+  const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(RESULTS_PAGE);
   const [dragging, setDragging] = useState<RoadmapTrayStep | null>(null);
   const [overflow, setOverflow] = useState<RoadmapTrayStep | null>(null);
 
   const roadmap = state.roadmaps.find((r) => r.id === roadmapId) ?? state.roadmaps[0];
   const plannedIds = useMemo(() => new Set(blocks.map((b) => b.taskId)), [blocks]);
-  const steps = useMemo(
-    () => (roadmap ? getNextRoadmapSteps(roadmap, plannedIds, TRAY_LIMIT) : []),
-    [roadmap, plannedIds],
-  );
+  const searching = query.trim() !== '';
+  const matches = useMemo(() => {
+    if (!roadmap) return [];
+    return searching
+      ? searchRoadmapSteps(roadmap, plannedIds, query)
+      : getNextRoadmapSteps(roadmap, plannedIds, TRAY_LIMIT);
+  }, [roadmap, plannedIds, query, searching]);
+  const steps = searching ? matches.slice(0, shown) : matches;
   const week = getWeekCompletion(state.dailyPlans, state.tasks, todayKey);
 
   const sensors = useSensors(
@@ -191,7 +199,10 @@ export function PlannerCard({
             {state.roadmaps.length > 1 && roadmap && (
               <select
                 value={roadmap.id}
-                onChange={(e) => setRoadmapId(e.target.value)}
+                onChange={(e) => {
+                  setRoadmapId(e.target.value);
+                  setShown(RESULTS_PAGE);
+                }}
                 aria-label="Choose a roadmap"
                 className="dash-input w-auto min-w-0 max-w-[60%]"
               >
@@ -203,6 +214,25 @@ export function PlannerCard({
               </select>
             )}
           </div>
+          {roadmap && (searching || steps.length > 0) && (
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setShown(RESULTS_PAGE);
+              }}
+              placeholder="Search by task or topic"
+              aria-label={`Search ${roadmap.name}`}
+              className="dash-input mt-2"
+            />
+          )}
+          <p role="status" className={searching ? 'mt-2 text-[13px] text-muted' : 'sr-only'}>
+            {searching &&
+              (matches.length === 0
+                ? `Nothing left to do in ${roadmap?.name ?? 'this roadmap'} matches that. Try fewer words.`
+                : `${matches.length} ${matches.length === 1 ? 'task' : 'tasks'} found`)}
+          </p>
           {!roadmap ? (
             <p className="text-sm leading-relaxed text-muted">
               Your next roadmap steps appear here, ready to drag into today.{' '}
@@ -211,16 +241,32 @@ export function PlannerCard({
               </Link>
             </p>
           ) : steps.length === 0 ? (
-            <p className="text-sm text-muted">
+            !searching && <p className="text-sm text-muted">
               {getRoadmapProgress(roadmap).total === 0
                 ? `${roadmap.name} has no steps yet.`
                 : `Every remaining step of ${roadmap.name} is done or already in today.`}
             </p>
           ) : (
-            <ul className="mt-1 space-y-1.5">
+            <ul className={`mt-2 space-y-1.5 ${searching ? 'max-h-[340px] overflow-y-auto pr-1' : ''}`}>
               {steps.map((item) => (
-                <TrayStep key={item.step.id} item={item} onAdd={() => addStep(item)} />
+                <TrayStep
+                  key={item.step.id}
+                  item={item}
+                  detail={(searching && item.step.pattern) || item.phaseTitle}
+                  onAdd={() => addStep(item)}
+                />
               ))}
+              {searching && matches.length > shown && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setShown((n) => n + RESULTS_PAGE)}
+                    className="dash-secondary w-full"
+                  >
+                    Show more
+                  </button>
+                </li>
+              )}
             </ul>
           )}
         </div>
@@ -365,7 +411,7 @@ function BlockRow({
   );
 }
 
-function TrayStep({ item, onAdd }: { item: RoadmapTrayStep; onAdd: () => void }) {
+function TrayStep({ item, detail, onAdd }: { item: RoadmapTrayStep; detail: string; onAdd: () => void }) {
   const { listeners, setNodeRef, isDragging } = useDraggable({ id: stepDragId(item) });
   // Keyboard users get the button beside each step, so the row itself is pointer and touch only.
   const { onKeyDown: _unused, ...pointerListeners } = listeners ?? {};
@@ -387,7 +433,7 @@ function TrayStep({ item, onAdd }: { item: RoadmapTrayStep; onAdd: () => void })
           {isLongStep(item.step)
             ? ` session of ${formatMinutesCompact(item.step.estimateMinutes)}`
             : item.step.estimated && ' (estimated)'}{' '}
-          · {item.phaseTitle}
+          · {detail}
         </span>
       </span>
       <button
