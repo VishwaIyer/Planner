@@ -7,7 +7,6 @@ import { useSecondBrain } from '@/lib/store/useSecondBrain';
 
 const BOARD_COLUMNS: Array<{ status: TaskStatus; label: string }> = [
   { status: 'pool', label: 'To do' },
-  { status: 'week', label: 'Planned' },
   { status: 'today', label: 'Today' },
   { status: 'doing', label: 'Doing' },
   { status: 'done', label: 'Done' },
@@ -15,7 +14,7 @@ const BOARD_COLUMNS: Array<{ status: TaskStatus; label: string }> = [
 
 const LIMIT = 50;
 
-/** Your own tasks, and the course tasks you have planned or finished. The rest would swamp the board. */
+/** Your own tasks, and the course tasks you have moved to today or finished. The rest would swamp the board. */
 export function TaskBoard({ onOpen }: { onOpen: (taskId: string) => void }) {
   const { state, actions } = useSecondBrain();
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -25,14 +24,14 @@ export function TaskBoard({ onOpen }: { onOpen: (taskId: string) => void }) {
     const map = new Map<TaskStatus, Task[]>(BOARD_COLUMNS.map((c) => [c.status, []]));
     for (const task of state.tasks) {
       if (task.courseId && task.status === 'pool') continue;
-      map.get(task.status)?.push(task);
+      map.get(task.status === 'week' ? 'pool' : task.status)?.push(task);
     }
     map.get('done')?.sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
     return map;
   }, [state.tasks]);
 
   const moveTaskByStep = (task: Task, direction: -1 | 1) => {
-    const idx = BOARD_COLUMNS.findIndex((c) => c.status === task.status);
+    const idx = BOARD_COLUMNS.findIndex((c) => c.status === (task.status === 'week' ? 'pool' : task.status));
     if (idx === -1) return;
     const nextIdx = idx + direction;
     if (nextIdx < 0 || nextIdx >= BOARD_COLUMNS.length) return;
@@ -43,7 +42,7 @@ export function TaskBoard({ onOpen }: { onOpen: (taskId: string) => void }) {
   };
 
   return (
-    <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-5">
+    <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
       {BOARD_COLUMNS.map((col, colIndex) => {
         const colTasks = columns.get(col.status) ?? [];
         const isOver = dragOverCol === col.status;

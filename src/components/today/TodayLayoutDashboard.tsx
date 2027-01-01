@@ -15,7 +15,7 @@ import {
   TrainingCard,
 } from '@/components/dashboard/LifeCards';
 import { LiveBackdrop } from '@/components/dashboard/LiveBackdrop';
-import { WeekCard } from '@/components/dashboard/WeekCard';
+import { PlannerCard } from '@/components/dashboard/PlannerCard';
 import { computeDayScore } from '@/lib/domain/habits';
 import { getDublinParts } from '@/lib/domain/time';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
@@ -92,18 +92,14 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-12">
           <ClockCard
-            className="lg:col-start-2 xl:col-span-4 xl:col-start-9"
+            className="xl:col-span-3"
             dateCaption={props.dateCaption}
             activeBlock={activeBlock}
             onLogMinutes={props.onLogMinutes}
             onTimerRunningChange={props.onTimerRunningChange}
           />
-          <WeekCard
-            className="lg:col-start-1 lg:row-span-2 lg:row-start-1 xl:col-span-8"
-            layout={props}
-            todayKey={todayKey}
-          />
-          <HabitsFoodCard className="lg:col-start-2 xl:col-span-4 xl:col-start-9" todayKey={todayKey} />
+          <PlannerCard className="lg:row-span-2 xl:col-span-5 xl:row-span-1" layout={props} todayKey={todayKey} />
+          <HabitsFoodCard className="xl:col-span-4" todayKey={todayKey} />
           <GyanCard className="lg:col-span-2 xl:col-span-6" todayKey={todayKey} />
           <ConceptsCard className="lg:col-span-2 xl:col-span-6" todayKey={todayKey} />
           <TrainingCard className="lg:col-span-2 xl:col-span-7" todayKey={todayKey} />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TaskSchema, type DailyPlan, type Task } from '@/lib/schemas';
 import {
-  changeStatus, getDayTasks, getPlanCandidates, getUnfinishedEarlier, getWeekKeys, minutesForDay, minutesOverCapacity, moveWithinDay,
+  changeStatus, getDayTasks, getPlanCandidates, getUnfinishedEarlier, minutesForDay, minutesOverCapacity, moveWithinDay,
   scheduleTask, setTaskDone, toggleDayTask, unscheduleTask, type Planning,
 } from '../dayPlan';
 
@@ -22,15 +22,7 @@ const on = (p: Planning, dateKey: string) =>
   getDayTasks(p, new Map(p.tasks.map((t) => [t.id, t])), dateKey, FRI).map((i) => `${i.task.id}${i.done ? ' done' : ''}`);
 const status = (p: Planning, id: string) => p.tasks.find((t) => t.id === id)?.status;
 
-describe('week plan', () => {
-  it('runs Monday to Sunday', () => {
-    expect(getWeekKeys(FRI)).toEqual([
-      '2026-12-28', '2026-12-29', '2026-12-30', THU, FRI, SAT, SUN,
-    ]);
-    expect(getWeekKeys(SUN)[0]).toBe('2026-12-28');
-    expect(getWeekKeys('2027-01-04')[0]).toBe('2027-01-04');
-  });
-
+describe('day plan', () => {
   it('keeps an ordinary task on one day at a time, with a matching status', () => {
     let p = put(start(task('a'), task('b')), 'a', FRI);
     expect(status(p, 'a')).toBe('today');

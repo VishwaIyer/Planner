@@ -85,10 +85,10 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 ### Plan
 **Today** (home). The sentence, the Horizon, the day's plan in time blocks, a capacity bar (planned against available hours), and a focus timer that logs actual time to the task.
 
-**Weekly planner (home).** Monday to Sunday. Each day has an Add task button that opens the Tasks list beside it. Tasks drag between days or move with a button; a full day asks what to take off.
+**Daily planner (home).** Today's tasks, in order. I move them here from Tasks whenever I need them; a full day asks what to take off.
 
-**Tasks.** One list holding every course, its sections and every concept in them as tasks, plus anything I add. Courses open to show their sections; search looks through all of it. "Week" puts a task on a day.
-- Board view with columns: To do, Planned, Today, Doing, Done, for my own tasks and the course tasks I've planned. Drag and drop, with a keyboard alternative.
+**Tasks.** One list holding every course, its sections and every concept in them as tasks, plus anything I add. Courses open to show their sections; search looks through all of it. Add task makes a new one, in my own list or a course. "Daily planner" on a task moves it to today.
+- Board view with columns: To do, Today, Doing, Done, for my own tasks and the course tasks I've moved to today. Drag and drop, with a keyboard alternative.
 - List view with filters by goal, progress, effort, energy and due date.
 - Task fields: title, goal, course and section, estimate, energy (deep or light), due date, status, subtasks, notes, links, rollover count, assigned agent.
 - Add a task in one line: `Edit reel for client 45m #video fri` fills in the fields.

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, CalendarPlus, Check, ChevronDown, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { DashDialog } from '@/components/dashboard/links';
 import { buildOutlines, findTasks, type CourseOutline, type SectionOutline } from '@/lib/domain/courses';
@@ -19,7 +19,7 @@ const NO_FILTERS = { show: 'all', goal: 'all', effort: 'all', energy: 'all', due
 type Filters = typeof NO_FILTERS;
 
 const FILTER_OPTIONS: Array<{ key: Exclude<keyof Filters, 'goal'>; label: string; options: Array<[string, string]> }> = [
-  { key: 'show', label: 'Filter by progress', options: [['all', 'Finished or not'], ['open', 'Not finished'], ['planned', 'In my week'], ['done', 'Finished']] },
+  { key: 'show', label: 'Filter by progress', options: [['all', 'Finished or not'], ['open', 'Not finished'], ['planned', 'In today’s planner'], ['done', 'Finished']] },
   { key: 'effort', label: 'Filter by time', options: [['all', 'Any length'], ['quick', '30m or less'], ['medium', '31 to 60m'], ['long', 'Over 60m']] },
   { key: 'energy', label: 'Filter by energy', options: [['all', 'Any energy'], ['deep', 'Deep'], ['light', 'Light']] },
   { key: 'due', label: 'Filter by due date', options: [['all', 'Any due date'], ['overdue', 'Overdue'], ['today', 'Due today'], ['upcoming', 'Upcoming'], ['none', 'No due date']] },
@@ -27,8 +27,9 @@ const FILTER_OPTIONS: Array<{ key: Exclude<keyof Filters, 'goal'>; label: string
 
 interface Props {
   todayKey: string;
-  /** Given when choosing tasks for one day. Without it, tasks can be ticked, opened and managed. */
-  pickFor?: string;
+  /** True when choosing tasks for today. Otherwise tasks can be ticked, opened and managed. */
+  picking?: boolean;
+  /** Puts the task on today. */
   onAdd: (task: Task) => void;
   onOpen?: (taskId: string) => void;
   initialCourseId?: string | null;
@@ -37,7 +38,7 @@ interface Props {
 }
 
 /** Every course, its sections and their tasks, then your own tasks. Search looks through all of it. */
-export function TaskBrowser({ todayKey, pickFor, onAdd, onOpen, initialCourseId, empty }: Props) {
+export function TaskBrowser({ todayKey, picking = false, onAdd, onOpen, initialCourseId, empty }: Props) {
   const { state, actions } = useSecondBrain();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -51,16 +52,17 @@ export function TaskBrowser({ todayKey, pickFor, onAdd, onOpen, initialCourseId,
 
   const outlines = useMemo(() => buildOutlines(state.courses, state.tasks), [state.courses, state.tasks]);
   const plannedDays = useMemo(() => getPlannedDays(state.dailyPlans), [state.dailyPlans]);
-  const upcomingDays = (task: Task) => (plannedDays.get(task.id) ?? []).filter((d) => d >= todayKey);
+  const isToday = (task: Task) =>
+    plannedDays.get(task.id)?.includes(todayKey) ?? (task.status === 'today' || task.status === 'doing');
 
   const filtering = Object.values(filters).some((v) => v !== 'all');
   const searching = query.trim() !== '' || filtering;
   const hits = useMemo(() => {
     if (!searching) return [];
     return findTasks(outlines, deferredQuery, (t) => {
-      if (pickFor ? !isOpen(t) : filters.show === 'open' && !isOpen(t)) return false;
+      if (picking ? !isOpen(t) : filters.show === 'open' && !isOpen(t)) return false;
       if (filters.show === 'done' && t.status !== 'done') return false;
-      if (filters.show === 'planned' && !(plannedDays.get(t.id) ?? []).some((d) => d >= todayKey)) return false;
+      if (filters.show === 'planned' && !plannedDays.get(t.id)?.includes(todayKey) && t.status !== 'today' && t.status !== 'doing') return false;
       if (filters.goal !== 'all' && t.goalId !== filters.goal) return false;
       if (filters.energy !== 'all' && t.energy !== filters.energy) return false;
       if (filters.effort === 'quick' && t.estimateMinutes > 30) return false;
@@ -72,18 +74,19 @@ export function TaskBrowser({ todayKey, pickFor, onAdd, onOpen, initialCourseId,
       if (filters.due === 'none' && t.dueDateKey) return false;
       return true;
     });
-  }, [searching, outlines, deferredQuery, filters, pickFor, plannedDays, todayKey]);
+  }, [searching, outlines, deferredQuery, filters, picking, plannedDays, todayKey]);
 
   const row = (task: Task, place?: string) => (
     <TaskRow
       key={task.id}
       task={task}
       place={place}
-      days={upcomingDays(task)}
-      pickFor={pickFor}
+      today={isToday(task)}
+      picking={picking}
       onAdd={() => onAdd(task)}
+      onTakeOff={() => actions.unscheduleTask(task.id, todayKey)}
       onOpen={onOpen ? () => onOpen(task.id) : undefined}
-      onToggle={pickFor ? undefined : () => actions.setTaskDone(task.id, task.status !== 'done')}
+      onToggle={picking ? undefined : () => actions.setTaskDone(task.id, task.status !== 'done')}
     />
   );
 
@@ -102,7 +105,7 @@ export function TaskBrowser({ todayKey, pickFor, onAdd, onOpen, initialCourseId,
   };
 
   const nothingAtAll = outlines.courses.length === 0 && outlines.own.length === 0;
-  const own = pickFor ? outlines.own.filter(isOpen) : outlines.own;
+  const own = picking ? outlines.own.filter(isOpen) : outlines.own;
 
   return (
     <div>
@@ -114,11 +117,11 @@ export function TaskBrowser({ todayKey, pickFor, onAdd, onOpen, initialCourseId,
             setQuery(e.target.value);
             setLimit(PAGE);
           }}
-          placeholder={pickFor ? 'Search, or type a new task' : 'Search every course and task'}
+          placeholder={picking ? 'Search, or type a new task' : 'Search every course and task'}
           aria-label="Search all tasks"
           className="dash-input min-w-0 flex-1"
         />
-        {!pickFor && (
+        {!picking && (
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
@@ -150,7 +153,7 @@ export function TaskBrowser({ todayKey, pickFor, onAdd, onOpen, initialCourseId,
           (hits.length === 0 ? 'Nothing matches that. Try fewer words.' : `${hits.length} ${hits.length === 1 ? 'task' : 'tasks'} found`)}
       </p>
 
-      {pickFor && query.trim() !== '' && (
+      {picking && query.trim() !== '' && (
         <button type="button" onClick={createFromQuery} className="dash-tile mt-2">
           <Plus className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.6} aria-hidden="true" />
           <span className="min-w-0 truncate">
@@ -181,7 +184,7 @@ export function TaskBrowser({ todayKey, pickFor, onAdd, onOpen, initialCourseId,
                 key={outline.course.id}
                 outline={outline}
                 open={open}
-                manage={!pickFor}
+                manage={!picking}
                 scrollTo={outline.course.id === initialCourseId}
                 onToggle={() => setOpenCourses((prev) => ({ ...prev, [outline.course.id]: !open }))}
                 onDelete={() => setDeleting(outline)}
@@ -191,14 +194,14 @@ export function TaskBrowser({ todayKey, pickFor, onAdd, onOpen, initialCourseId,
           })}
           <Group
             title="My own tasks"
-            done={pickFor ? undefined : own.filter((t) => t.status === 'done').length}
+            done={picking ? undefined : own.filter((t) => t.status === 'done').length}
             total={own.length}
             open={openCourses[''] ?? own.length > 0}
             onToggle={() => setOpenCourses((prev) => ({ ...prev, '': !(prev[''] ?? own.length > 0) }))}
           >
             {own.length === 0 ? (
               <p className="py-3 text-sm text-muted">
-                {pickFor ? 'Type a new task in the search box to add it.' : 'Tasks you add yourself show here.'}
+                {picking ? 'Type a new task in the search box to add it.' : 'Tasks you add yourself show here.'}
               </p>
             ) : (
               <PagedTasks tasks={own} renderTask={(t) => row(t)} />
@@ -412,9 +415,9 @@ function AddToSection({ outline, section }: { outline: CourseOutline; section: S
 }
 
 function TaskRow({
-  task, place, days, pickFor, onAdd, onOpen, onToggle,
+  task, place, today, picking, onAdd, onTakeOff, onOpen, onToggle,
 }: {
-  task: Task; place?: string; days: string[]; pickFor?: string; onAdd: () => void; onOpen?: () => void; onToggle?: () => void;
+  task: Task; place?: string; today: boolean; picking: boolean; onAdd: () => void; onTakeOff: () => void; onOpen?: () => void; onToggle?: () => void;
 }) {
   const done = task.status === 'done';
   const long = isLongTask(task);
@@ -431,8 +434,6 @@ function TaskRow({
       <span className="mt-0.5 block text-[12px] leading-snug text-muted">{details.join(' · ')}</span>
     </>
   );
-  const here = pickFor !== undefined && days.includes(pickFor);
-  const elsewhere = !long && days.length > 0;
 
   return (
     <li data-testid="task-row" className="flex items-center gap-1">
@@ -457,7 +458,7 @@ function TaskRow({
       ) : (
         <div className="min-w-0 flex-1 break-words py-2.5">{title}</div>
       )}
-      {here ? (
+      {today && picking ? (
         <span className="flex min-h-[44px] shrink-0 items-center gap-1.5 px-2 text-[13px] text-muted">
           <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
           Added
@@ -466,24 +467,16 @@ function TaskRow({
         !done && (
           <button
             type="button"
-            onClick={onAdd}
-            aria-label={
-              pickFor
-                ? `${elsewhere ? 'Move' : 'Add'} ${task.title} to ${shortDay(pickFor)}`
-                : days.length > 0
-                  ? `Change the day for ${task.title}, planned ${days.map(shortDay).join(' and ')}`
-                  : `Add ${task.title} to your week`
-            }
+            onClick={today ? onTakeOff : onAdd}
+            aria-label={today ? `Take ${task.title} off today` : `Add ${task.title} to today`}
             className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] text-text hover:bg-surface"
           >
-            {pickFor || days.length === 0 ? (
-              <Plus className="h-4 w-4 text-muted" strokeWidth={1.6} aria-hidden="true" />
+            {today ? (
+              <Check className="h-4 w-4 text-muted" strokeWidth={2} aria-hidden="true" />
             ) : (
-              <CalendarPlus className="h-4 w-4 text-muted" strokeWidth={1.5} aria-hidden="true" />
+              <Plus className="h-4 w-4 text-muted" strokeWidth={1.6} aria-hidden="true" />
             )}
-            {pickFor
-              ? elsewhere ? 'Move here' : 'Add'
-              : days.length === 0 ? 'Week' : days.length === 1 ? shortDay(days[0]!) : `${days.length} days`}
+            {picking ? 'Add' : today ? 'In planner' : 'Daily planner'}
           </button>
         )
       )}

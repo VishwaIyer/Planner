@@ -31,11 +31,9 @@ test('adds courses and guides from the library, and plans a long course one sess
   await page.getByRole('button', { name: /Second section/ }).click();
   await expect(page.getByText('Later task')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Add Whole course to your week' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add to your week' });
-  await expect(dialog).toContainText('one 90m session of 40h');
-  await dialog.getByRole('button', { name: /Today/ }).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('task-row').first()).toContainText('in 90m sessions');
+  await page.getByRole('button', { name: 'Add Whole course to today' }).click();
+  await expect(page.getByRole('button', { name: 'Take Whole course off today' })).toBeVisible();
   // Saving is debounced; give it time before leaving the page.
   await page.waitForTimeout(800);
 
