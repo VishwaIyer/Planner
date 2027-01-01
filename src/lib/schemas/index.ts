@@ -203,7 +203,8 @@ export type InboxItem = z.infer<typeof InboxItemSchema>;
 export const RoadmapStepSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
-  estimateMinutes: z.number().int().min(5).max(1440).default(45),
+  /** Whole courses are allowed; a day gets one session of them (see dayPlan). */
+  estimateMinutes: z.number().int().min(5).max(30_000).default(45),
   estimated: z.boolean().default(false),
   done: z.boolean().default(false),
   dependencies: z.array(z.string()).default([]),
@@ -244,6 +245,8 @@ export const GuideSchema = z.object({
   topic: z.string().default(''),
   tags: z.array(z.string()).default([]),
   driveUrl: z.string().default(''),
+  /** Name of a document in this laptop's `library` folder. */
+  file: z.string().default(''),
   summary: z.string().default(''),
   lastOpenedAt: IsoDateTimeSchema.nullable().default(null),
   createdAt: IsoDateTimeSchema,

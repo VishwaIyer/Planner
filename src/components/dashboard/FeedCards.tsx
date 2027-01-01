@@ -129,7 +129,9 @@ function FeedCard({
 
   return (
     <Panel title={title} icon={icon} className={className}>
-      <ul className="grid flex-1 grid-cols-1 gap-x-5 sm:grid-cols-3">
+      <ul
+        className={`grid flex-1 grid-cols-1 gap-x-5 ${slots.length === 4 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}
+      >
         {slots.map((slot, i) => (
           <FeedSlot key={slot.kind} slot={slot} item={items[i]} todayKey={todayKey} />
         ))}
@@ -148,8 +150,9 @@ function FeedCard({
 
 const VERSES: Slot[] = [
   { kind: 'gita', name: 'Bhagavad Gita', detail: 'One verse, in Hindi and English' },
-  { kind: 'bible', name: 'Bible', detail: 'One verse, in Hindi and English' },
-  { kind: 'quran', name: 'Quran', detail: 'One verse, in Hindi and English' },
+  { kind: 'veda', name: 'Vedas', detail: 'One mantra, in Hindi and English' },
+  { kind: 'purana', name: 'Puranas', detail: 'One verse, in Hindi and English' },
+  { kind: 'upanishad', name: 'Upanishads', detail: 'One mantra, in Hindi and English' },
 ];
 
 const CONCEPTS: Slot[] = [

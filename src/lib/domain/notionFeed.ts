@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-export const FEED_KINDS = ['gita', 'bible', 'quran', 'tech', 'politics', 'history_geo'] as const;
+export const FEED_KINDS = [
+  'gita',
+  'veda',
+  'purana',
+  'upanishad',
+  'tech',
+  'politics',
+  'history_geo',
+] as const;
 export type FeedKind = (typeof FEED_KINDS)[number];
 
 /** Anything that isn't a web address becomes empty, so it can never end up in a link. */

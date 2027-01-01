@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { libraryUrl } from '@/lib/domain/library';
 import type { Guide } from '@/lib/schemas';
 import { makeId, useSecondBrain } from '@/lib/store/useSecondBrain';
 import { DUBLIN_TZ } from '@/lib/domain/time';
@@ -35,13 +36,16 @@ export function GuidesView() {
   const [summary, setSummary] = useState('');
 
   const allTags = useMemo(() => {
-    const set = new Set<string>();
+    const uses = new Map<string, number>();
     for (const g of state.guides) {
       for (const t of g.tags) {
-        if (t.trim()) set.add(t.trim());
+        if (t.trim()) uses.set(t.trim(), (uses.get(t.trim()) ?? 0) + 1);
       }
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
+    // With many tags, only the ones that group guides are worth a button. Search finds the rest.
+    return [...uses.keys()]
+      .filter((t) => uses.size <= 8 || (uses.get(t) ?? 0) > 1)
+      .sort((a, b) => a.localeCompare(b));
   }, [state.guides]);
 
   const filteredGuides = useMemo(() => {
@@ -100,6 +104,7 @@ export function GuidesView() {
       topic: topic.trim(),
       tags,
       driveUrl: driveUrl.trim(),
+      file: existing?.file ?? '',
       summary: summary.trim(),
       lastOpenedAt: existing?.lastOpenedAt ?? null,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
@@ -116,7 +121,7 @@ export function GuidesView() {
             Guides
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-            Fast-search reference library linked to Google Drive. Opening a guide records the timestamp automatically.
+            Your reference documents, from this laptop’s library folder or Google Drive. Search, then open.
           </p>
         </div>
 
@@ -330,6 +335,18 @@ export function GuidesView() {
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
+                {libraryUrl(guide.file) && (
+                  <a
+                    href={libraryUrl(guide.file)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => actions.touchGuideOpened(guide.id)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--hairline-strong)] px-3.5 text-sm text-text transition-colors hover:border-ember hover:text-ember"
+                  >
+                    Open
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
                 {guide.driveUrl ? (
                   <a
                     href={guide.driveUrl}
@@ -341,7 +358,7 @@ export function GuidesView() {
                     Open in Drive
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
-                ) : (
+                ) : libraryUrl(guide.file) ? null : (
                   <button
                     type="button"
                     onClick={() => actions.touchGuideOpened(guide.id)}

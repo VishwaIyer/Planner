@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
+  ChevronDown,
   CheckCircle2,
   Circle,
   ExternalLink,
   FileJson,
+  FolderOpen,
   Plus,
   Send,
   Sparkles,
@@ -17,12 +19,16 @@ import {
 } from 'lucide-react';
 import { z } from 'zod';
 import {
+  GuideSchema,
   RoadmapSchema,
+  RoadmapStepSchema,
+  type Guide,
   type Roadmap,
   type RoadmapPhase,
   type RoadmapStep,
 } from '@/lib/schemas';
 import { makeId, useSecondBrain } from '@/lib/store/useSecondBrain';
+import { libraryUrl } from '@/lib/domain/library';
 import { formatMinutesCompact } from '@/lib/domain/time';
 
 const CATEGORY_LABELS: Record<Roadmap['category'], string> = {
@@ -38,7 +44,7 @@ const CATEGORY_LABELS: Record<Roadmap['category'], string> = {
 const FlexibleStepImportSchema = z.object({
   id: z.string().min(1).optional(),
   title: z.string().min(1),
-  estimateMinutes: z.number().int().min(5).max(1440).optional(),
+  estimateMinutes: RoadmapStepSchema.shape.estimateMinutes.removeDefault().optional(),
   estimated: z.boolean().optional(),
   done: z.boolean().optional(),
   dependencies: z.array(z.string()).optional(),
@@ -68,7 +74,10 @@ const FlexibleRoadmapImportSchema = z.object({
 
 const FlexibleRoadmapBundleSchema = z.union([
   z.array(FlexibleRoadmapImportSchema),
-  z.object({ roadmaps: z.array(FlexibleRoadmapImportSchema) }),
+  z.object({
+    roadmaps: z.array(FlexibleRoadmapImportSchema),
+    guides: z.array(GuideSchema.omit({ lastOpenedAt: true, createdAt: true })).default([]),
+  }),
   FlexibleRoadmapImportSchema,
 ]);
 
@@ -222,9 +231,10 @@ function mergeImportedRoadmap(
   existingList: Roadmap[]
 ): { roadmap: Roadmap; isUpdate: boolean } {
   const now = new Date().toISOString();
-  const match = existingList.find(
+  // An exact id wins, so two roadmaps made from one document stay apart.
+  const sameId = existingList.find((r) => incoming.id && r.id === incoming.id);
+  const match = sameId ?? existingList.find(
     (r) =>
-      (incoming.id && r.id === incoming.id) ||
       (incoming.sourceFile && r.sourceFile && r.sourceFile === incoming.sourceFile) ||
       r.name.trim().toLowerCase() === incoming.name.trim().toLowerCase()
   );
@@ -309,6 +319,10 @@ export function RoadmapsView() {
   const [importPreview, setImportPreview] = useState<
     Array<{ roadmap: Roadmap; isUpdate: boolean }>
   >([]);
+  const [importGuides, setImportGuides] = useState<Guide[]>([]);
+  /** Phases you opened or closed by hand. Otherwise only the phase with the next step is open. */
+  const [phaseOpen, setPhaseOpen] = useState<Record<string, boolean>>({});
+  const detailRef = useRef<HTMLElement>(null);
 
   const activeRoadmap = useMemo(() => {
     if (selectedId) {
@@ -459,9 +473,38 @@ export function RoadmapsView() {
     flash(`Created content idea from "${step.title}".`);
   }
 
+  const activeNextPhaseId = activeRoadmap ? computeRoadmapStats(activeRoadmap).nextStep?.phase.id : undefined;
+  const openTaskIds = useMemo(
+    () => new Set(state.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped').map((t) => t.id)),
+    [state.tasks]
+  );
+
+  function selectRoadmap(id: string) {
+    setSelectedId(id);
+    // On a phone the roadmap itself is below the whole list.
+    if (window.innerWidth < 1024) {
+      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: 'start' }));
+    }
+  }
+
+  async function handleLibraryImport() {
+    try {
+      const res = await fetch('/api/library/import.json');
+      if (!res.ok) throw new Error();
+      parseImport(await res.text());
+    } catch {
+      setImportError('There’s no import.json in this laptop’s library folder.');
+    }
+  }
+
   function handleParseImport(raw: string) {
     setImportText(raw);
+    parseImport(raw);
+  }
+
+  function parseImport(raw: string) {
     setImportError(null);
+    setImportGuides([]);
     if (!raw.trim()) {
       setImportPreview([]);
       return;
@@ -486,6 +529,15 @@ export function RoadmapsView() {
           : [parsed.data];
       const merged = list.map((item) => mergeImportedRoadmap(item, state.roadmaps));
       setImportPreview(merged);
+      if (!Array.isArray(parsed.data) && 'guides' in parsed.data) {
+        const now = new Date().toISOString();
+        setImportGuides(
+          parsed.data.guides.map((g) => {
+            const saved = state.guides.find((x) => x.id === g.id);
+            return { ...g, lastOpenedAt: saved?.lastOpenedAt ?? null, createdAt: saved?.createdAt ?? now };
+          })
+        );
+      }
     } catch (err) {
       setImportPreview([]);
       setImportError(err instanceof Error ? err.message : 'Invalid JSON');
@@ -506,17 +558,18 @@ export function RoadmapsView() {
 
   function handleConfirmImport() {
     if (importPreview.length === 0) return;
-    let lastId: string | null = null;
-    for (const item of importPreview) {
-      actions.upsertRoadmap(item.roadmap);
-      lastId = item.roadmap.id;
-    }
-    if (lastId) setSelectedId(lastId);
+    // New ones go to the top, so the last one added is listed first.
+    for (const item of [...importPreview].reverse()) actions.upsertRoadmap(item.roadmap);
+    for (const guide of [...importGuides].reverse()) actions.upsertGuide(guide);
+    setSelectedId(importPreview[0]?.roadmap.id ?? null);
     flash(
-      `Imported ${importPreview.length} roadmap${importPreview.length === 1 ? '' : 's'} (idempotent merge preserved existing progress).`
+      `Imported ${importPreview.length} roadmap${importPreview.length === 1 ? '' : 's'}${
+        importGuides.length > 0 ? ` and ${importGuides.length} guides` : ''
+      }. Progress you’d already made is kept.`
     );
     setImportText('');
     setImportPreview([]);
+    setImportGuides([]);
     setImportError(null);
     setShowImport(false);
   }
@@ -538,7 +591,7 @@ export function RoadmapsView() {
             Roadmaps
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Structured learning tracks with Drive links, phases, and one-tap transfer to the Task Pool.
+            Your learning plans, phase by phase. Drag their next steps into a day from Today.
           </p>
         </div>
 
@@ -711,6 +764,14 @@ export function RoadmapsView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleLibraryImport}
+              className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--hairline-strong)] bg-ink px-4 text-sm text-text hover:border-text/40"
+            >
+              <FolderOpen className="h-4 w-4 text-muted" aria-hidden="true" />
+              Add from my library
+            </button>
             <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border border-[var(--hairline-strong)] bg-ink px-4 text-sm text-text hover:border-text/40">
               <Upload className="h-4 w-4 text-muted" />
               Upload .json file
@@ -832,6 +893,7 @@ export function RoadmapsView() {
                   className="min-h-[44px] bg-ember px-5 text-sm font-medium text-ink"
                 >
                   Import {importPreview.length} roadmap{importPreview.length === 1 ? '' : 's'}
+                  {importGuides.length > 0 && ` and ${importGuides.length} guides`}
                 </button>
               </div>
             </div>
@@ -866,7 +928,7 @@ export function RoadmapsView() {
       ) : (
         <div className="mt-8 grid gap-10 lg:grid-cols-12">
           {/* Library List */}
-          <aside className="lg:col-span-5">
+          <aside className="min-w-0 lg:col-span-5">
             <p className="font-num mb-3 text-xs text-muted">
               {state.roadmaps.length} roadmap{state.roadmaps.length === 1 ? '' : 's'} ·{' '}
               {totalExistingRoadmapHours}h total
@@ -880,7 +942,7 @@ export function RoadmapsView() {
                   <li key={rm.id} className="hairline-b">
                     <button
                       type="button"
-                      onClick={() => setSelectedId(rm.id)}
+                      onClick={() => selectRoadmap(rm.id)}
                       className={`w-full px-3 py-5 text-left transition-colors ${
                         isSelected
                           ? 'border-l-2 border-ember bg-surface'
@@ -930,7 +992,7 @@ export function RoadmapsView() {
 
           {/* Detail Panel */}
           {activeRoadmap && (
-            <section className="lg:col-span-7 lg:pl-6 lg:hairline-l">
+            <section ref={detailRef} className="min-w-0 scroll-mt-20 lg:col-span-7 lg:pl-6 lg:hairline-l">
               <div className="flex flex-wrap items-start justify-between gap-4 pb-6 hairline-b">
                 <div>
                   <p className="text-xs text-muted">
@@ -948,6 +1010,17 @@ export function RoadmapsView() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  {libraryUrl(activeRoadmap.sourceFile) && (
+                    <a
+                      href={libraryUrl(activeRoadmap.sourceFile)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--hairline-strong)] px-3.5 text-sm text-text hover:border-ember hover:text-ember"
+                    >
+                      Original
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
                   {activeRoadmap.driveUrl && (
                     <a
                       href={activeRoadmap.driveUrl}
@@ -999,29 +1072,42 @@ export function RoadmapsView() {
               </div>
 
               {/* Phases & Steps */}
-              <div className="mt-6 space-y-8">
+              <div className="mt-6 space-y-3">
                 {[...activeRoadmap.phases]
                   .sort((a, b) => a.order - b.order)
                   .map((phase) => {
                     const phaseDone = phase.steps.filter((s) => s.done).length;
+                    const isOpen =
+                      phaseOpen[phase.id] ?? (phase.id === activeNextPhaseId || phase.steps.length === 0);
                     return (
                       <div key={phase.id}>
-                        <div className="flex items-baseline justify-between pb-2 hairline-b">
-                          <h3 className="font-title-display text-base text-text">
-                            {phase.title}
-                          </h3>
-                          <span className="font-num text-xs text-muted">
-                            {phaseDone}/{phase.steps.length}
-                          </span>
-                        </div>
+                        <h3 className="hairline-b">
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => setPhaseOpen((prev) => ({ ...prev, [phase.id]: !isOpen }))}
+                            className="flex min-h-[44px] w-full items-center gap-2 text-left text-text"
+                          >
+                            <ChevronDown
+                              className={`h-4 w-4 shrink-0 text-muted transition-transform ${isOpen ? '' : '-rotate-90'}`}
+                              aria-hidden="true"
+                            />
+                            <span className="font-title-display min-w-0 flex-1 text-base">{phase.title}</span>
+                            <span className="font-num text-xs text-muted">
+                              {phaseDone}/{phase.steps.length}
+                            </span>
+                          </button>
+                        </h3>
 
+                        {isOpen && (
+                        <>
                         <ul className="divide-y divide-[var(--hairline)]">
                           {phase.steps.map((step) => (
                             <li
                               key={step.id}
                               className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
                             >
-                              <div className="flex items-start gap-3">
+                              <div className="flex min-w-0 items-start gap-3">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1044,7 +1130,7 @@ export function RoadmapsView() {
                                     <Circle className="h-5 w-5" />
                                   )}
                                 </button>
-                                <div className="min-w-0 pt-2">
+                                <div className="min-w-0 break-words pt-2">
                                   <p
                                     className={`text-sm leading-snug ${
                                       step.done ? 'text-muted line-through' : 'text-text'
@@ -1074,7 +1160,7 @@ export function RoadmapsView() {
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-2 pl-9 sm:pl-0">
+                              <div className="flex shrink-0 flex-wrap items-center gap-2 pl-9 sm:pl-0">
                                 {step.done && (
                                   <button
                                     type="button"
@@ -1087,7 +1173,7 @@ export function RoadmapsView() {
                                   </button>
                                 )}
 
-                                {step.sentTaskId ? (
+                                {step.sentTaskId && openTaskIds.has(step.sentTaskId) ? (
                                   <span className="inline-flex min-h-[44px] items-center gap-1.5 px-2.5 text-xs text-muted">
                                     <Check className="h-3.5 w-3.5 text-ember" />
                                     In Task Pool
@@ -1169,6 +1255,8 @@ export function RoadmapsView() {
                             <Plus className="h-3.5 w-3.5" />
                             Add step
                           </button>
+                        )}
+                        </>
                         )}
                       </div>
                     );

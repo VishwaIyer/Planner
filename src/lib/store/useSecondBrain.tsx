@@ -48,7 +48,7 @@ import {
   exportStateToMarkdown,
   importStateFromJson,
 } from '@/lib/domain/exportImport';
-import { addTaskToPlan, ensureDayPlan, movePlanBlock, syncRoadmapStepDone } from '@/lib/domain/dayPlan';
+import { addTaskToPlan, ensureDayPlan, minutesForDay, movePlanBlock, syncRoadmapStepDone } from '@/lib/domain/dayPlan';
 import { habitLogId } from '@/lib/domain/habits';
 import { getDublinParts } from '@/lib/domain/time';
 import { createInitialSecondBrainState } from './seedDefaults';
@@ -626,7 +626,7 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
           roadmapId: rm.id,
           roadmapStepId: step.id,
           roadmapOrder: phase.order * 100 + phase.steps.findIndex((s) => s.id === stepId),
-          estimateMinutes: step.estimateMinutes,
+          estimateMinutes: minutesForDay(step),
           actualMinutes: 0,
           energy: 'deep',
           dueDateKey: null,

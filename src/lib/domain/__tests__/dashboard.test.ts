@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DailyPlan, Habit, Roadmap, SecondBrainState, Task } from '@/lib/schemas';
-import { TaskSchema } from '@/lib/schemas';
+import { RoadmapSchema, RoadmapStepSchema, TaskSchema } from '@/lib/schemas';
 import { migrateState } from '@/lib/store/migrate';
 import { createInitialSecondBrainState } from '@/lib/store/seedDefaults';
 import { loadPersistedState } from '@/lib/store/storage';
@@ -11,6 +11,7 @@ import {
   getWeekCompletion,
   minutesOverCapacity,
   movePlanBlock,
+  minutesForDay,
   syncRoadmapStepDone,
 } from '../dayPlan';
 import { computeDayScore, computeHabitStreak, getHabitWeek, weekdayIndexOfDateKey } from '../habits';
@@ -149,6 +150,17 @@ describe('day plan', () => {
     expect(getNextRoadmapSteps(updated!, new Set(), 5).map((s) => s.step.id)).toEqual(['s2', 's3']);
     const [undone] = syncRoadmapStepDone([updated!], t, false, NOW);
     expect(getNextRoadmapSteps(undone!, new Set(), 1)[0]?.step.id).toBe('s1');
+  });
+
+  it('plans a whole course as sessions and never ticks it for you', () => {
+    const t = task('t', { roadmapId: 'rm', roadmapStepId: 's1' });
+    const step = RoadmapStepSchema.parse({ id: 's1', title: 'Course', estimateMinutes: 1200 });
+    const rm = RoadmapSchema.parse({
+      id: 'rm', name: 'AI', createdAt: NOW, updatedAt: NOW, phases: [{ id: 'p', title: 'One', order: 0, steps: [step] }],
+    });
+    expect(minutesForDay(step)).toBe(90);
+    expect(syncRoadmapStepDone([rm], t, true, NOW)[0]?.phases[0]?.steps[0]?.done).toBe(false);
+    expect(minutesForDay({ ...step, estimateMinutes: 120 })).toBe(120);
   });
 
   it('separates days with no plan from days with nothing done', () => {

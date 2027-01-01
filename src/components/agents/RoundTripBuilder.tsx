@@ -10,6 +10,7 @@ import {
   Layers,
   ShieldCheck,
 } from 'lucide-react';
+import { getNextRoadmapSteps } from '@/lib/domain/dayPlan';
 import { useSecondBrain, makeId } from '@/lib/store/useSecondBrain';
 import type { AgentMission, AgentReplyPayload } from '@/lib/schemas';
 import {
@@ -103,21 +104,15 @@ export function RoundTripBuilder({
     [state.agents, agentId]
   );
 
-  // Flatten roadmap steps for picker
+  // The next steps of each roadmap; listing every step would run to thousands.
   const roadmapStepOptions = useMemo(() => {
-    const list: Array<{ key: string; label: string; summary: string }> = [];
-    for (const rm of state.roadmaps) {
-      for (const phase of rm.phases) {
-        for (const step of phase.steps) {
-          list.push({
-            key: `${rm.id}::${phase.id}::${step.id}`,
-            label: `${rm.name} — ${phase.title}: ${step.title}`,
-            summary: `${rm.name} (${phase.title}) -> ${step.title} [${step.estimateMinutes}m${step.pattern ? `, pattern: ${step.pattern}` : ''}]`,
-          });
-        }
-      }
-    }
-    return list;
+    return state.roadmaps.flatMap((rm) =>
+      getNextRoadmapSteps(rm, new Set(), 10).map(({ phaseId, phaseTitle, step }) => ({
+        key: `${rm.id}::${phaseId}::${step.id}`,
+        label: `${rm.name} — ${phaseTitle}: ${step.title}`,
+        summary: `${rm.name} (${phaseTitle}) -> ${step.title} [${step.estimateMinutes}m${step.pattern ? `, pattern: ${step.pattern}` : ''}]`,
+      }))
+    );
   }, [state.roadmaps]);
 
   // Build sanitized budget summary ONLY when explicitly ticked for this prompt

@@ -121,9 +121,12 @@ test('adds, reorders, finishes and removes by keyboard, and survives a refresh',
   }
   await page.getByRole('button', { name: 'Reorder Step 2' }).focus();
   await page.keyboard.press('Space');
-  await page.waitForTimeout(100);
+  // The screen reader announcement says when each move has landed.
+  const announced = page.locator('[id^="DndLiveRegion"]');
+  await expect(announced).toContainText('moved over');
+  const before = await announced.innerText();
   await page.keyboard.press('ArrowUp');
-  await page.waitForTimeout(300);
+  await expect(announced).not.toHaveText(before);
   await page.keyboard.press('Space');
   await expect(day(page).getByRole('listitem').first()).toContainText('Step 2');
 
@@ -144,15 +147,17 @@ test('adds, reorders, finishes and removes by keyboard, and survives a refresh',
 });
 
 test('asks what to move when the day is full', async ({ page }) => {
-  await openWith(page, [roadmap([300, 300])]);
-  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
-  await expect(day(page)).toContainText('Step 1');
-  await page.getByRole('button', { name: 'Add Step 2 to today' }).click();
+  await openWith(page, [roadmap([180, 180, 180])]);
+  for (const step of ['Step 1', 'Step 2']) {
+    await page.getByRole('button', { name: `Add ${step} to today` }).click();
+    await expect(day(page)).toContainText(step);
+  }
+  await page.getByRole('button', { name: 'Add Step 3 to today' }).click();
   const dialog = page.getByRole('dialog', { name: 'Today is full' });
   await expect(dialog.getByRole('button', { name: 'Move and add' })).toBeDisabled();
   await dialog.getByRole('checkbox', { name: /Step 1/ }).check();
   await dialog.getByRole('button', { name: 'Move and add' }).click();
-  await expect(day(page)).toContainText('Step 2');
+  await expect(day(page)).toContainText('Step 3');
   await expect(day(page)).not.toContainText('Step 1');
 });
 

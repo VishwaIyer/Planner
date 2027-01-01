@@ -1,6 +1,16 @@
 import type { DailyPlan, PlannedBlock, Roadmap, RoadmapStep, Task } from '@/lib/schemas';
 import { addDaysDateKey } from './recall';
 
+/** Steps longer than this are whole courses or projects, so a day gets one session at a time. */
+const LONG_STEP_MINUTES = 180;
+const SESSION_MINUTES = 90;
+
+export const isLongStep = (step: RoadmapStep): boolean => step.estimateMinutes > LONG_STEP_MINUTES;
+
+/** Minutes a step takes out of one day. */
+export const minutesForDay = (step: RoadmapStep): number =>
+  isLongStep(step) ? SESSION_MINUTES : step.estimateMinutes;
+
 function toBlock(task: Task, reason: string): PlannedBlock {
   return {
     taskId: task.id,
@@ -63,7 +73,10 @@ export function movePlanBlock(plan: DailyPlan, fromTaskId: string, toTaskId: str
   return { ...plan, blocks };
 }
 
-/** Keeps a roadmap step's tick in line with the task that was created from it. */
+/**
+ * Keeps a roadmap step's tick in line with the task that was created from it.
+ * Finishing one session of a long step doesn't finish the step; you tick that yourself.
+ */
 export function syncRoadmapStepDone(
   roadmaps: Roadmap[],
   task: Task | undefined,
@@ -80,7 +93,7 @@ export function syncRoadmapStepDone(
           phases: rm.phases.map((p) => ({
             ...p,
             steps: p.steps.map((s) =>
-              s.id === task.roadmapStepId && s.done !== done
+              s.id === task.roadmapStepId && s.done !== done && !isLongStep(s)
                 ? { ...s, done, completedAt: done ? nowIso : null }
                 : s,
             ),

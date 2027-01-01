@@ -32,6 +32,8 @@ import {
   getRoadmapProgress,
   getWeekCompletion,
   minutesOverCapacity,
+  isLongStep,
+  minutesForDay,
   type RoadmapTrayStep,
 } from '@/lib/domain/dayPlan';
 import { weekdayIndexOfDateKey } from '@/lib/domain/habits';
@@ -95,7 +97,7 @@ export function PlannerCard({
   };
 
   const addStep = (item: RoadmapTrayStep) => {
-    if (minutesOverCapacity(plannedMinutes, item.step.estimateMinutes, capacityMinutes) > 0) {
+    if (minutesOverCapacity(plannedMinutes, minutesForDay(item.step), capacityMinutes) > 0) {
       setOverflow(item);
     } else {
       commitStep(item);
@@ -381,8 +383,11 @@ function TrayStep({ item, onAdd }: { item: RoadmapTrayStep; onAdd: () => void })
       <span className="min-w-0 flex-1 py-2">
         <span className="block truncate text-sm text-text">{item.step.title}</span>
         <span className="block truncate text-[12px] text-muted">
-          <span className="font-num">{item.step.estimateMinutes}m</span>
-          {item.step.estimated && ' (estimated)'} · {item.phaseTitle}
+          <span className="font-num">{minutesForDay(item.step)}m</span>
+          {isLongStep(item.step)
+            ? ` session of ${formatMinutesCompact(item.step.estimateMinutes)}`
+            : item.step.estimated && ' (estimated)'}{' '}
+          · {item.phaseTitle}
         </span>
       </span>
       <button
@@ -415,18 +420,18 @@ function OverflowForm({
   const [picked, setPicked] = useState<string[]>([]);
   const movable = blocks.filter((b) => !b.done);
   const freed = movable.filter((b) => picked.includes(b.taskId)).reduce((sum, b) => sum + b.estimateMinutes, 0);
-  const over = minutesOverCapacity(plannedMinutes - freed, item.step.estimateMinutes, capacityMinutes);
+  const over = minutesOverCapacity(plannedMinutes - freed, minutesForDay(item.step), capacityMinutes);
   const canEverFit =
     minutesOverCapacity(
       plannedMinutes - movable.reduce((sum, b) => sum + b.estimateMinutes, 0),
-      item.step.estimateMinutes,
+      minutesForDay(item.step),
       capacityMinutes,
     ) === 0;
 
   return (
     <div>
       <p className="text-sm leading-relaxed text-muted">
-        {item.step.title} takes {formatMinutesCompact(item.step.estimateMinutes)}, and today holds{' '}
+        {item.step.title} takes {formatMinutesCompact(minutesForDay(item.step))}, and today holds{' '}
         {formatMinutesCompact(capacityMinutes)}.{' '}
         {canEverFit
           ? 'Choose what goes back to your task pool.'
