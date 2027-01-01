@@ -11,7 +11,18 @@ pnpm test:run
 pnpm dev
 ```
 
-Open `http://localhost:3000`. All data persists offline-first in IndexedDB and `localStorage` out of the box—no API keys or cloud setup required to run locally.
+Open `http://localhost:3000` while developing.
+
+### Everyday use
+
+Double-click **Planner** on the desktop. It starts the planner if needed and opens `http://localhost:3027`. After a code change, the next click builds the new version first. To put the icon back, run `scripts/make-shortcut.ps1`.
+
+### Where the data is
+
+- `Planner data\planner.json` in your user folder, saved after every change. Every browser on the laptop opens the same file. Set `PLANNER_DATA_DIR` to use another folder, or `off` for none.
+- `Planner data\backups` holds one copy per day used (the last 30) and a copy from just before each restore. Restore them in Settings.
+- Each browser also keeps its own copy, so nothing is lost if the file can't be reached for a while.
+- The deployed copy has no access to any of this and keeps its data in the browser only.
 
 ### Optional Playwright E2E
 
@@ -19,7 +30,7 @@ Open `http://localhost:3000`. All data persists offline-first in IndexedDB and `
 pnpm test:e2e
 ```
 
-## Optional Cross-Device Sync (Firebase)
+## Optional Cross-Device Sync (Firebase, not built yet)
 
 1. Copy `.env.example` to `.env.local`:
    ```bash

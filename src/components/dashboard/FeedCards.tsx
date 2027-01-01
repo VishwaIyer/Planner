@@ -56,13 +56,8 @@ function FeedSlot({ slot, item, todayKey }: { slot: Slot; item: FeedItem | undef
         {heading}
         {item.dateKey !== todayKey && ` · from ${longDate(item.dateKey)}`}
       </p>
-      {item.hindi && (
-        <p lang="hi" className="mt-2 line-clamp-4 break-words text-[15px] leading-relaxed text-text">
-          {item.hindi}
-        </p>
-      )}
       {(item.english || item.explanation) && (
-        <p className="mt-2 line-clamp-4 break-words text-sm leading-relaxed text-text/90">
+        <p className="mt-2 line-clamp-6 break-words text-[15px] leading-relaxed text-text">
           {item.english || item.explanation}
         </p>
       )}
@@ -80,16 +75,6 @@ function FeedSlot({ slot, item, todayKey }: { slot: Slot; item: FeedItem | undef
             {slot.name}
             {item.reference && `, ${item.reference}`} · {longDate(item.dateKey)}
           </p>
-          {item.original && (
-            <p dir="auto" className="whitespace-pre-line text-lg">
-              {item.original}
-            </p>
-          )}
-          {item.hindi && (
-            <p lang="hi" className="whitespace-pre-line">
-              {item.hindi}
-            </p>
-          )}
           {item.english && <p className="whitespace-pre-line">{item.english}</p>}
           {item.explanation && (
             <p className="whitespace-pre-line hairline-t pt-4 text-muted">{item.explanation}</p>
@@ -149,14 +134,14 @@ function FeedCard({
 }
 
 const VERSES: Slot[] = [
-  { kind: 'gita', name: 'Bhagavad Gita', detail: 'One verse, in Hindi and English' },
-  { kind: 'veda', name: 'Vedas', detail: 'One mantra, in Hindi and English' },
-  { kind: 'purana', name: 'Puranas', detail: 'One verse, in Hindi and English' },
-  { kind: 'upanishad', name: 'Upanishads', detail: 'One mantra, in Hindi and English' },
+  { kind: 'gita', name: 'Bhagavad Gita', detail: 'One verse, in English' },
+  { kind: 'veda', name: 'Vedas', detail: 'One mantra, in English' },
+  { kind: 'purana', name: 'Puranas', detail: 'One verse, in English' },
+  { kind: 'upanishad', name: 'Upanishads', detail: 'One mantra, in English' },
 ];
 
 const CONCEPTS: Slot[] = [
-  { kind: 'tech', name: 'Tech', detail: 'From your roadmaps and guides' },
+  { kind: 'tech', name: 'Tech', detail: 'From your courses and guides' },
   { kind: 'politics', name: 'Politics and IR', detail: 'India and the world' },
   { kind: 'history_geo', name: 'History and geography', detail: 'India and the world' },
 ];

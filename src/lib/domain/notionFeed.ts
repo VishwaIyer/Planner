@@ -23,8 +23,6 @@ const FeedItemSchema = z.object({
   dateKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   title: z.string(),
   reference: z.string(),
-  original: z.string(),
-  hindi: z.string(),
   english: z.string(),
   explanation: z.string(),
   sourceUrl: webUrl,
@@ -90,7 +88,20 @@ function readPages(response: unknown) {
   });
 }
 
-/** Keeps the newest row of each kind. Expects rows newest first; half-filled rows are skipped. */
+const VERSE_KINDS = new Set(['gita', 'veda', 'purana', 'upanishad']);
+const SENTENCE_BREAK = /(?<=[.!?)])(?<!\b(?:Dr|Mr|Mrs|Pt|St|[A-Z])\.)(?=\s+[A-Z("'])/;
+
+/** Takes out a verse's notes on its Hindi translation, which isn't shown. Concepts are left whole. */
+function withoutHindiNotes(kind: string, explanation: string): string {
+  if (!VERSE_KINDS.has(kind)) return explanation;
+  return explanation
+    .split(SENTENCE_BREAK)
+    .filter((s) => !/^\s*Hindi (translation|rendered)\b/.test(s) && !/[\u0900-\u097F]/.test(s))
+    .join('')
+    .trim();
+}
+
+/** Keeps the newest row of each kind, in English only: any Hindi or Sanskrit in Notion is left there. Expects rows newest first; half-filled rows are skipped. */
 export function parseFeed(response: unknown): FeedItem[] {
   const newest = new Map<FeedKind, FeedItem>();
   for (const page of readPages(response)) {
@@ -100,13 +111,12 @@ export function parseFeed(response: unknown): FeedItem[] {
       dateKey: readText(page, 'Date').slice(0, 10),
       title: readText(page, 'Title'),
       reference: readText(page, 'Reference'),
-      original: readText(page, 'Original'),
-      hindi: readText(page, 'Hindi'),
       english: readText(page, 'English'),
-      explanation: readText(page, 'Explanation'),
-      sourceUrl: readText(page, 'Source'),
+      explanation: withoutHindiNotes(readText(page, 'Kind'), readText(page, 'Explanation')),
+      // The Vedas site opens in Hindi unless the address asks for English.
+      sourceUrl: readText(page, 'Source').replace(/^(https:\/\/xn--j2b3a4c\.com\/)(?!en\/)/, '$1en/'),
     });
-    if (!item.success || (!item.data.english && !item.data.hindi && !item.data.explanation)) continue;
+    if (!item.success || (!item.data.english && !item.data.explanation)) continue;
     if (!newest.has(item.data.kind)) newest.set(item.data.kind, item.data);
   }
   return [...newest.values()];

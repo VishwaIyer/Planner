@@ -10,7 +10,8 @@ import {
   Layers,
   ShieldCheck,
 } from 'lucide-react';
-import { getNextRoadmapSteps } from '@/lib/domain/dayPlan';
+import { buildOutlines, getNextCourseTasks } from '@/lib/domain/courses';
+import { isOpen } from '@/lib/domain/tasks';
 import { useSecondBrain, makeId } from '@/lib/store/useSecondBrain';
 import type { AgentMission, AgentReplyPayload } from '@/lib/schemas';
 import {
@@ -53,7 +54,7 @@ export function RoundTripBuilder({
 
   // Store item pickers for template variables
   const [selectedTaskId, setSelectedTaskId] = useState('');
-  const [selectedStepKey, setSelectedStepKey] = useState(''); // `${roadmapId}::${phaseId}::${stepId}`
+  const [selectedStepKey, setSelectedStepKey] = useState('');
   const [selectedPaperId, setSelectedPaperId] = useState('');
   const [selectedContentId, setSelectedContentId] = useState('');
   const [selectedClientId, setSelectedClientId] = useState('');
@@ -104,16 +105,27 @@ export function RoundTripBuilder({
     [state.agents, agentId]
   );
 
-  // The next steps of each roadmap; listing every step would run to thousands.
-  const roadmapStepOptions = useMemo(() => {
-    return state.roadmaps.flatMap((rm) =>
-      getNextRoadmapSteps(rm, new Set(), 10).map(({ phaseId, phaseTitle, step }) => ({
-        key: `${rm.id}::${phaseId}::${step.id}`,
-        label: `${rm.name} — ${phaseTitle}: ${step.title}`,
-        summary: `${rm.name} (${phaseTitle}) -> ${step.title} [${step.estimateMinutes}m${step.pattern ? `, pattern: ${step.pattern}` : ''}]`,
-      }))
-    );
-  }, [state.roadmaps]);
+  // The next tasks of each course; listing every one would run to thousands.
+  const outlines = useMemo(() => buildOutlines(state.courses, state.tasks), [state.courses, state.tasks]);
+  const courseTaskOptions = useMemo(
+    () =>
+      outlines.courses.flatMap((outline) =>
+        getNextCourseTasks(outline, new Set(), 10).map((task) => {
+          const section = outline.course.sections.find((x) => x.id === task.sectionId)?.title ?? '';
+          return {
+            key: task.id,
+            label: `${outline.course.name} — ${section}: ${task.title}`,
+            summary: `${outline.course.name} (${section}) -> ${task.title} [${task.estimateMinutes}m${task.topic ? `, topic: ${task.topic}` : ''}]`,
+          };
+        }),
+      ),
+    [outlines],
+  );
+  // Your own tasks, and any course task you have planned.
+  const taskOptions = useMemo(() => {
+    const planned = state.tasks.filter((t) => t.courseId && isOpen(t) && t.status !== 'pool');
+    return [...new Set([...outlines.own, ...planned])];
+  }, [outlines, state.tasks]);
 
   // Build sanitized budget summary ONLY when explicitly ticked for this prompt
   const budgetContextSummary = useMemo(() => {
@@ -142,10 +154,10 @@ export function RoundTripBuilder({
       summary.push({ label: 'Task', value: task.title });
     }
 
-    const stepOpt = roadmapStepOptions.find((s) => s.key === selectedStepKey);
+    const stepOpt = courseTaskOptions.find((s) => s.key === selectedStepKey);
     if (stepOpt) {
-      vars.roadmap_step = stepOpt.summary;
-      summary.push({ label: 'Roadmap step', value: stepOpt.label });
+      vars.course_task = stepOpt.summary;
+      summary.push({ label: 'Course task', value: stepOpt.label });
     }
 
     const paper = state.papers.find((p) => p.id === selectedPaperId);
@@ -234,7 +246,7 @@ export function RoundTripBuilder({
     state.careerApplications,
     state.chessMistakes,
     state.goals,
-    roadmapStepOptions,
+    courseTaskOptions,
   ]);
 
   const renderedPrompt = useMemo(() => {
@@ -487,7 +499,7 @@ export function RoundTripBuilder({
                     className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
-                    {state.tasks.map((t) => (
+                    {taskOptions.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.title} ({t.estimateMinutes}m)
                       </option>
@@ -496,10 +508,10 @@ export function RoundTripBuilder({
                 </div>
               )}
 
-              {recipeVars.includes('roadmap_step') && (
+              {recipeVars.includes('course_task') && (
                 <div>
                   <label htmlFor="rt-step" className="block text-xs text-muted">
-                    Roadmap step <span className="font-num">{'{{roadmap_step}}'}</span>
+                    Course task <span className="font-num">{'{{course_task}}'}</span>
                   </label>
                   <select
                     id="rt-step"
@@ -511,7 +523,7 @@ export function RoundTripBuilder({
                     className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
                   >
                     <option value="">None selected</option>
-                    {roadmapStepOptions.map((opt) => (
+                    {courseTaskOptions.map((opt) => (
                       <option key={opt.key} value={opt.key}>
                         {opt.label}
                       </option>

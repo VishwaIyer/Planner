@@ -19,6 +19,7 @@ import { CommandBar } from './CommandBar';
 import { MidnightCutOverlay } from './MidnightCutOverlay';
 import { NavIcon } from './NavIcon';
 import { QuickCaptureModal } from './QuickCaptureModal';
+import { FileNotice } from './FileNotice';
 import { UnreadableDataNotice } from './UnreadableDataNotice';
 
 const STORAGE_KEY = 'sb2027:sidebar-collapsed';
@@ -242,6 +243,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main Content Area */}
       <main className="flex min-w-0 flex-1 flex-col pb-24 sm:pb-0">
+        <FileNotice />
         <UnreadableDataNotice />
         {children}
       </main>

@@ -6,6 +6,7 @@ import type {
   PlannerWeights,
   Task,
 } from '@/lib/schemas';
+import { minutesForDay } from './dayPlan';
 
 export interface AutoPlannerInput {
   dateKey: string;
@@ -29,7 +30,7 @@ const DEFAULT_WEIGHTS: PlannerWeights = {
   goalPriority: 3,
   dueUrgency: 3,
   goalNeglect: 2.5,
-  roadmapOrder: 1.5,
+  courseOrder: 1.5,
   rolloverBoost: 2,
 };
 
@@ -97,10 +98,10 @@ export function scoreTaskForPlan(
   const neglectNorm = Math.max(0, Math.min(1, 1 - progress));
   const neglectScore = neglectNorm * 8 * w.goalNeglect;
 
-  // 4. Roadmap order (earlier steps score slightly higher)
-  let roadmapScore = 0;
-  if (task.roadmapOrder !== null) {
-    roadmapScore = Math.max(1, 8 - task.roadmapOrder * 0.25) * w.roadmapOrder;
+  // 4. Course order (earlier steps score slightly higher)
+  let courseScore = 0;
+  if (task.courseOrder !== null) {
+    courseScore = Math.max(1, 8 - task.courseOrder * 0.25) * w.courseOrder;
   }
 
   // 5. Rollover boost (and explicit "do first tomorrow" pin)
@@ -108,7 +109,7 @@ export function scoreTaskForPlan(
   const doFirstBonus = task.doFirstDateKey === ctx.dateKey ? 200 : 0;
 
   const totalScore = Number(
-    (priorityScore + urgencyScore + neglectScore + roadmapScore + rolloverScore + doFirstBonus).toFixed(2)
+    (priorityScore + urgencyScore + neglectScore + courseScore + rolloverScore + doFirstBonus).toFixed(2)
   );
 
   // Build one calm, plain-English sentence explaining the dominant factor
@@ -121,8 +122,8 @@ export function scoreTaskForPlan(
     reason = `Rolled over ${task.rolloverCount === 1 ? 'once' : `${task.rolloverCount} times`} — finishing it clears the backlog.`;
   } else if (goal && neglectNorm >= 0.7) {
     reason = `Keeps #${goal.shortTag} moving since it has been quiet this week.`;
-  } else if (task.roadmapId) {
-    reason = `Next step in your roadmap${goal ? ` for #${goal.shortTag}` : ''}.`;
+  } else if (task.courseId) {
+    reason = `Next in your course${goal ? ` for #${goal.shortTag}` : ''}.`;
   } else if (goal) {
     reason = `High-priority work for your #${goal.priority} goal (#${goal.shortTag}).`;
   } else {
@@ -189,13 +190,13 @@ export function proposeDailyPlan(input: AutoPlannerInput): DailyPlan {
       distinctAvailableGoals.size >= 2;
 
     const pickIndex = remaining.findIndex((cand) => {
-      if (cand.task.estimateMinutes > budgetLeft) return false;
+      if (minutesForDay(cand.task) > budgetLeft) return false;
       if (consecutiveDeep >= 2 && cand.task.energy === 'deep') return false;
       if (shouldSeekSecondGoal && cand.task.goalId && representedGoals.has(cand.task.goalId)) {
         // Only defer if there actually IS another fitting candidate from a different goal
         const hasAltGoal = remaining.some(
           (other) =>
-            other.task.estimateMinutes <= budgetLeft &&
+            minutesForDay(other.task) <= budgetLeft &&
             !(consecutiveDeep >= 2 && other.task.energy === 'deep') &&
             other.task.goalId &&
             !representedGoals.has(other.task.goalId)
@@ -211,7 +212,7 @@ export function proposeDailyPlan(input: AutoPlannerInput): DailyPlan {
     if (!picked) break;
 
     chosen.push(picked);
-    usedMinutes += picked.task.estimateMinutes;
+    usedMinutes += minutesForDay(picked.task);
     if (picked.task.energy === 'deep') {
       consecutiveDeep += 1;
     } else {
@@ -233,11 +234,11 @@ export function proposeDailyPlan(input: AutoPlannerInput): DailyPlan {
   let cursorMinutes = (input.startHour ?? 9) * 60;
   const blocks: PlannedBlock[] = chosen.map((item) => {
     const startTime = formatClockMinutes(cursorMinutes);
-    cursorMinutes += item.task.estimateMinutes + 10; // 10m breathing transition
+    cursorMinutes += minutesForDay(item.task) + 10; // 10m breathing transition
     return {
       taskId: item.task.id,
       startTime,
-      durationMinutes: item.task.estimateMinutes,
+      durationMinutes: minutesForDay(item.task),
       isTopThree: topThreeIds.has(item.task.id),
       reason: item.reason,
       score: item.score,

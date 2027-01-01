@@ -298,7 +298,7 @@ export function ContentStudio() {
         <section className="py-16">
           <h2 className="font-title-display text-xl text-text">Your studio is empty</h2>
           <p className="mt-2 max-w-md text-sm text-muted">
-            Capture tech explainers, MSc AI projects, or Cork lifestyle pieces here. Finished roadmap steps, implemented papers, and won clients can also send ideas straight into this pipeline.
+            Capture tech explainers, MSc AI projects, or Cork lifestyle pieces here. Finished course tasks, implemented papers, and won clients can also send ideas straight into this pipeline.
           </p>
           <button
             type="button"

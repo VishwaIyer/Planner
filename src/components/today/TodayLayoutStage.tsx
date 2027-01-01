@@ -20,7 +20,6 @@ export interface TodayBlockItem {
   reason: string;
   done: boolean;
   startTime: string;
-  roadmapId: string | null;
 }
 
 export interface TodayLayoutProps {

@@ -13,8 +13,7 @@ export const EnergySchema = z.enum(['deep', 'light']);
 export const EntityTypeSchema = z.enum([
   'task',
   'goal',
-  'roadmap',
-  'roadmap_step',
+  'course',
   'guide',
   'paper',
   'link',
@@ -61,7 +60,7 @@ export const PlannerWeightsSchema = z.object({
   goalPriority: z.number().min(0).max(10).default(3),
   dueUrgency: z.number().min(0).max(10).default(3),
   goalNeglect: z.number().min(0).max(10).default(2.5),
-  roadmapOrder: z.number().min(0).max(10).default(1.5),
+  courseOrder: z.number().min(0).max(10).default(1.5),
   rolloverBoost: z.number().min(0).max(10).default(2),
 });
 export type PlannerWeights = z.infer<typeof PlannerWeightsSchema>;
@@ -113,10 +112,16 @@ export const TaskSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   goalId: z.string().nullable().default(null),
-  roadmapId: z.string().nullable().default(null),
-  roadmapStepId: z.string().nullable().default(null),
-  roadmapOrder: z.number().int().nullable().default(null),
-  estimateMinutes: z.number().int().min(5).max(480).default(45),
+  /** Set when the task belongs to a course; null for your own tasks. */
+  courseId: z.string().nullable().default(null),
+  sectionId: z.string().nullable().default(null),
+  courseOrder: z.number().int().nullable().default(null),
+  /** Whole courses are allowed; a day gets one session of them (see dayPlan). */
+  estimateMinutes: z.number().int().min(5).max(30_000).default(45),
+  /** True when the time is a guess, not from the source document. */
+  estimated: z.boolean().default(false),
+  difficulty: z.enum(['easy', 'medium', 'hard']).nullable().default(null),
+  topic: z.string().default(''),
   actualMinutes: z.number().int().min(0).default(0),
   energy: EnergySchema.default('deep'),
   dueDateKey: DateKeySchema.nullable().default(null),
@@ -197,47 +202,30 @@ export const InboxItemSchema = z.object({
 export type InboxItem = z.infer<typeof InboxItemSchema>;
 
 // ============================================================================
-// Learn: Roadmaps (incl. TakeUForward/DSA), Guides, Papers, Tech Links
+// Learn: Courses, Guides, Papers, Tech Links
 // ============================================================================
 
-export const RoadmapStepSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  /** Whole courses are allowed; a day gets one session of them (see dayPlan). */
-  estimateMinutes: z.number().int().min(5).max(30_000).default(45),
-  estimated: z.boolean().default(false),
-  done: z.boolean().default(false),
-  dependencies: z.array(z.string()).default([]),
-  links: z.array(z.string()).default([]),
-  difficulty: z.enum(['easy', 'medium', 'hard']).nullable().default(null),
-  pattern: z.string().default(''),
-  problemUrl: z.string().default(''),
-  sentTaskId: z.string().nullable().default(null),
-  completedAt: IsoDateTimeSchema.nullable().default(null),
-});
-export type RoadmapStep = z.infer<typeof RoadmapStepSchema>;
-
-export const RoadmapPhaseSchema = z.object({
+export const CourseSectionSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   order: z.number().int().min(0),
-  steps: z.array(RoadmapStepSchema).default([]),
 });
-export type RoadmapPhase = z.infer<typeof RoadmapPhaseSchema>;
+export type CourseSection = z.infer<typeof CourseSectionSchema>;
 
-export const RoadmapSchema = z.object({
+/** A course only names its sections. Everything to do in it is a task with this course's id. */
+export const CourseSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   goalId: z.string().nullable().default(null),
   category: z.enum(['ai', 'dsa', 'tuf', 'backend', 'content', 'chess', 'other']).default('ai'),
   driveUrl: z.string().default(''),
   sourceFile: z.string().default(''),
-  phases: z.array(RoadmapPhaseSchema).default([]),
+  sections: z.array(CourseSectionSchema).default([]),
   notes: z.string().default(''),
   createdAt: IsoDateTimeSchema,
   updatedAt: IsoDateTimeSchema,
 });
-export type Roadmap = z.infer<typeof RoadmapSchema>;
+export type Course = z.infer<typeof CourseSchema>;
 
 export const GuideSchema = z.object({
   id: z.string().min(1),
@@ -872,7 +860,6 @@ export const SecondBrainStateSchema = z.object({
   dailyPlans: z.record(DateKeySchema, DailyPlanSchema),
   timeLogs: z.array(TimeLogSchema),
   inbox: z.array(InboxItemSchema),
-  roadmaps: z.array(RoadmapSchema),
   guides: z.array(GuideSchema),
   papers: z.array(PaperSchema),
   techLinks: z.array(TechLinkSchema),
@@ -904,5 +891,7 @@ export const SecondBrainStateSchema = z.object({
   waterGlasses: z.record(DateKeySchema, z.number().int().min(0).max(40)).default({}),
   quickLinks: z.array(QuickLinkSchema).default([]),
   courseTracks: z.array(CourseTrackSchema).default([]),
+  // Added in version 8, when roadmaps became courses made of tasks.
+  courses: z.array(CourseSchema).default([]),
 });
 export type SecondBrainState = z.infer<typeof SecondBrainStateSchema>;

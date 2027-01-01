@@ -36,6 +36,11 @@ body {
   overflow-x: clip;
 }
 
+/* An open dialog locks the page with overflow: hidden, which would break the sticky sidebar in the same way. */
+html body[data-scroll-locked] {
+  overflow: clip !important;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: #a8713f transparent;

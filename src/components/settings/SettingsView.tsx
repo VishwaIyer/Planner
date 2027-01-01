@@ -18,6 +18,7 @@ import { getDublinParts } from '@/lib/domain/time';
 import type { PlannerWeights, Settings, WeekdayCapacities } from '@/lib/schemas';
 import { makeId, useSecondBrain } from '@/lib/store/useSecondBrain';
 import { ConnectionsSection, DashboardSettings } from './DashboardSettings';
+import { LaptopFileSection } from './LaptopFileSection';
 
 type TodayLayout = Settings['todayLayout'];
 
@@ -33,7 +34,7 @@ const WEIGHT_FIELDS: Array<{ key: keyof PlannerWeights; label: string }> = [
   { key: 'goalPriority', label: 'Goal priority' },
   { key: 'dueUrgency', label: 'Due-date urgency' },
   { key: 'goalNeglect', label: 'Goal neglect this week' },
-  { key: 'roadmapOrder', label: 'Roadmap order' },
+  { key: 'courseOrder', label: 'Course order' },
   { key: 'rolloverBoost', label: 'Rollover boost' },
 ];
 
@@ -476,6 +477,8 @@ export function SettingsView() {
           </button>
         </form>
       </section>
+
+      <LaptopFileSection />
 
       {/* 7. Export & Restore */}
       <section aria-labelledby="settings-backup-heading" className="mt-10 hairline-t pt-6">

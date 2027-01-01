@@ -3,7 +3,7 @@ import { contrast } from './contrast';
 import { createInitialSecondBrainState } from '../src/lib/store/seedDefaults';
 
 const PAGES = ['agents', 'budget', 'career', 'chess', 'clients', 'content', 'fitness', 'guides', 'habits', 'inbox', 'links',
-  'papers', 'reel', 'review', 'roadmaps', 'settings', 'share', 'tasks', 'workouts'];
+  'papers', 'reel', 'review', 'settings', 'share', 'tasks', 'workouts'];
 
 for (const path of PAGES)
   test(`${path} is warm and readable`, async ({ page }, info) => {

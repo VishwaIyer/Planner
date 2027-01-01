@@ -6,9 +6,12 @@ import { proposeDailyPlan } from '../planner';
 function makeTask(overrides: Partial<Task> & { id: string; title: string }): Task {
   return {
     goalId: 'goal-ai-job',
-    roadmapId: null,
-    roadmapStepId: null,
-    roadmapOrder: null,
+    courseId: null,
+    sectionId: null,
+    courseOrder: null,
+    estimated: false,
+    difficulty: null,
+    topic: '',
     estimateMinutes: 60,
     actualMinutes: 0,
     energy: 'deep',

@@ -6,7 +6,7 @@ import { migrateState } from '@/lib/store/migrate';
 import { createInitialSecondBrainState } from '@/lib/store/seedDefaults';
 
 const text = (v: string) => (v ? [{ plain_text: v }] : []);
-function row(kind: string, date: string, english: string, source = 'https://example.com/v') {
+function row(kind: string, date: string, english: string, source = 'https://example.com/v', explanation = '') {
   return {
     object: 'page', id: `${kind}-${date}-${english}`, url: 'https://app.notion.com/p/x',
     properties: {
@@ -14,10 +14,10 @@ function row(kind: string, date: string, english: string, source = 'https://exam
       Kind: { id: 'k', type: 'select', select: kind ? { id: '1', name: kind, color: 'gray' } : null },
       Date: { id: 'd', type: 'date', date: { start: date, end: null, time_zone: null } },
       Reference: { id: 'r', type: 'rich_text', rich_text: [...text('Gita '), ...text('2.47')] },
-      Original: { id: 'o', type: 'rich_text', rich_text: [] },
-      Hindi: { id: 'h', type: 'rich_text', rich_text: [] },
+      Original: { id: 'o', type: 'rich_text', rich_text: text('मूल') },
+      Hindi: { id: 'h', type: 'rich_text', rich_text: text('हिन्दी') },
       English: { id: 'e', type: 'rich_text', rich_text: text(english) },
-      Explanation: { id: 'x', type: 'rich_text', rich_text: [] },
+      Explanation: { id: 'x', type: 'rich_text', rich_text: text(explanation) },
       Source: { id: 's', type: 'url', url: source },
       Extra: { id: 'n', type: 'number', number: 4 },
     },
@@ -40,6 +40,20 @@ describe('Notion rows', () => {
       ['tech', '2027-01-01', 'concept'],
     ]);
     expect(feed[0]?.reference).toBe('Gita 2.47');
+  });
+
+  it('shows English only', () => {
+    const read = (kind: string, explanation: string, source?: string) =>
+      parseFeed(list(row(kind, '2027-01-01', 'words', source, explanation)))[0]!;
+    expect(JSON.stringify(read('gita', ''))).not.toMatch(/[\u0900-\u097F]/);
+    expect(read('gita', 'Act well. Hindi translation: Dr. A. Rao. English translation: Dr. Tulsi Ram. (The mark after है is in the source.)').explanation)
+      .toBe('Act well. English translation: Dr. Tulsi Ram.');
+    expect(read('purana', 'Be still. Hindi rendered by Claude from the English.').explanation).toBe('Be still.');
+    // A concept can be about Hindi itself.
+    const about = 'Why it matters: language policy. Hindi translation of laws is required.';
+    expect(read('politics', about).explanation).toBe(about);
+    expect(read('veda', '', 'https://xn--j2b3a4c.com/rigveda/1/1/1').sourceUrl).toBe('https://xn--j2b3a4c.com/en/rigveda/1/1/1');
+    expect(read('veda', '', 'https://xn--j2b3a4c.com/en/rigveda/1/1/1').sourceUrl).toBe('https://xn--j2b3a4c.com/en/rigveda/1/1/1');
   });
 
   it('never lets a script address through as a link', () => {

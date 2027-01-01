@@ -46,8 +46,8 @@ rules_version = '2';
 //     category ('contest'|'hackathon'|'academic'|'milestone'), notes
 //
 // Subcollection: /users/{uid}/tasks/{taskId}
-//   - id (immutable), title, goalId, roadmapId, roadmapStepId, roadmapOrder,
-//     estimateMinutes (int 5..480), actualMinutes (int >= 0), energy ('deep'|'light'),
+//   - id (immutable), title, goalId, courseId, sectionId, courseOrder,
+//     estimateMinutes (int 5..30000), estimated (bool), difficulty, topic, actualMinutes (int >= 0), energy ('deep'|'light'),
 //     dueDateKey, status ('pool'|'week'|'today'|'doing'|'done'|'dropped'),
 //     subtasks (list <= 50), notes, links (list <= 30), rolloverCount (int >= 0),
 //     rolloverBlocked (bool), doFirstDateKey, droppedReason, assignedAgentId,
@@ -66,9 +66,9 @@ rules_version = '2';
 //   - id (immutable), title, text, url, source ('capture'|'share'|'agent'),
 //     createdAt (immutable), triagedTo (map|null)
 //
-// Subcollection: /users/{uid}/roadmaps/{roadmapId}
+// Subcollection: /users/{uid}/courses/{courseId}
 //   - id (immutable), name, goalId, category, driveUrl, sourceFile,
-//     phases (list <= 50), notes, createdAt (immutable), updatedAt
+//     sections (list <= 100), notes, createdAt (immutable), updatedAt
 //
 // Subcollection: /users/{uid}/guides/{guideId}
 //   - id (immutable), name, topic, tags (list <= 20), driveUrl, summary,
@@ -316,7 +316,7 @@ service cloud.firestore {
 
     function isValidEntityType(val) {
       return val in [
-        'task', 'goal', 'roadmap', 'roadmap_step', 'guide', 'paper',
+        'task', 'goal', 'course', 'guide', 'paper',
         'link', 'content', 'client', 'career', 'proof', 'budget_entry',
         'chess_mistake', 'agent_mission'
       ];
@@ -349,7 +349,7 @@ service cloud.firestore {
             || (data.weekdayCapacitiesMinutes is list && data.weekdayCapacitiesMinutes.size() == 7))
         && (!('plannerWeights' in data)
             || (data.plannerWeights is map && data.plannerWeights.keys().hasOnly([
-                 'goalPriority', 'dueUrgency', 'goalNeglect', 'roadmapOrder', 'rolloverBoost'
+                 'goalPriority', 'dueUrgency', 'goalNeglect', 'courseOrder', 'rolloverBoost'
                ])))
         && (!('todayLayout' in data) || data.todayLayout in ['stage', 'split'])
         && (!('hideBudgetAmounts' in data) || data.hideBudgetAmounts is bool)
@@ -366,7 +366,7 @@ service cloud.firestore {
         && hasRequiredFields(['version', 'updatedAt', 'settings'])
         && hasOnlyAllowedFields([
           'version', 'updatedAt', 'settings', 'goals', 'fixedPoints', 'tasks',
-          'dailyPlans', 'timeLogs', 'inbox', 'roadmaps', 'guides', 'papers',
+          'dailyPlans', 'timeLogs', 'inbox', 'courses', 'guides', 'papers',
           'techLinks', 'workoutTemplates', 'fitnessLogs', 'contentItems',
           'clients', 'careerApplications', 'proofMap', 'budgetMonths',
           'budgetEntries', 'budgetSubscriptions', 'budgetGoals', 'chessRatings',
@@ -379,11 +379,11 @@ service cloud.firestore {
         && data.settings is map
         && isOptList(data, 'goals', 50)
         && isOptList(data, 'fixedPoints', 100)
-        && isOptList(data, 'tasks', 2000)
+        && isOptList(data, 'tasks', 20000)
         && (!('dailyPlans' in data) || (data.dailyPlans is map && data.dailyPlans.keys().size() <= 400))
         && isOptList(data, 'timeLogs', 5000)
         && isOptList(data, 'inbox', 1000)
-        && isOptList(data, 'roadmaps', 100)
+        && isOptList(data, 'courses', 100)
         && isOptList(data, 'guides', 500)
         && isOptList(data, 'papers', 500)
         && isOptList(data, 'techLinks', 1000)
@@ -443,8 +443,8 @@ service cloud.firestore {
       return isNonEmptyMap(data)
         && hasRequiredFields(['id', 'title', 'status', 'createdAt', 'updatedAt'])
         && hasOnlyAllowedFields([
-          'id', 'title', 'goalId', 'roadmapId', 'roadmapStepId', 'roadmapOrder',
-          'estimateMinutes', 'actualMinutes', 'energy', 'dueDateKey', 'status',
+          'id', 'title', 'goalId', 'courseId', 'sectionId', 'courseOrder',
+          'estimateMinutes', 'estimated', 'difficulty', 'topic', 'actualMinutes', 'energy', 'dueDateKey', 'status',
           'subtasks', 'notes', 'links', 'rolloverCount', 'rolloverBlocked',
           'doFirstDateKey', 'droppedReason', 'assignedAgentId', 'isTopThree',
           'tags', 'createdAt', 'completedAt', 'updatedAt'
@@ -453,10 +453,13 @@ service cloud.firestore {
         && isStr(data.id, 1, 128)
         && isStr(data.title, 1, 300)
         && isNullableStr(data, 'goalId', 1, 128)
-        && isNullableStr(data, 'roadmapId', 1, 128)
-        && isNullableStr(data, 'roadmapStepId', 1, 128)
-        && isNullableIntRange(data, 'roadmapOrder', 0, 10000)
-        && (!('estimateMinutes' in data) || isIntRange(data.estimateMinutes, 5, 480))
+        && isNullableStr(data, 'courseId', 1, 128)
+        && isNullableStr(data, 'sectionId', 1, 128)
+        && isNullableIntRange(data, 'courseOrder', 0, 10000)
+        && (!('estimateMinutes' in data) || isIntRange(data.estimateMinutes, 5, 30000))
+        && (!('estimated' in data) || data.estimated is bool)
+        && (!('difficulty' in data) || data.difficulty == null || data.difficulty in ['easy', 'medium', 'hard'])
+        && isOptStr(data, 'topic', 0, 500)
         && (!('actualMinutes' in data) || isIntRange(data.actualMinutes, 0, 100000))
         && (!('energy' in data) || data.energy in ['deep', 'light'])
         && isNullableDateKey(data, 'dueDateKey')
@@ -530,12 +533,12 @@ service cloud.firestore {
                 && isStr(data.triagedTo.entityId, 1, 128)));
     }
 
-    function isValidRoadmap(data, docId) {
+    function isValidCourse(data, docId) {
       return isNonEmptyMap(data)
         && hasRequiredFields(['id', 'name', 'createdAt', 'updatedAt'])
         && hasOnlyAllowedFields([
           'id', 'name', 'goalId', 'category', 'driveUrl', 'sourceFile',
-          'phases', 'notes', 'createdAt', 'updatedAt'
+          'sections', 'notes', 'createdAt', 'updatedAt'
         ])
         && data.id == docId
         && isStr(data.id, 1, 128)
@@ -544,7 +547,7 @@ service cloud.firestore {
         && (!('category' in data) || data.category in ['ai', 'dsa', 'tuf', 'backend', 'content', 'chess', 'other'])
         && (!('driveUrl' in data) || isEmptyOrUrl(data.driveUrl))
         && isOptStr(data, 'sourceFile', 0, 300)
-        && isOptList(data, 'phases', 50)
+        && isOptList(data, 'sections', 100)
         && isOptStr(data, 'notes', 0, 20000)
         && isIsoDateTime(data.createdAt)
         && isIsoDateTime(data.updatedAt);
@@ -1116,10 +1119,10 @@ service cloud.firestore {
         allow delete: if isOwner(uid);
       }
 
-      match /roadmaps/{roadmapId} {
+      match /courses/{courseId} {
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) && isValidRoadmap(request.resource.data, roadmapId);
-        allow update: if isOwner(uid) && isValidRoadmap(request.resource.data, roadmapId)
+        allow create: if isOwner(uid) && isValidCourse(request.resource.data, courseId);
+        allow update: if isOwner(uid) && isValidCourse(request.resource.data, courseId)
                       && areImmutableFieldsUnchanged(['id', 'createdAt']);
         allow delete: if isOwner(uid);
       }
