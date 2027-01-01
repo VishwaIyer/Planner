@@ -14,7 +14,6 @@ const SOURCES = {
 const PAGES = {
   brand: { name: 'Personal Branding', id: '3f629556-82d3-801d-b412-eaf4bf7d7e0b' },
   chessnova: { name: 'Chess Nova', id: '40429556-82d3-809e-8192-e492c686e463' },
-  brewnova: { name: 'BrewNova', id: '80229556-82d3-8211-bbc4-813b0f38699b' },
 } as const;
 
 const CACHE_MS = 5 * 60_000;
@@ -71,7 +70,7 @@ export async function readNotion(now = new Date(), fresh = false): Promise<Notio
     return cached.reply;
   }
 
-  const data: NotionData = { feed: [], papers: [], projects: [], notes: [], brand: [], chessnova: [], brewnova: [], missing: [] };
+  const data: NotionData = { feed: [], papers: [], projects: [], notes: [], brand: [], chessnova: [], missing: [] };
   const latest = { page_size: 3, sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }] };
   const steps: Array<{ source: { name: string; id: string }; body?: object; keep: (r: unknown) => void }> = [
     {
@@ -91,7 +90,6 @@ export async function readNotion(now = new Date(), fresh = false): Promise<Notio
     { source: SOURCES.notes, body: latest, keep: (r) => void (data.notes = parseLibrary(r, 'Course')) },
     { source: PAGES.brand, keep: (r) => void (data.brand = parseChildren(r)) },
     { source: PAGES.chessnova, keep: (r) => void (data.chessnova = parseChildren(r)) },
-    { source: PAGES.brewnova, keep: (r) => void (data.brewnova = parseChildren(r)) },
   ];
 
   // One at a time: Notion allows about three queries a second.

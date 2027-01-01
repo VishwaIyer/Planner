@@ -86,7 +86,7 @@ test('starts empty, shows every card and never scrolls sideways', async ({ page 
   await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
   for (const name of [
     'Clock', 'Daily planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
-    'Chess', 'Courses', 'My content', 'BrewNova', 'Claude and Duet', 'Papers, projects and notes', 'takeUforward',
+    'Chess', 'Courses', 'The Artistic Vagabond', 'Chess with a Hoodie', 'Grow with Vishi', 'Claude and Duet', 'Papers, projects and notes', 'takeUforward',
   ]) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   }
@@ -308,10 +308,10 @@ test('keeps habits, water, meals and links', async ({ page }) => {
   await expect(page.getByText('1 day', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'One glass more' }).click();
 
-  await page.getByRole('button', { name: 'Add link for Muse' }).click();
-  await page.getByRole('textbox', { name: 'Address for Muse' }).fill('example.com/muse');
+  await page.getByRole('region', { name: 'Grow with Vishi' }).getByRole('button', { name: 'Add link for Muse chat' }).click();
+  await page.getByRole('textbox', { name: 'Address for Muse chat' }).fill('example.com/muse');
   await page.getByRole('button', { name: 'Save links' }).click();
-  await expect(page.getByRole('link', { name: 'Muse' })).toHaveAttribute('href', 'https://example.com/muse');
+  await expect(page.getByRole('link', { name: 'Muse chat' })).toHaveAttribute('href', 'https://example.com/muse');
 
   await page.waitForTimeout(300);
   await page.goto('/habits');
@@ -426,7 +426,7 @@ test('shows Notion verses, concepts and pages, and keeps them when Notion is unr
     data: {
       feed: [item('gita', today), item('tech', '2026-12-30')],
       papers: [{ id: 'p', title: 'Test paper', detail: 'Reading', url: 'https://example.com/p' }],
-      projects: [], notes: [], brand: [], chessnova: [], brewnova: [], missing: [],
+      projects: [], notes: [], brand: [], chessnova: [], missing: [],
     },
   });
   await page.goto('/');
@@ -527,33 +527,39 @@ test('runs a 25 minute focus session and logs it', async ({ page }, info) => {
   await expect(clock).toContainText('35:00');
 });
 
-test('opens saved channels from the content cards and lists what is inside Notion', async ({ page }, info) => {
+test('each account has its own card, and keeps the links pasted into it', async ({ page }, info) => {
   await mockNotion(page, {
     status: 'ok',
-    data: { feed: [], papers: [], projects: [], notes: [], brand: [], missing: [],
+    data: { feed: [], papers: [], projects: [], notes: [], missing: [],
       chessnova: [{ id: 'c', title: 'Test openings', detail: '', url: 'https://example.com/c' }],
-      brewnova: [{ id: 'b', title: 'Test board', detail: '', url: 'https://example.com/b' }] },
+      brand: [{ id: 'b', title: 'Test board', detail: '', url: 'https://example.com/b' }] },
   });
   await page.goto('/');
-  const mine = page.getByRole('region', { name: 'My content', exact: true });
-  await mine.getByRole('button', { name: 'Add link for Chess', exact: true }).click();
-  await page.getByLabel('Address for Chess', { exact: true }).fill('instagram.com/test.chess/');
-  await page.getByRole('button', { name: 'Save links' }).click();
+  const card = (name: string) => page.getByRole('region', { name, exact: true });
+  const [vagabond, chess, vishi] = [card('The Artistic Vagabond'), card('Chess with a Hoodie'), card('Grow with Vishi')];
+  const accounts: Array<[typeof chess, string]> = [[vagabond, 'vagabond'], [chess, 'chess'], [vishi, 'vishi']];
+  for (const [account, slug] of accounts) {
+    await account.getByRole('button', { name: 'Add link for Claude project' }).click();
+    await page.getByLabel('Address for Claude project').fill(`claude.ai/project/${slug}`);
+    await page.getByRole('button', { name: 'Save links' }).click();
+  }
   await page.waitForTimeout(300);
   for (const path of ['/', '/content']) {
     await page.goto(path);
-    // Each Instagram account sits with its own Notion page.
-    const chess = mine.getByRole('region', { name: 'ChessNova', exact: true });
-    await expect(chess.getByRole('link', { name: 'Chess', exact: true })).toHaveAttribute('href', 'https://instagram.com/test.chess/');
-    await expect(chess.getByRole('link', { name: 'ChessNova in Notion' })).toHaveAttribute('href', /4042955682d3809e8192e492c686e463/);
+    for (const [account, slug] of accounts) {
+      await expect(account.getByRole('link', { name: 'Claude project' })).toHaveAttribute('href', `https://claude.ai/project/${slug}`);
+      await expect(account.getByRole('button', { name: 'Add link for Instagram' })).toBeVisible();
+      await expect(account.getByRole('button', { name: 'Add link for Muse chat' })).toBeVisible();
+    }
+    await expect(vagabond.getByRole('button', { name: 'Add link for Notion page' })).toBeVisible();
+    await expect(vagabond.getByRole('button', { name: 'Add link for LinkedIn' })).toBeVisible();
+    await expect(chess.getByRole('link', { name: 'Notion page' })).toHaveAttribute('href', /4042955682d3809e8192e492c686e463/);
     await expect(chess.getByRole('link', { name: 'Test openings' })).toBeVisible();
-    await expect(
-      mine.getByRole('region', { name: 'Personal brand', exact: true }).getByRole('link', { name: 'Personal Brand OS' }),
-    ).toBeVisible();
-    const brew = page.getByRole('region', { name: 'BrewNova', exact: true });
-    await expect(brew.getByRole('link', { name: 'Test board' })).toBeVisible();
+    await expect(vishi.getByRole('link', { name: 'Notion page' })).toHaveAttribute('href', /3f62955682d3801db412eaf4bf7d7e0b/);
+    await expect(vishi.getByRole('link', { name: 'Gemini chat' })).toBeVisible();
+    await expect(vishi.getByRole('link', { name: 'Test board' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    await mine.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await vagabond.evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await page.waitForTimeout(400);
     await page.screenshot({ path: `playwright-report/screens/content-${path === '/' ? 'home' : 'page'}-${info.project.name}.png` });
   }

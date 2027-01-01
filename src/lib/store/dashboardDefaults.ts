@@ -2,29 +2,34 @@ import type { ChessDriveLink, CourseTrack, QuickLink } from '@/lib/schemas';
 
 /** An empty url renders as "Add link" on the card. */
 export const DEFAULT_QUICK_LINKS: QuickLink[] = [
-  { id: 'ql-instagram-1', label: 'Tech, AI and lifestyle', url: '', group: 'content' },
-  { id: 'ql-instagram-2', label: 'Chess', url: '', group: 'content' },
-  { id: 'ql-instagram-3', label: 'BrewNova Instagram', url: '', group: 'content' },
-  { id: 'ql-youtube', label: 'YouTube', url: '', group: 'content' },
+  // The Artistic Vagabond
+  { id: 'ql-instagram-1', label: 'Instagram', url: '', group: 'content' },
+  { id: 'ql-notion-vagabond', label: 'Notion page', url: '', group: 'content' },
+  { id: 'ql-claude-vagabond', label: 'Claude project', url: '', group: 'assistant' },
+  { id: 'ql-muse-vagabond', label: 'Muse chat', url: '', group: 'assistant' },
   { id: 'ql-linkedin', label: 'LinkedIn', url: '', group: 'content' },
-  {
-    id: 'ql-notion-brand',
-    label: 'Personal Brand OS',
-    url: 'https://app.notion.com/p/3f62955682d3801db412eaf4bf7d7e0b',
-    group: 'content',
-  },
+  // Chess with a Hoodie
+  { id: 'ql-instagram-2', label: 'Instagram', url: '', group: 'content' },
   {
     id: 'ql-notion-chessnova',
-    label: 'ChessNova in Notion',
+    label: 'Notion page',
     url: 'https://app.notion.com/p/4042955682d3809e8192e492c686e463',
     group: 'content',
   },
+  { id: 'ql-claude-chess', label: 'Claude project', url: '', group: 'assistant' },
+  { id: 'ql-muse-chess', label: 'Muse chat', url: '', group: 'assistant' },
+  // Grow with Vishi
+  { id: 'ql-instagram-3', label: 'Instagram', url: '', group: 'content' },
   {
-    id: 'ql-notion-brewnova',
-    label: 'BrewNova in Notion',
-    url: 'https://app.notion.com/p/8022955682d38211bbc4813b0f38699b',
+    id: 'ql-notion-brand',
+    label: 'Notion page',
+    url: 'https://app.notion.com/p/3f62955682d3801db412eaf4bf7d7e0b',
     group: 'content',
   },
+  { id: 'ql-claude-vishi', label: 'Claude project', url: '', group: 'assistant' },
+  { id: 'ql-muse-vishi', label: 'Muse chat', url: '', group: 'assistant' },
+  { id: 'ql-gemini', label: 'Gemini chat', url: 'https://gemini.google.com/app', group: 'assistant' },
+
   { id: 'ql-claude', label: 'Claude', url: 'https://claude.ai/new', group: 'assistant' },
   {
     id: 'ql-claude-duet',
@@ -32,8 +37,6 @@ export const DEFAULT_QUICK_LINKS: QuickLink[] = [
     url: 'https://claude.com/product/claude-duet',
     group: 'assistant',
   },
-  { id: 'ql-gemini', label: 'Gemini', url: 'https://gemini.google.com/app', group: 'assistant' },
-  { id: 'ql-muse', label: 'Muse', url: '', group: 'assistant' },
   {
     id: 'ql-notion-papers',
     label: 'Research papers',

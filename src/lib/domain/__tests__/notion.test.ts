@@ -108,7 +108,7 @@ describe('readNotion', () => {
     expect(JSON.stringify(reply)).not.toContain('test-key');
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1].body)).filter.date.on_or_before).toBe('2027-01-01');
     await readNotion(new Date(now.getTime() + 60_000));
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 
   it('finds databases inside columns and skips untitled views', async () => {
@@ -116,13 +116,13 @@ describe('readNotion', () => {
     const db = (id: string, title: string) => ({ id, type: 'child_database', child_database: { title } });
     vi.stubGlobal('fetch', vi.fn(async (url: string) =>
       Response.json(list(...(
-        url.includes('/blocks/80229556') ? [{ id: 'cols', type: 'column_list' }]
+        url.includes('/blocks/3f629556') ? [{ id: 'cols', type: 'column_list' }]
           : url.includes('/blocks/cols/') ? [{ id: 'left', type: 'column' }]
             : url.includes('/blocks/left/') ? [db('d1', 'Test pillars'), db('d2', '')]
               : []
       )))));
     const reply = await readNotion(now, true);
-    expect(reply.status === 'ok' && reply.data.brewnova.map((x) => x.title)).toEqual(['Test pillars']);
+    expect(reply.status === 'ok' && reply.data.brand.map((x) => x.title)).toEqual(['Test pillars']);
   });
 });
 
@@ -153,7 +153,7 @@ describe('saved data upgrade', () => {
             : l.id === 'ql-tuf' ? { ...l, url: '' } : l),
     });
     const link = (id: string) => next.quickLinks.find((l) => l.id === id);
-    expect(link('ql-instagram-1')).toMatchObject({ label: 'Tech, AI and lifestyle', url: 'https://www.instagram.com/mine/' });
+    expect(link('ql-instagram-1')).toMatchObject({ label: 'Instagram', url: 'https://www.instagram.com/mine/' });
     expect(link('ql-instagram-2')?.label).toBe('My chess');
     expect(link('ql-tuf')?.url).toBe('');
   });
@@ -163,7 +163,7 @@ describe('saved data upgrade', () => {
     const old: Record<string, string> = {
       'ql-notion-brand': 'https://app.notion.com/p/3445152ff96f80fbad3ef5718c3f0179',
       'ql-notion-papers': 'https://app.notion.com/p/4485152ff96f8178bf6ec0ffa9dc10a5',
-      'ql-notion-brewnova': 'https://mine.example/',
+      'ql-notion-projects': 'https://mine.example/',
       'ql-notion-notes': '',
     };
     const next = migrateState({
@@ -173,7 +173,7 @@ describe('saved data upgrade', () => {
     const standard = (id: string) => fresh.quickLinks.find((l) => l.id === id)?.url;
     expect(url('ql-notion-brand')).toBe(standard('ql-notion-brand'));
     expect(url('ql-notion-papers')).toBe(standard('ql-notion-papers'));
-    expect(url('ql-notion-brewnova')).toBe('https://mine.example/');
+    expect(url('ql-notion-projects')).toBe('https://mine.example/');
     expect(url('ql-notion-notes')).toBe('');
   });
 
@@ -185,6 +185,19 @@ describe('saved data upgrade', () => {
     const next = migrateState({ ...fresh, version: 5, quickLinks });
     expect(next.quickLinks.slice(0, quickLinks.length)).toEqual(quickLinks);
     expect(next.quickLinks.slice(quickLinks.length).map((l) => l.id)).toEqual(['ql-notion-chessnova']);
+  });
+
+  it('gives each account its own links in version 9, keeping addresses and names you set', () => {
+    const fresh = createInitialSecondBrainState('2027-01-01T09:00:00Z');
+    const quickLinks = [
+      { id: 'ql-instagram-3', label: 'BrewNova Instagram', url: 'https://www.instagram.com/mine/', group: 'content' as const },
+      { id: 'ql-notion-brand', label: 'My brand', url: '', group: 'content' as const },
+      { id: 'ql-notion-brewnova', label: 'BrewNova in Notion', url: 'https://mine.example/', group: 'content' as const },
+    ];
+    const next = migrateState({ ...fresh, version: 8, quickLinks });
+    expect(next.quickLinks.slice(0, 3)).toEqual([{ ...quickLinks[0], label: 'Instagram' }, quickLinks[1], quickLinks[2]]);
+    for (const id of ['ql-claude-vagabond', 'ql-claude-chess', 'ql-claude-vishi', 'ql-muse-vishi', 'ql-notion-vagabond'])
+      expect(next.quickLinks.find((l) => l.id === id)).toMatchObject({ url: '' });
   });
 
   it('fills empty Notion links once and keeps your own choices', () => {
@@ -200,7 +213,7 @@ describe('saved data upgrade', () => {
     const url = (id: string) => next.quickLinks.find((l) => l.id === id)?.url;
     expect(url('ql-notion-papers')).toContain('4482955682d381f18e15c80faef29cd2');
     expect(url('ql-notion-notes')).toBe('https://mine.example/');
-    expect(url('ql-muse')).toBe('');
+    expect(url('ql-muse-chess')).toBe('');
     expect(next.settings.todayLayout).toBe('stage');
     expect(next.courseTracks).toEqual([]);
   });

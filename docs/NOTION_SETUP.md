@@ -1,6 +1,6 @@
 # Connect Notion to the planner
 
-The planner reads four private Notion pages and never writes to them: [2027 Planner](https://app.notion.com/p/4482955682d381ce93ace269f0ee2645), [Personal Branding](https://app.notion.com/p/3f62955682d3801db412eaf4bf7d7e0b), [Chess Nova](https://app.notion.com/p/4042955682d3809e8192e492c686e463) and [BrewNova](https://app.notion.com/p/8022955682d38211bbc4813b0f38699b). It takes about five minutes.
+The planner reads three private Notion pages and never writes to them: [2027 Planner](https://app.notion.com/p/4482955682d381ce93ace269f0ee2645), [Personal Branding](https://app.notion.com/p/3f62955682d3801db412eaf4bf7d7e0b) and [Chess Nova](https://app.notion.com/p/4042955682d3809e8192e492c686e463). It takes about five minutes.
 
 ## 1. Make a read-only key
 
@@ -11,9 +11,9 @@ The planner reads four private Notion pages and never writes to them: [2027 Plan
 ## 2. Let it see only these pages
 
 1. Open the **Content access** tab and choose **Edit access**.
-2. Pick **2027 Planner**, **Personal Branding**, **Chess Nova** and **BrewNova**, and nothing else. The four databases sit inside 2027 Planner.
+2. Pick **2027 Planner**, **Personal Branding** and **Chess Nova**, and nothing else. The four databases sit inside 2027 Planner.
 
-Anything inside those pages becomes readable by the key, including BrewNova's Client Work Board. The planner only shows the titles of what's directly inside Personal Branding, Chess Nova and BrewNova.
+Anything inside those pages becomes readable by the key. The planner only shows the titles of what's directly inside Personal Branding and Chess Nova.
 
 ## 3. Put the key in the planner
 
@@ -41,7 +41,7 @@ Don't paste the key into a chat, a screenshot or `.env.example`. If it ever leak
 ## How the cards read it
 
 - **Daily Gyan** feeds Morning Gyan and One concept a day. Each slot shows the newest row of its `Kind` dated today or earlier. An older row shows its date.
-- **Personal Branding**, **Chess Nova** and **BrewNova** list the four pages or databases edited last inside them.
+- **Personal Branding** and **Chess Nova** list the four pages or databases edited last inside them.
 - **Research Papers**, **Tech Projects** and **Course Notes** show the three pages you edited last.
 - Don't rename the columns or the `Kind` options; the planner looks for those exact names.
 - New rows appear within about 10 minutes, or straight away with **Check connection**.

@@ -15,7 +15,7 @@ import {
   ChevronRight,
   Check,
 } from 'lucide-react';
-import { BrewNovaCard, MyContentCard } from '@/components/dashboard/ContentCards';
+import { AccountCard } from '@/components/dashboard/ContentCards';
 import { useSecondBrain, makeId } from '@/lib/store/useSecondBrain';
 import type { ContentItem, ContentStage } from '@/lib/schemas';
 import { getDublinParts } from '@/lib/domain/time';
@@ -289,8 +289,9 @@ export function ContentStudio() {
       </header>
 
       <div className="mt-8 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <MyContentCard className="xl:col-span-2" onContentPage />
-        <BrewNovaCard onContentPage />
+        <AccountCard account="vagabond" onContentPage />
+        <AccountCard account="chess" onContentPage />
+        <AccountCard account="vishi" onContentPage />
       </div>
 
       {/* Empty state */}
