@@ -564,3 +564,19 @@ test('each account has its own card, and keeps the links pasted into it', async 
     await page.screenshot({ path: `playwright-report/screens/content-${path === '/' ? 'home' : 'page'}-${info.project.name}.png` });
   }
 });
+
+test('BrewNova sits with the other Notion links, wherever it was saved', async ({ page }, info) => {
+  await mockNotion(page, { status: 'not_connected' });
+  await openWith(page, (s) => ({
+    ...s,
+    quickLinks: [
+      { id: 'ql-notion-brewnova', label: 'BrewNova in Notion', url: 'https://example.com/brew', group: 'content' },
+      ...s.quickLinks.filter((l) => l.id !== 'ql-notion-brewnova'),
+    ],
+  }));
+  const card = page.getByRole('region', { name: 'Papers, projects and notes', exact: true });
+  await expect(card.locator('a.dash-tile')).toHaveText(['Research papers', 'Tech projects', 'Course notes', 'BrewNova in Notion']);
+  await expect(card.getByRole('link', { name: 'BrewNova in Notion' })).toHaveAttribute('href', 'https://example.com/brew');
+  await card.scrollIntoViewIfNeeded();
+  await card.screenshot({ path: `playwright-report/screens/notion-card-${info.project.name}.png` });
+});

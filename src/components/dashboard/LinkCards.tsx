@@ -4,7 +4,7 @@ import { Bot, Code2, Crown, GraduationCap, NotebookText, Pencil } from 'lucide-r
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { buildOutlines, courseHref, getNextCourseTasks, isChessCourse, type CourseOutline } from '@/lib/domain/courses';
-import { CourseTrackSchema, type CourseTrack } from '@/lib/schemas';
+import { CourseTrackSchema, type CourseTrack, type QuickLink } from '@/lib/schemas';
 import { useNotion } from '@/lib/store/useNotion';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
 import { notionProblem } from './FeedCards';
@@ -272,7 +272,12 @@ export function ChessCard({ className }: { className?: string }) {
 
 export function NotionCard({ className }: { className?: string }) {
   const { state } = useSecondBrain();
-  const links = state.quickLinks.filter((l) => l.group === 'notion');
+  // BrewNova was saved with the content links before it moved here.
+  const isBrewNova = (l: QuickLink) => l.id === 'ql-notion-brewnova';
+  const links = [
+    ...state.quickLinks.filter((l) => l.group === 'notion' && !isBrewNova(l)),
+    ...state.quickLinks.filter(isBrewNova),
+  ];
   const { status, data } = useNotion();
   const groups = [
     { name: 'Papers', items: data?.papers ?? [] },
@@ -288,7 +293,7 @@ export function NotionCard({ className }: { className?: string }) {
       className={className}
       action={<EditLinksButton links={links} title="Notion library" />}
     >
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {links.map((link) => (
           <LinkTile key={link.id} link={link} />
         ))}

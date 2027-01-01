@@ -55,6 +55,12 @@ export const DEFAULT_QUICK_LINKS: QuickLink[] = [
     url: 'https://app.notion.com/p/4482955682d381139aefee1d88ae4470',
     group: 'notion',
   },
+  {
+    id: 'ql-notion-brewnova',
+    label: 'BrewNova in Notion',
+    url: 'https://app.notion.com/p/8022955682d38211bbc4813b0f38699b',
+    group: 'notion',
+  },
   { id: 'ql-tuf', label: 'takeUforward', url: 'https://takeuforward.org/', group: 'coding' },
 ];
 
