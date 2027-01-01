@@ -94,7 +94,7 @@ describe('readNotion', () => {
     expect(JSON.stringify(reply)).not.toContain('test-key');
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1].body)).filter.date.on_or_before).toBe('2027-01-01');
     await readNotion(new Date(now.getTime() + 60_000));
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
   });
 });
 
@@ -128,6 +128,16 @@ describe('saved data upgrade', () => {
     expect(link('ql-instagram-1')).toMatchObject({ label: 'Tech, AI and lifestyle', url: 'https://www.instagram.com/mine/' });
     expect(link('ql-instagram-2')?.label).toBe('My chess');
     expect(link('ql-tuf')?.url).toBe('');
+  });
+
+  it('adds the ChessNova page and keeps every saved link', () => {
+    const fresh = createInitialSecondBrainState('2027-01-01T09:00:00Z');
+    const quickLinks = fresh.quickLinks
+      .filter((l) => l.id !== 'ql-notion-chessnova')
+      .map((l) => (l.id === 'ql-instagram-2' ? { ...l, url: 'https://www.instagram.com/mine/' } : l));
+    const next = migrateState({ ...fresh, version: 5, quickLinks });
+    expect(next.quickLinks.slice(0, quickLinks.length)).toEqual(quickLinks);
+    expect(next.quickLinks.slice(quickLinks.length).map((l) => l.id)).toEqual(['ql-notion-chessnova']);
   });
 
   it('fills empty Notion links once and keeps your own choices', () => {

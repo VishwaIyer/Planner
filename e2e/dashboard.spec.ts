@@ -288,7 +288,7 @@ test('shows Notion verses, concepts and pages, and keeps them when Notion is unr
     data: {
       feed: [item('gita', today), item('tech', '2026-12-30')],
       papers: [{ id: 'p', title: 'Test paper', detail: 'Reading', url: 'https://example.com/p' }],
-      projects: [], notes: [], brand: [], brewnova: [], missing: [],
+      projects: [], notes: [], brand: [], chessnova: [], brewnova: [], missing: [],
     },
   });
   await page.goto('/');
@@ -393,17 +393,25 @@ test('opens saved channels from the content cards and lists what is inside Notio
   await mockNotion(page, {
     status: 'ok',
     data: { feed: [], papers: [], projects: [], notes: [], brand: [], missing: [],
+      chessnova: [{ id: 'c', title: 'Test openings', detail: '', url: 'https://example.com/c' }],
       brewnova: [{ id: 'b', title: 'Test board', detail: '', url: 'https://example.com/b' }] },
   });
   await page.goto('/');
   const mine = page.getByRole('region', { name: 'My content', exact: true });
-  await mine.getByRole('button', { name: 'Add link for Chess' }).click();
-  await page.getByLabel('Address for Chess').fill('instagram.com/test.chess/');
+  await mine.getByRole('button', { name: 'Add link for Chess', exact: true }).click();
+  await page.getByLabel('Address for Chess', { exact: true }).fill('instagram.com/test.chess/');
   await page.getByRole('button', { name: 'Save links' }).click();
   await page.waitForTimeout(300);
   for (const path of ['/', '/content']) {
     await page.goto(path);
-    await expect(mine.getByRole('link', { name: 'Chess' })).toHaveAttribute('href', 'https://instagram.com/test.chess/');
+    // Each Instagram account sits with its own Notion page.
+    const chess = mine.getByRole('region', { name: 'ChessNova', exact: true });
+    await expect(chess.getByRole('link', { name: 'Chess', exact: true })).toHaveAttribute('href', 'https://instagram.com/test.chess/');
+    await expect(chess.getByRole('link', { name: 'ChessNova in Notion' })).toHaveAttribute('href', /35d5152ff96f803c867af581a3bc30b0/);
+    await expect(chess.getByRole('link', { name: 'Test openings' })).toBeVisible();
+    await expect(
+      mine.getByRole('region', { name: 'Personal brand', exact: true }).getByRole('link', { name: 'Personal Brand OS' }),
+    ).toBeVisible();
     const brew = page.getByRole('region', { name: 'BrewNova', exact: true });
     await expect(brew.getByRole('link', { name: 'Test board' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

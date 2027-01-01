@@ -9,9 +9,10 @@ const SOURCES = {
   notes: { name: 'Course Notes', id: '4485152f-f96f-81ba-be49-000b92c52dd0' },
 } as const;
 
-/** Your own pages, listed in the two content cards. */
+/** Your own pages, listed in the content cards. */
 const PAGES = {
   brand: { name: 'Personal Brand', id: '3445152f-f96f-80fb-ad3e-f5718c3f0179' },
+  chessnova: { name: 'ChessNova', id: '35d5152f-f96f-803c-867a-f581a3bc30b0' },
   brewnova: { name: 'BrewNova', id: '3355152f-f96f-80a0-86d6-f5c2351c56ec' },
 } as const;
 
@@ -55,7 +56,7 @@ export async function readNotion(now = new Date(), fresh = false): Promise<Notio
     return cached.reply;
   }
 
-  const data: NotionData = { feed: [], papers: [], projects: [], notes: [], brand: [], brewnova: [], missing: [] };
+  const data: NotionData = { feed: [], papers: [], projects: [], notes: [], brand: [], chessnova: [], brewnova: [], missing: [] };
   const latest = { page_size: 3, sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }] };
   const steps: Array<{ source: { name: string; id: string }; body?: object; keep: (r: unknown) => void }> = [
     {
@@ -74,6 +75,7 @@ export async function readNotion(now = new Date(), fresh = false): Promise<Notio
     { source: SOURCES.projects, body: latest, keep: (r) => void (data.projects = parseLibrary(r, 'Stage')) },
     { source: SOURCES.notes, body: latest, keep: (r) => void (data.notes = parseLibrary(r, 'Course')) },
     { source: PAGES.brand, keep: (r) => void (data.brand = parseChildren(r)) },
+    { source: PAGES.chessnova, keep: (r) => void (data.chessnova = parseChildren(r)) },
     { source: PAGES.brewnova, keep: (r) => void (data.brewnova = parseChildren(r)) },
   ];
 

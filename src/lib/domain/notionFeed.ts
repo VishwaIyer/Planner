@@ -39,8 +39,9 @@ export const NotionDataSchema = z.object({
   papers: z.array(LibraryItemSchema),
   projects: z.array(LibraryItemSchema),
   notes: z.array(LibraryItemSchema),
-  /** What's inside the Personal Brand and BrewNova pages. */
+  /** What's inside the Personal Brand, ChessNova and BrewNova pages. */
   brand: z.array(LibraryItemSchema).default([]),
+  chessnova: z.array(LibraryItemSchema).default([]),
   brewnova: z.array(LibraryItemSchema).default([]),
   /** Databases and pages the key can't see. */
   missing: z.array(z.string()),

@@ -1,7 +1,7 @@
 import type { SecondBrainState } from '@/lib/schemas';
 import { DEFAULT_CHESS_LINKS, DEFAULT_COURSE_TRACKS, DEFAULT_QUICK_LINKS } from './dashboardDefaults';
 
-export const CURRENT_STATE_VERSION = 5;
+export const CURRENT_STATE_VERSION = 6;
 
 function addMissing<T extends { id: string }>(existing: T[], defaults: T[]): T[] {
   const ids = new Set(existing.map((x) => x.id));
@@ -22,6 +22,7 @@ const OLD_LABELS: Record<string, string> = {
  * Version 3 fills in the Notion database links, unless you have already added your own.
  * Version 4 swaps the old default night background for the golden sunrise, once.
  * Version 5 names the Instagram accounts, unless you have renamed them yourself.
+ * Version 6 adds the ChessNova page in Notion.
  */
 export function migrateState(state: SecondBrainState): SecondBrainState {
   if (state.version >= CURRENT_STATE_VERSION) return state;

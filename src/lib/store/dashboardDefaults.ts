@@ -14,6 +14,12 @@ export const DEFAULT_QUICK_LINKS: QuickLink[] = [
     group: 'content',
   },
   {
+    id: 'ql-notion-chessnova',
+    label: 'ChessNova in Notion',
+    url: 'https://app.notion.com/p/35d5152ff96f803c867af581a3bc30b0',
+    group: 'content',
+  },
+  {
     id: 'ql-notion-brewnova',
     label: 'BrewNova in Notion',
     url: 'https://app.notion.com/p/3355152ff96f80a086d6f5c2351c56ec',

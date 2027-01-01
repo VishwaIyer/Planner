@@ -91,15 +91,40 @@ interface CardProps {
   onContentPage?: boolean;
 }
 
-/** Your own channels: the tech, AI and lifestyle Instagram, the chess one, LinkedIn and Personal Brand OS. */
+/** An Instagram account with the Notion page it is planned in. */
+function ChannelPair({
+  title,
+  instagram,
+  notion,
+  items,
+}: {
+  title: string;
+  instagram: QuickLink | undefined;
+  notion: QuickLink | undefined;
+  items: LibraryItem[] | undefined;
+}) {
+  return (
+    <section aria-label={title} className="min-w-0">
+      <h3 className="mb-2 text-sm text-text">{title}</h3>
+      <div className="grid grid-cols-1 gap-2">
+        {instagram && <LinkTile link={instagram} />}
+        <NotionBlock link={notion} items={items} />
+      </div>
+    </section>
+  );
+}
+
+/** Your own channels, each beside its Notion page, then LinkedIn and the tools you make content with. */
 export function MyContentCard({ className, onContentPage }: CardProps) {
   const { state } = useSecondBrain();
   const { data } = useNotion();
   const link = (id: string) => state.quickLinks.find((l) => l.id === id);
-  const channels = ['ql-instagram-1', 'ql-instagram-2', 'ql-linkedin'].flatMap((id) => link(id) ?? []);
+  const personal = link('ql-instagram-1');
   const brand = link('ql-notion-brand');
-  const tools = ['ql-youtube', 'ql-claude', 'ql-gemini', 'ql-muse'].flatMap((id) => link(id) ?? []);
-  const all = [...channels, brand, ...tools].filter((l) => l !== undefined);
+  const chess = link('ql-instagram-2');
+  const chessnova = link('ql-notion-chessnova');
+  const tools = ['ql-linkedin', 'ql-youtube', 'ql-claude', 'ql-gemini', 'ql-muse'].flatMap((id) => link(id) ?? []);
+  const all = [personal, brand, chess, chessnova, ...tools].filter((l) => l !== undefined);
 
   return (
     <Panel
@@ -109,15 +134,11 @@ export function MyContentCard({ className, onContentPage }: CardProps) {
       className={className}
       action={<EditLinksButton links={all} title="My content" />}
     >
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {channels.map((l) => (
-          <LinkTile key={l.id} link={l} />
-        ))}
+      <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+        <ChannelPair title="Personal brand" instagram={personal} notion={brand} items={data?.brand} />
+        <ChannelPair title="ChessNova" instagram={chess} notion={chessnova} items={data?.chessnova} />
       </div>
-      <div className="mt-4">
-        <NotionBlock link={brand} items={data?.brand} />
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 hairline-t pt-4 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 hairline-t pt-4 sm:grid-cols-5">
         {tools.map((l) => (
           <LinkTile key={l.id} link={l} />
         ))}

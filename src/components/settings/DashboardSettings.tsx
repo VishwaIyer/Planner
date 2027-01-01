@@ -113,8 +113,7 @@ function NotionConnection() {
         </p>
         <p className="mt-1 max-w-xl text-sm text-muted">
           Brings in Morning Gyan, one concept a day, your latest papers, projects and notes, and what’s
-          inside Personal Brand and BrewNova. The planner only
-          reads Notion. The key goes in .env.local as NOTION_API_KEY; the steps are in docs/NOTION_SETUP.md.
+          inside Personal Brand, ChessNova and BrewNova. The planner only reads Notion. The key goes in .env.local as NOTION_API_KEY; the steps are in docs/NOTION_SETUP.md.
         </p>
       </div>
       <button type="button" onClick={check} disabled={checking} className="dash-secondary disabled:opacity-50">
