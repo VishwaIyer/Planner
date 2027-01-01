@@ -417,8 +417,7 @@ test('captures the filled dashboard and settings for review', async ({ page }, i
 
 test('shows Notion verses, concepts and pages, and keeps them when Notion is unreachable', async ({ page }, info) => {
   const item = (kind: 'gita' | 'tech', dateKey: string) => ({
-    id: kind, kind, dateKey, title: `Test ${kind} title`, reference: `Test ${kind} reference`, original: 'परीक्षण मूल',
-    hindi: 'यह केवल परीक्षण का पाठ है, कोई श्लोक नहीं। '.repeat(8), english: 'Placeholder test text, not a verse. '.repeat(8),
+    id: kind, kind, dateKey, title: `Test ${kind} title`, reference: `Test ${kind} reference`, english: 'Placeholder test text, not a verse. '.repeat(8),
     explanation: 'Test explanation', sourceUrl: 'https://example.com/source',
   });
   const today = dublinToday();

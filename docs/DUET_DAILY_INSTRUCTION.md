@@ -34,19 +34,19 @@ For `politics` and `history_geo`, choose topics useful for the UPSC syllabus. Al
 - **Date:** today, with no time.
 - **Kind:** exactly as written above.
 - **Reference:** for a verse, such as "Bhagavad Gita 2.47", "Rigveda 1.1.1", "Bhagavata Purana 1.2.6" or "Katha Upanishad 1.2.1". For a concept, its subject, such as "Indian polity".
-- **Original:** for a verse only, the Sanskrit in Devanagari. Leave it empty for concepts.
-- **Hindi** and **English:** for a verse, the published translations. For a concept, explain it in 60 to 100 words in English and give the same explanation in simple Hindi.
+- **Original** and **Hindi:** leave both empty. Everything is in English only.
+- **English:** for a verse, the published translation. For a concept, explain it in 60 to 100 words.
 - **Explanation:** for a verse, two or three sentences in your own words on its meaning and one way to use it today. For a concept, why it matters, one example, and for `politics` and `history_geo` one UPSC-style question.
 - **Source:** the exact page you used.
 
 **Where verses come from**
 
-Open the page and copy the text exactly. Never write a verse or a translation from memory, and never reword one. The one exception is the Hindi for the Purana, below.
+Open the page and copy the text exactly. Never write a verse or a translation from memory, and never reword one.
 
-- Gita: https://heritage.iitk.ac.in/SBG/2.47?view=full (change the chapter and verse). Use one Hindi and one English translation shown there, and name the translators at the end of Explanation.
-- Veda: https://xn--j2b3a4c.com/rigveda/1/1/1 for Hindi and https://xn--j2b3a4c.com/en/rigveda/1/1/1 for English (change the numbers, or use `yajurveda/40/1`, `samveda` or `atharvaveda`). Name the translators at the end of Explanation. These follow Arya Samaj commentators, so say "in this reading" when you explain the meaning.
-- Purana: https://vedabase.io/en/library/sb/1/2/6/ (canto, chapter, verse) for the Sanskrit and the English translation. This site has no Hindi, so write a plain Hindi rendering of that English yourself and end Explanation with "Hindi rendered by Claude from the English." This is the only verse text you may write yourself.
-- Upanishad: https://heritage.iitk.ac.in/ISU/1.1.1?view=full for Isha and https://heritage.iitk.ac.in/KTU/1.2.1?view=full for Katha. Find the others from https://heritage.iitk.ac.in/. Use one Hindi and one English translation shown there, and name the translators. If a mantra has no Hindi translation there, choose another.
+- Gita: https://heritage.iitk.ac.in/SBG/2.47?view=full (change the chapter and verse). Use one English translation shown there, and name the translator at the end of Explanation.
+- Veda: https://xn--j2b3a4c.com/en/rigveda/1/1/1 (change the numbers, or use `yajurveda/40/1`, `samveda` or `atharvaveda`). Name the translator at the end of Explanation. These follow Arya Samaj commentators, so say "in this reading" when you explain the meaning.
+- Purana: https://vedabase.io/en/library/sb/1/2/6/ (canto, chapter, verse). Use the English translation shown there, and name the translator at the end of Explanation.
+- Upanishad: https://heritage.iitk.ac.in/ISU/1.1.1?view=full for Isha and https://heritage.iitk.ac.in/KTU/1.2.1?view=full for Katha. Find the others from https://heritage.iitk.ac.in/. Use one English translation shown there, and name the translator at the end of Explanation. If a mantra has no English translation there, choose another.
 
 If a page won't open or a translation is missing, choose another verse from the same source. If that fails too, leave that row out and tell me. Don't fill the gap from memory.
 
