@@ -82,7 +82,10 @@ export const SettingsSchema = z.object({
   timezone: z.string().default('Europe/Dublin'),
   weekdayCapacitiesMinutes: WeekdayCapacitiesSchema.default([360, 360, 360, 360, 360, 480, 480]),
   plannerWeights: PlannerWeightsSchema.default({}),
-  todayLayout: z.enum(['stage', 'split']).default('stage'),
+  todayLayout: z.enum(['dashboard', 'stage', 'split']).default('dashboard'),
+  dashboardHeading: z.string().max(60).default('Veni Vidi Vici'),
+  dashboardBackground: z.enum(['art', 'sunset', 'custom', 'plain']).default('art'),
+  customBackgroundUrl: z.string().default(''),
   hideBudgetAmounts: z.boolean().default(false),
   defaultEurInrRate: z.number().positive().default(90),
   lichessUsername: z.string().default(''),
@@ -387,6 +390,80 @@ export const FitnessLogSchema = z.object({
   createdAt: IsoDateTimeSchema,
 });
 export type FitnessLog = z.infer<typeof FitnessLogSchema>;
+
+// ============================================================================
+// Body: Habits & Food (MUST start empty)
+// ============================================================================
+
+export const HabitSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1).max(80),
+  weekdays: z.array(z.number().int().min(0).max(6)).default([0, 1, 2, 3, 4, 5, 6]), // 0 = Mon
+  archived: z.boolean().default(false),
+  createdAt: IsoDateTimeSchema,
+});
+export type Habit = z.infer<typeof HabitSchema>;
+
+/** A log's existence means the habit was done that day. */
+export const HabitLogSchema = z.object({
+  id: z.string().min(1),
+  habitId: z.string().min(1),
+  dateKey: DateKeySchema,
+});
+export type HabitLog = z.infer<typeof HabitLogSchema>;
+
+export const MealSlotSchema = z.enum(['breakfast', 'lunch', 'snack', 'dinner']);
+export type MealSlot = z.infer<typeof MealSlotSchema>;
+
+export const MealPlanItemSchema = z.object({
+  id: z.string().min(1),
+  weekday: z.number().int().min(0).max(6), // 0 = Mon ... 6 = Sun
+  slot: MealSlotSchema,
+  title: z.string().min(1),
+  details: z.string().default(''),
+  kcal: z.number().int().min(0).max(10000).nullable().default(null),
+  proteinG: z.number().int().min(0).max(1000).nullable().default(null),
+});
+export type MealPlanItem = z.infer<typeof MealPlanItemSchema>;
+
+export const FoodLogSchema = z.object({
+  id: z.string().min(1),
+  dateKey: DateKeySchema,
+  slot: MealSlotSchema,
+  title: z.string().min(1),
+  kcal: z.number().int().min(0).max(10000).nullable().default(null),
+  proteinG: z.number().int().min(0).max(1000).nullable().default(null),
+  planItemId: z.string().nullable().default(null),
+  createdAt: IsoDateTimeSchema,
+});
+export type FoodLog = z.infer<typeof FoodLogSchema>;
+
+// ============================================================================
+// Dashboard: Quick links & course platforms
+// ============================================================================
+
+const OptionalHttpUrlSchema = z
+  .string()
+  .refine((v) => v === '' || /^https?:\/\//i.test(v), 'Use a full http(s) link')
+  .default('');
+
+export const QuickLinkSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1).max(60),
+  url: OptionalHttpUrlSchema,
+  group: z.enum(['content', 'assistant', 'notion', 'coding']),
+});
+export type QuickLink = z.infer<typeof QuickLinkSchema>;
+
+export const CourseTrackSchema = z.object({
+  id: z.string().min(1),
+  platform: z.string().min(1).max(60),
+  url: OptionalHttpUrlSchema,
+  currentCourse: z.string().default(''),
+  courseUrl: OptionalHttpUrlSchema,
+  progress: z.number().int().min(0).max(100).default(0),
+});
+export type CourseTrack = z.infer<typeof CourseTrackSchema>;
 
 // ============================================================================
 // Create: Content Studio, Clients (Startup/AI Consulting/Video), Career & Proof Map
@@ -816,5 +893,13 @@ export const SecondBrainStateSchema = z.object({
   weeklyReviews: z.array(WeeklyReviewSchema),
   quarterGoals: z.array(QuarterGoalSchema),
   backlinks: z.array(BacklinkSchema),
+  // Added in version 2. Defaults keep older saved data and backups readable.
+  habits: z.array(HabitSchema).default([]),
+  habitLogs: z.array(HabitLogSchema).default([]),
+  mealPlan: z.array(MealPlanItemSchema).default([]),
+  foodLogs: z.array(FoodLogSchema).default([]),
+  waterGlasses: z.record(DateKeySchema, z.number().int().min(0).max(40)).default({}),
+  quickLinks: z.array(QuickLinkSchema).default([]),
+  courseTracks: z.array(CourseTrackSchema).default([]),
 });
 export type SecondBrainState = z.infer<typeof SecondBrainStateSchema>;

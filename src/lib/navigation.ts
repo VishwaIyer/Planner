@@ -12,6 +12,7 @@ export interface NavItem {
     | 'link'
     | 'dumbbell'
     | 'activity'
+    | 'repeat'
     | 'clapperboard'
     | 'briefcase'
     | 'target'
@@ -51,6 +52,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Body',
     items: [
       { href: '/workouts', label: 'Workout routine', icon: 'dumbbell', phase: 6 },
+      { href: '/habits', label: 'Habits & food', icon: 'repeat' },
       { href: '/fitness', label: 'Fitness regime', icon: 'activity', phase: 6 },
     ],
   },

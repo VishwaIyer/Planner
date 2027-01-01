@@ -1,11 +1,12 @@
 import type {
   Agent,
   AgentRecipe,
-  ChessDriveLink,
   FixedPoint,
   Goal,
   SecondBrainState,
 } from '@/lib/schemas';
+import { DEFAULT_CHESS_LINKS, DEFAULT_COURSE_TRACKS, DEFAULT_QUICK_LINKS } from './dashboardDefaults';
+import { CURRENT_STATE_VERSION } from './migrate';
 
 export const DEFAULT_GOALS: Goal[] = [
   {
@@ -88,19 +89,6 @@ export const DEFAULT_FIXED_POINTS: FixedPoint[] = [
     displayDate: 'September 2027',
     category: 'academic',
     notes: 'Completion of MSc in AI & Data Science at UCC, Cork.',
-  },
-];
-
-export const DEFAULT_CHESS_LINKS: ChessDriveLink[] = [
-  {
-    id: 'chess-drive-library',
-    label: 'Chess library',
-    url: 'https://drive.google.com/drive/folders/13FmpT4-hU01XpRRUGgrmnKmHzCLiFHyM',
-  },
-  {
-    id: 'chess-drive-curriculum',
-    label: 'Chess curriculum',
-    url: 'https://drive.google.com/drive/folders/1wIoahc0vUQTbH1GDMhj10eZFAkddcl78',
   },
 ];
 
@@ -326,7 +314,7 @@ export const DEFAULT_AGENT_RECIPES: AgentRecipe[] = [
 
 export function createInitialSecondBrainState(nowIso: string = new Date().toISOString()): SecondBrainState {
   return {
-    version: 1,
+    version: CURRENT_STATE_VERSION,
     updatedAt: nowIso,
     settings: {
       ownerName: 'Vishwa',
@@ -339,7 +327,10 @@ export function createInitialSecondBrainState(nowIso: string = new Date().toISOS
         roadmapOrder: 1.5,
         rolloverBoost: 2,
       },
-      todayLayout: 'stage',
+      todayLayout: 'dashboard',
+      dashboardHeading: 'Veni Vidi Vici',
+      dashboardBackground: 'art',
+      customBackgroundUrl: '',
       hideBudgetAmounts: false,
       defaultEurInrRate: 90,
       lichessUsername: '',
@@ -378,5 +369,12 @@ export function createInitialSecondBrainState(nowIso: string = new Date().toISOS
     weeklyReviews: [],
     quarterGoals: [],
     backlinks: [],
+    habits: [],
+    habitLogs: [],
+    mealPlan: [],
+    foodLogs: [],
+    waterGlasses: {},
+    quickLinks: DEFAULT_QUICK_LINKS,
+    courseTracks: DEFAULT_COURSE_TRACKS,
   };
 }

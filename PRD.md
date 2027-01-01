@@ -71,6 +71,7 @@ Dark, minimal, large type, lots of empty space, subtle glow. Think film title ca
 - Use one variable type family with a width axis, such as Archivo: wide and light for titles, normal for text, tabular figures for numbers.
 - Separate things with space and type size first, then hairlines. Don't put every item in a rounded card.
 - Not allowed: purple or blue gradients, glassmorphism, emoji as icons, grids of identical stat cards, tiny uppercase labels above every heading, fake data.
+- Exception, approved by Vishwa: the home screen defaults to a live card dashboard headed "Veni Vidi Vici", with a dark artwork background and drifting embers. Its rules are in `AGENTS.md`. The two original Today layouts remain in Settings, and every other page keeps this quiet style.
 - Motion explains a change of state. 150 to 250ms for interface, up to 600ms for scene changes. Respect `prefers-reduced-motion`.
 - Text contrast must pass WCAG AA. Everything works by keyboard. Touch targets are at least 44px.
 - Every empty state says what goes there and offers one action.

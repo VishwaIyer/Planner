@@ -1,6 +1,8 @@
 import { SecondBrainStateSchema, type SecondBrainState } from '@/lib/schemas';
+import { migrateState } from './migrate';
 
 const LOCAL_STORAGE_KEY = 'second-brain-2027-state-v1';
+const REJECTED_KEY = 'second-brain-2027-unreadable-copy';
 const IDB_DB_NAME = 'second-brain-2027-db';
 const IDB_STORE_NAME = 'snapshots';
 const IDB_KEY = 'primary';
@@ -26,40 +28,92 @@ function openIdb(): Promise<IDBDatabase | null> {
   });
 }
 
-export async function loadPersistedState(): Promise<SecondBrainState | null> {
-  if (typeof window === 'undefined') return null;
+export interface LoadResult {
+  state: SecondBrainState | null;
+  /** Saved data that could not be read, exactly as it was stored. */
+  rejectedRaw: string | null;
+  /** False when unreadable data could not be copied elsewhere, so saving must not overwrite it. */
+  safeToSave: boolean;
+}
 
-  // 1. Try IndexedDB first (larger quota, structured offline persistence)
+/** Keeps the first unreadable copy untouched; later loads never replace it with something newer. */
+function preserveRejected(raw: string): boolean {
   try {
-    const db = await openIdb();
-    if (db) {
-      const fromIdb = await new Promise<unknown>((resolve) => {
-        const tx = db.transaction(IDB_STORE_NAME, 'readonly');
-        const store = tx.objectStore(IDB_STORE_NAME);
-        const getReq = store.get(IDB_KEY);
-        getReq.onsuccess = () => resolve(getReq.result ?? null);
-        getReq.onerror = () => resolve(null);
-      });
-      if (fromIdb) {
-        const parsed = SecondBrainStateSchema.safeParse(fromIdb);
-        if (parsed.success) return parsed.data;
-      }
+    if (window.localStorage.getItem(REJECTED_KEY) === null) {
+      window.localStorage.setItem(REJECTED_KEY, raw);
     }
+    return true;
   } catch {
-    // Fall back to localStorage
+    return false;
   }
+}
 
-  // 2. Fallback to localStorage
+export function readRejectedCopy(): string | null {
   try {
-    const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = SecondBrainStateSchema.safeParse(JSON.parse(raw));
-    if (parsed.success) return parsed.data;
+    return window.localStorage.getItem(REJECTED_KEY);
   } catch {
     return null;
   }
+}
 
-  return null;
+export function clearRejectedCopy(): void {
+  try {
+    window.localStorage.removeItem(REJECTED_KEY);
+  } catch {
+    // Nothing to clear if storage is unavailable
+  }
+}
+
+async function readIdbSnapshot(): Promise<unknown> {
+  try {
+    const db = await openIdb();
+    if (!db) return null;
+    return await new Promise<unknown>((resolve) => {
+      const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+      const getReq = tx.objectStore(IDB_STORE_NAME).get(IDB_KEY);
+      getReq.onsuccess = () => resolve(getReq.result ?? null);
+      getReq.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+function readLocalSnapshot(): string | null {
+  try {
+    return window.localStorage.getItem(LOCAL_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function parseRaw(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+/** IndexedDB first (larger quota), then localStorage. Unreadable data is set aside, never discarded. */
+export async function loadPersistedState(): Promise<LoadResult> {
+  if (typeof window === 'undefined') return { state: null, rejectedRaw: null, safeToSave: false };
+
+  const fromIdb = await readIdbSnapshot();
+  const localRaw = readLocalSnapshot();
+  const candidates: Array<{ value: unknown; raw: string }> = [];
+  if (fromIdb) candidates.push({ value: fromIdb, raw: JSON.stringify(fromIdb) });
+  if (localRaw) candidates.push({ value: parseRaw(localRaw), raw: localRaw });
+
+  let safeToSave = true;
+  for (const { value, raw } of candidates) {
+    const parsed = SecondBrainStateSchema.safeParse(value);
+    if (parsed.success) {
+      return { state: migrateState(parsed.data), rejectedRaw: readRejectedCopy(), safeToSave };
+    }
+    safeToSave = preserveRejected(raw) && safeToSave;
+  }
+  return { state: null, rejectedRaw: readRejectedCopy() ?? candidates[0]?.raw ?? null, safeToSave };
 }
 
 export async function savePersistedState(state: SecondBrainState): Promise<void> {

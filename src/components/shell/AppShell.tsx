@@ -19,6 +19,7 @@ import { CommandBar } from './CommandBar';
 import { MidnightCutOverlay } from './MidnightCutOverlay';
 import { NavIcon } from './NavIcon';
 import { QuickCaptureModal } from './QuickCaptureModal';
+import { UnreadableDataNotice } from './UnreadableDataNotice';
 
 const STORAGE_KEY = 'sb2027:sidebar-collapsed';
 
@@ -89,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop Collapsible Sidebar (>= 1024px) */}
       <aside
         aria-label="Primary navigation"
-        className={`sticky top-0 hidden h-[100dvh] shrink-0 flex-col hairline-r bg-ink transition-[width] duration-200 ease-out lg:flex ${
+        className={`sticky top-0 z-20 hidden h-[100dvh] shrink-0 flex-col hairline-r bg-ink transition-[width] duration-200 ease-out lg:flex ${
           collapsed ? 'w-[68px]' : 'w-[228px]'
         }`}
       >
@@ -240,7 +241,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
+        <UnreadableDataNotice />
+        {children}
+      </main>
 
       {/* Mobile Quick Capture Floating Action Button (< 1024px) */}
       <button

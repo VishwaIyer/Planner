@@ -21,6 +21,14 @@ Read `PRD.md` at the start of every phase. The earlier Ember 27 specification is
 - Accessibility: WCAG AA contrast, full keyboard control, ≥44px touch targets.
 - Every empty state states what goes there and offers one action.
 
+### Dashboard exception (home screen only)
+Vishwa approved a live card dashboard as the default Today layout. It applies to `/` with `todayLayout: 'dashboard'`; every other page keeps the rules above.
+- Cards, a dark artwork background (Shiva, Krishna, Karna) and drifting embers are allowed here.
+- Panels are smoked and near-opaque. No `backdrop-filter`. Shared styles are the `dash-*` classes in `globals.css`.
+- The background pauses when the tab is hidden and stays still under reduced motion.
+- Text placed directly on the artwork must still meet AA at the brightest point of the image.
+- Cards show real data or an empty state. Never sample data.
+
 ## 3. Architecture & Technical Rules
 - **Next.js App Router**, strict TypeScript, Tailwind CSS v4, accessible headless primitives (`@radix-ui/*`), `lucide-react` icons, Zod validation, Vitest, Playwright.
 - **Hosting:** Vercel Hobby (free) for Next.js + Firebase Auth (Google) & Cloud Firestore (Spark free) with offline persistence.

@@ -1,5 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
+const BASE_URL = 'http://127.0.0.1:4173';
+
+// Runs against the production build: run `pnpm build` first.
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -7,8 +10,8 @@ export default defineConfig({
   retries: 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4173',
-    trace: 'on-first-retry',
+    baseURL: BASE_URL,
+    trace: 'retain-on-failure',
     colorScheme: 'dark',
   },
   projects: [
@@ -30,9 +33,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm.cmd run preview --host 127.0.0.1 --port 4173 --strictPort',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
+    command: 'node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 4173',
+    url: BASE_URL,
+    reuseExistingServer: false,
     timeout: 30_000,
   },
 });

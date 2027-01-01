@@ -13,6 +13,7 @@ import {
   Inbox,
   Link2,
   Map as MapIcon,
+  Repeat,
   Settings,
   Sun,
   Target,
@@ -50,6 +51,8 @@ export function NavIcon({
       return <Dumbbell {...props} />;
     case 'activity':
       return <Activity {...props} />;
+    case 'repeat':
+      return <Repeat {...props} />;
     case 'clapperboard':
       return <Clapperboard {...props} />;
     case 'briefcase':

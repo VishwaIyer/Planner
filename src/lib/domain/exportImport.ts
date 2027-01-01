@@ -1,4 +1,5 @@
 import { SecondBrainStateSchema, type SecondBrainState } from '@/lib/schemas';
+import { migrateState } from '@/lib/store/migrate';
 
 export interface ImportResult {
   ok: true;
@@ -30,7 +31,7 @@ export function importStateFromJson(rawJson: string): ImportResult | ImportError
       const msg = firstIssue ? firstIssue.message : 'Schema validation failed';
       return { ok: false, error: `Invalid backup at ${path}: ${msg}` };
     }
-    return { ok: true, state: result.data };
+    return { ok: true, state: migrateState(result.data) };
   } catch (err) {
     return {
       ok: false,

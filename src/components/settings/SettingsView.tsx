@@ -15,10 +15,19 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { triggerMidnightCutPreview } from '@/components/shell/MidnightCutOverlay';
 import { getDublinParts } from '@/lib/domain/time';
-import type { PlannerWeights, WeekdayCapacities } from '@/lib/schemas';
+import type { PlannerWeights, Settings, WeekdayCapacities } from '@/lib/schemas';
 import { makeId, useSecondBrain } from '@/lib/store/useSecondBrain';
+import { ConnectionsSection, DashboardSettings } from './DashboardSettings';
+
+type TodayLayout = Settings['todayLayout'];
 
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const TODAY_LAYOUTS: Array<{ value: TodayLayout; label: string }> = [
+  { value: 'dashboard', label: 'Dashboard' },
+  { value: 'split', label: 'Director’s Desk' },
+  { value: 'stage', label: 'Title Card' },
+];
 
 const WEIGHT_FIELDS: Array<{ key: keyof PlannerWeights; label: string }> = [
   { key: 'goalPriority', label: 'Goal priority' },
@@ -151,7 +160,7 @@ export function SettingsView() {
           <div>
             <p className="text-sm text-text">Today screen layout</p>
             <p className="text-xs text-muted">
-              Choose between the two-column Director&apos;s Desk or centered Title Card.
+              The live dashboard, the two-column Director&apos;s Desk, or the centered Title Card.
             </p>
           </div>
           <div
@@ -159,32 +168,25 @@ export function SettingsView() {
             aria-label="Today layout preference"
             className="inline-flex rounded-md bg-surface p-1"
           >
-            <button
-              type="button"
-              onClick={() => actions.updateSettings({ todayLayout: 'split' })}
-              aria-pressed={state.settings.todayLayout === 'split'}
-              className={`min-h-[40px] rounded px-3.5 text-xs transition-colors ${
-                state.settings.todayLayout === 'split'
-                  ? 'bg-raised text-text'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              Director&apos;s Desk
-            </button>
-            <button
-              type="button"
-              onClick={() => actions.updateSettings({ todayLayout: 'stage' })}
-              aria-pressed={state.settings.todayLayout === 'stage'}
-              className={`min-h-[40px] rounded px-3.5 text-xs transition-colors ${
-                state.settings.todayLayout === 'stage'
-                  ? 'bg-raised text-text'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              Title Card
-            </button>
+            {TODAY_LAYOUTS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => actions.updateSettings({ todayLayout: value })}
+                aria-pressed={state.settings.todayLayout === value}
+                className={`min-h-[44px] rounded px-3.5 text-xs transition-colors ${
+                  state.settings.todayLayout === value
+                    ? 'bg-raised text-text'
+                    : 'text-muted hover:text-text'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
+
+        {state.settings.todayLayout === 'dashboard' && <DashboardSettings />}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-text">
@@ -209,6 +211,8 @@ export function SettingsView() {
           </button>
         </div>
       </section>
+
+      <ConnectionsSection />
 
       {/* 2. 2027 Goals Priority Order */}
       <section aria-labelledby="settings-goals-heading" className="mt-10 hairline-t pt-6">

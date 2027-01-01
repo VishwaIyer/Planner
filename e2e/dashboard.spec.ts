@@ -1,0 +1,275 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { Roadmap } from '../src/lib/schemas';
+import { createInitialSecondBrainState } from '../src/lib/store/seedDefaults';
+
+const NOW = '2027-01-01T09:00:00Z';
+
+function roadmap(minutes: number[]): Roadmap {
+  return {
+    id: 'rm-test', name: 'Test roadmap', goalId: null, category: 'ai', driveUrl: '', sourceFile: '', notes: '',
+    createdAt: NOW, updatedAt: NOW,
+    phases: [{
+      id: 'p1', title: 'Phase one', order: 0,
+      steps: minutes.map((estimateMinutes, i) => ({
+        id: `s${i + 1}`, title: `Step ${i + 1}`, estimateMinutes, estimated: false, done: false, dependencies: [],
+        links: [], difficulty: null, pattern: '', problemUrl: '', sentTaskId: null, completedAt: null,
+      })),
+    }],
+  };
+}
+
+/** Each test gets a fresh browser profile, so this never touches real saved data. */
+async function openWith(page: Page, roadmaps: Roadmap[]) {
+  const state = { ...createInitialSecondBrainState(NOW), roadmaps };
+  await page.addInitScript((raw) => {
+    if (!localStorage.getItem('second-brain-2027-state-v1')) {
+      localStorage.setItem('second-brain-2027-state-v1', raw);
+    }
+  }, JSON.stringify(state));
+  await page.goto('/');
+  await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
+}
+
+const problems = new WeakMap<Page, string[]>();
+
+test.beforeEach(async ({ page }) => {
+  const list: string[] = [];
+  problems.set(page, list);
+  page.on('console', (m) => m.type() === 'error' && list.push(m.text()));
+  page.on('pageerror', (e) => list.push(String(e)));
+});
+
+test.afterEach(async ({ page }) => {
+  expect(problems.get(page)).toEqual([]);
+});
+
+const day = (page: Page) => page.getByTestId('day-drop');
+
+test('starts empty, shows every card and never scrolls sideways', async ({ page }, info) => {
+  await page.goto('/');
+  await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
+  for (const name of [
+    'Clock', 'Daily planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
+    'Chess', 'Courses', 'Content studio', 'Claude and Duet', 'Papers, projects and notes', 'takeUforward',
+  ]) {
+    await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
+  }
+  await expect(day(page)).toContainText('Today is empty');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
+  await page.screenshot({ path: `playwright-report/screens/home-${info.project.name}.png` });
+  await page.screenshot({ path: `playwright-report/screens/home-full-${info.project.name}.png`, fullPage: true });
+});
+
+test('drags a roadmap step into today', async ({ page }, info) => {
+  await openWith(page, [roadmap([30, 45])]);
+  const step = page.getByTestId('tray-step').filter({ hasText: 'Step 1' });
+  // Centre it, so the fixed bottom bar on phones isn't covering the step.
+  await step.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const hit = await step.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(b.x + 80, b.y + b.height / 2));
+  });
+  expect(hit).toBe(true);
+  const from = (await step.boundingBox())!;
+  const to = (await day(page).boundingBox())!;
+  const start = { x: from.x + 80, y: from.y + from.height / 2 };
+  const end = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+  if (info.project.name.startsWith('mobile')) {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: { x: number; y: number }) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+    await touch('touchStart', start);
+    await page.waitForTimeout(300); // longer than the press-and-hold delay
+    for (let i = 1; i <= 8; i++) {
+      await touch('touchMove', { x: start.x + ((end.x - start.x) * i) / 8, y: start.y + ((end.y - start.y) * i) / 8 });
+    }
+    await touch('touchEnd');
+  } else {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 10 });
+    await page.mouse.up();
+  }
+  await expect(day(page)).toContainText('Step 1');
+  await expect(page.getByTestId('tray-step').filter({ hasText: 'Step 1' })).toHaveCount(0);
+});
+
+test('adds, reorders, finishes and removes by keyboard, and survives a refresh', async ({ page }) => {
+  await openWith(page, [roadmap([30, 45, 60])]);
+  for (const n of [1, 2]) {
+    await page.getByRole('button', { name: `Add Step ${n} to today` }).focus();
+    await page.keyboard.press('Enter');
+    await expect(day(page)).toContainText(`Step ${n}`);
+  }
+  await page.getByRole('button', { name: 'Reorder Step 2' }).focus();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(100);
+  await page.keyboard.press('ArrowUp');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Space');
+  await expect(day(page).getByRole('listitem').first()).toContainText('Step 2');
+
+  await day(page).getByRole('checkbox', { name: 'Step 1, done' }).focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('checkbox', { name: 'Step 1, done' })).toBeChecked();
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(day(page).getByRole('listitem').first()).toContainText('Step 2');
+  await expect(page.getByRole('checkbox', { name: 'Step 1, done' })).toBeChecked();
+
+  // Removing everything leaves the day empty instead of bringing tasks back.
+  await page.getByRole('button', { name: 'Remove Step 1 from today' }).click();
+  await page.getByRole('button', { name: 'Remove Step 2 from today' }).click();
+  await expect(day(page)).toContainText('Today is empty');
+  // Step 1 was finished, so only the other two are offered again.
+  await expect(page.getByTestId('tray-step')).toHaveCount(2);
+});
+
+test('asks what to move when the day is full', async ({ page }) => {
+  await openWith(page, [roadmap([300, 300])]);
+  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
+  await expect(day(page)).toContainText('Step 1');
+  await page.getByRole('button', { name: 'Add Step 2 to today' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Today is full' });
+  await expect(dialog.getByRole('button', { name: 'Move and add' })).toBeDisabled();
+  await dialog.getByRole('checkbox', { name: /Step 1/ }).check();
+  await dialog.getByRole('button', { name: 'Move and add' }).click();
+  await expect(day(page)).toContainText('Step 2');
+  await expect(day(page)).not.toContainText('Step 1');
+});
+
+test('keeps habits, water, meals and links', async ({ page }) => {
+  await openWith(page, []);
+  await page.getByRole('textbox', { name: 'New habit' }).fill('Read 20 pages');
+  await page.getByRole('button', { name: 'Add habit' }).click();
+  await page.getByRole('checkbox', { name: 'Read 20 pages, done today' }).click();
+  await expect(page.getByText('1 day', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'One glass more' }).click();
+
+  await page.getByRole('button', { name: 'Add link for Muse' }).click();
+  await page.getByRole('textbox', { name: 'Address for Muse' }).fill('example.com/muse');
+  await page.getByRole('button', { name: 'Save links' }).click();
+  await expect(page.getByRole('link', { name: 'Muse' })).toHaveAttribute('href', 'https://example.com/muse');
+
+  await page.waitForTimeout(300);
+  await page.goto('/habits');
+  const log = page.getByRole('form', { name: 'Log a meal' });
+  await log.getByLabel('Meal').fill('Dal and rice');
+  await log.getByLabel('Calories, optional').fill('520');
+  await log.getByRole('button', { name: 'Log meal' }).click();
+  await expect(page.getByText('Total 520 kcal')).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.goto('/');
+  await expect(page.getByText('1 meal logged, 520 kcal')).toBeVisible();
+  await expect(page.getByText('1 glass water')).toBeVisible();
+});
+
+test('keeps working offline and keeps every layout available', async ({ page, context }) => {
+  await openWith(page, [roadmap([30])]);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
+  await expect(day(page)).toContainText('Step 1');
+  await context.setOffline(false);
+  // Next.js logs failed link preloads while offline; anything else is still a failure.
+  const list = problems.get(page) ?? [];
+  const unexpected = list.filter((m) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch RSC payload/.test(m));
+  expect(unexpected).toEqual([]);
+  list.length = 0;
+  await page.waitForTimeout(300);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Title Card' }).click();
+  await page.waitForTimeout(300);
+  await page.goto('/');
+  await expect(page.getByText('Step 1').first()).toBeVisible();
+  await expect(page.getByText('Veni Vidi Vici')).toHaveCount(0);
+});
+
+test('proposes and approves a plan', async ({ page }) => {
+  await openWith(page, [roadmap([30])]);
+  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
+  await page.getByRole('button', { name: 'Remove Step 1 from today' }).click();
+  await page.getByRole('button', { name: 'Propose a plan' }).click();
+  await page.getByRole('button', { name: 'Approve plan' }).click();
+  await expect(page.getByRole('button', { name: 'Approve plan' })).toHaveCount(0);
+  await expect(day(page)).toContainText('Step 1');
+});
+
+test('shows unreadable saved data instead of replacing it silently', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('second-brain-2027-state-v1', '{"version":1,"tasks":"oops"}'));
+  await page.goto('/');
+  await expect(page.getByRole('alert').filter({ hasText: 'couldn’t be read' }).or(
+    page.getByText("Some saved data couldn't be read."))).toBeVisible();
+});
+
+test('stays readable over the artwork and keeps the sidebar in place', async ({ page }, info) => {
+  await openWith(page, []);
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
+  // Hide the text, photograph what is behind it, and compare the brightest patch with the text colour.
+  const texts = await page.locator('.dash-hero').evaluate((hero) =>
+    [...hero.querySelectorAll<HTMLElement>('*')]
+      .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()))
+      .map((el) => {
+        // Measure the words themselves, not the full-width block they sit in.
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const b = range.getBoundingClientRect();
+        return { text: el.textContent, color: getComputedStyle(el).color, size: parseFloat(getComputedStyle(el).fontSize),
+          box: { x: b.x, y: b.y, width: b.width, height: b.height } };
+      }),
+  );
+  await page.addStyleTag({ content: '.dash-hero { opacity: 0 } canvas { display: none }' });
+  await page.addStyleTag({ content: '.dash-backdrop-light { animation: none !important; opacity: 1 !important }' });
+  const shot = (await page.screenshot()).toString('base64');
+  const ratios = await page.evaluate(async ({ shot, texts }) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${shot}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(image, 0, 0);
+    const lum = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    return texts.map((t) => {
+      const c = document.createElement('canvas').getContext('2d')!;
+      c.fillStyle = t.color;
+      c.fillRect(0, 0, 1, 1);
+      const fg = [...c.getImageData(0, 0, 1, 1).data];
+      const d = ctx.getImageData(t.box.x, t.box.y, Math.max(1, t.box.width), Math.max(1, t.box.height)).data;
+      let worst = Infinity;
+      for (let i = 0; i < d.length; i += 4) {
+        const bg = [d[i]!, d[i + 1]!, d[i + 2]!];
+        const a = fg[3]! / 255;
+        const mixed = bg.map((v, k) => fg[k]! * a + v * (1 - a));
+        const [hi, lo] = [lum(mixed), lum(bg)].sort((x, y) => y - x);
+        worst = Math.min(worst, (hi! + 0.05) / (lo! + 0.05));
+      }
+      return { text: t.text, needed: t.size >= 24 ? 3 : 4.5, worst: Math.round(worst * 100) / 100 };
+    });
+  }, { shot, texts });
+  console.log(info.project.name, JSON.stringify(ratios.map((r) => [r.text, r.worst])));
+  expect(ratios.length).toBeGreaterThan(5);
+  expect(ratios.filter((r) => r.worst < r.needed)).toEqual([]);
+
+  if (info.project.name.startsWith('desktop')) {
+    await page.evaluate(() => scrollTo(0, 600));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+    expect((await page.getByRole('complementary', { name: 'Primary navigation' }).boundingBox())?.y).toBe(0);
+  }
+});
+
+test('captures the filled dashboard and settings for review', async ({ page }, info) => {
+  await openWith(page, [roadmap([30, 45, 60, 25])]);
+  for (const n of [1, 2]) await page.getByRole('button', { name: `Add Step ${n} to today` }).click();
+  await page.getByRole('textbox', { name: 'New habit' }).fill('Read 20 pages');
+  await page.getByRole('button', { name: 'Add habit' }).click();
+  await page.screenshot({ path: `playwright-report/screens/filled-${info.project.name}.png`, fullPage: true });
+  await page.goto('/habits');
+  await expect(page.getByRole('heading', { name: 'Habits and food' })).toBeVisible();
+  await page.screenshot({ path: `playwright-report/screens/habits-${info.project.name}.png`, fullPage: true });
+  await page.goto('/settings#connections');
+  await expect(page.getByRole('heading', { name: 'Connections' })).toBeVisible();
+  await page.screenshot({ path: `playwright-report/screens/settings-${info.project.name}.png` });
+});

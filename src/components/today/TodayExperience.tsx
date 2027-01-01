@@ -17,13 +17,14 @@ import { buildTodaySentence } from '@/lib/domain/todaySentence';
 import type { Task } from '@/lib/schemas';
 import { makeId, useSecondBrain } from '@/lib/store/useSecondBrain';
 import { RolloverBlockerModal } from './RolloverBlockerModal';
+import { TodayLayoutDashboard } from './TodayLayoutDashboard';
 import { TodayLayoutSplit } from './TodayLayoutSplit';
 import { TodayLayoutStage, type TodayBlockItem } from './TodayLayoutStage';
 
 export function TodayExperience() {
   const searchParams = useSearchParams();
   const focusParam = searchParams.get('focus');
-  const { state, actions } = useSecondBrain();
+  const { state, hydrated, actions } = useSecondBrain();
   const [now, setNow] = useState<Date>(() => new Date());
   const [activeBlockId, setActiveBlockId] = useState<string>('');
   const [timerRunning, setTimerRunning] = useState(false);
@@ -234,14 +235,7 @@ export function TodayExperience() {
   };
 
   const handleRemoveBlock = (taskId: string) => {
-    if (plan) {
-      actions.setDailyPlan({
-        ...plan,
-        blocks: plan.blocks.filter((b) => b.taskId !== taskId),
-      });
-    } else {
-      actions.setTaskStatus(taskId, 'pool');
-    }
+    actions.removeTaskFromDay(taskId, todayKey);
   };
 
   const handleSwapConfirm = (replacementTaskId: string) => {
@@ -333,7 +327,7 @@ export function TodayExperience() {
     return eligibleTasks.filter((t) => !inToday.has(t.id));
   }, [eligibleTasks, blocks]);
 
-  const layoutVariant = state.settings.todayLayout ?? 'split';
+  const layoutVariant = state.settings.todayLayout;
 
   const sharedProps = {
     now,
@@ -360,8 +354,13 @@ export function TodayExperience() {
     onRemoveBlock: handleRemoveBlock,
   };
 
+  // The clock and saved plan only exist in the browser, so the server can't render this screen truthfully.
+  if (!hydrated) {
+    return <div className="min-h-[100dvh] flex-1" aria-busy="true" />;
+  }
+
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="relative isolate flex flex-1 flex-col">
       {/* 3-rollover blocker notice (ember = needs you) */}
       {blockedTasks.length > 0 && (
         <div className="hairline-b bg-surface px-5 py-3 sm:px-8 lg:px-12">
@@ -434,7 +433,9 @@ export function TodayExperience() {
         </div>
       )}
 
-      {layoutVariant === 'stage' ? (
+      {layoutVariant === 'dashboard' ? (
+        <TodayLayoutDashboard {...sharedProps} />
+      ) : layoutVariant === 'stage' ? (
         <TodayLayoutStage {...sharedProps} />
       ) : (
         <TodayLayoutSplit {...sharedProps} />

@@ -17,17 +17,22 @@ import type {
   ChessTrainingLog,
   Client,
   ContentItem,
+  CourseTrack,
   DailyPlan,
   EntityType,
   FitnessLog,
   FixedPoint,
+  FoodLog,
   Goal,
   Guide,
+  Habit,
   InboxItem,
+  MealPlanItem,
   MonthCloseSummary,
   Paper,
   ProofMapItem,
   QuarterGoal,
+  QuickLink,
   Roadmap,
   SecondBrainState,
   Settings,
@@ -43,9 +48,12 @@ import {
   exportStateToMarkdown,
   importStateFromJson,
 } from '@/lib/domain/exportImport';
+import { addTaskToPlan, ensureDayPlan, movePlanBlock, syncRoadmapStepDone } from '@/lib/domain/dayPlan';
+import { habitLogId } from '@/lib/domain/habits';
 import { getDublinParts } from '@/lib/domain/time';
 import { createInitialSecondBrainState } from './seedDefaults';
 import {
+  clearRejectedCopy,
   isFirebaseConfigured,
   loadPersistedState,
   savePersistedState,
@@ -93,6 +101,11 @@ export interface SecondBrainActions {
   setDailyPlan: (plan: DailyPlan) => void;
   approveDailyPlan: (dateKey: string) => void;
   togglePlanBlockDone: (dateKey: string, taskId: string) => void;
+  /** Adds a task to a day by hand, optionally sending other tasks back to the pool to make room. */
+  addTaskToDay: (input: { taskId: string; dateKey: string; capacityMinutes: number; reason: string; moveToPool?: string[] }) => void;
+  /** Takes a task off a day and returns it to the pool unless it's already finished. */
+  removeTaskFromDay: (taskId: string, dateKey: string) => void;
+  movePlanBlock: (dateKey: string, fromTaskId: string, toTaskId: string, capacityMinutes: number) => void;
 
   // Inbox
   addInboxItem: (input: Partial<InboxItem> & { title?: string; text?: string; url?: string }) => InboxItem;
@@ -119,6 +132,23 @@ export interface SecondBrainActions {
   importWorkoutTemplates: (templates: WorkoutTemplate[]) => void;
   addFitnessLog: (log: Omit<FitnessLog, 'id' | 'createdAt'>) => FitnessLog;
   deleteFitnessLog: (id: string) => void;
+
+  // Body: Habits & Food
+  upsertHabit: (habit: Habit) => void;
+  deleteHabit: (id: string) => void;
+  toggleHabit: (habitId: string, dateKey: string) => void;
+  upsertMealPlanItem: (item: MealPlanItem) => void;
+  deleteMealPlanItem: (id: string) => void;
+  importMealPlan: (items: MealPlanItem[]) => void;
+  addFoodLog: (log: Omit<FoodLog, 'id' | 'createdAt'>) => FoodLog;
+  deleteFoodLog: (id: string) => void;
+  setWaterGlasses: (dateKey: string, glasses: number) => void;
+
+  // Dashboard links
+  upsertQuickLink: (link: QuickLink) => void;
+  deleteQuickLink: (id: string) => void;
+  upsertCourseTrack: (track: CourseTrack) => void;
+  deleteCourseTrack: (id: string) => void;
 
   // Create: Content Studio, Clients, Career, Proof Map
   upsertContentItem: (item: ContentItem) => void;
@@ -173,6 +203,11 @@ export interface SecondBrainContextValue {
   hydrated: boolean;
   canUndo: boolean;
   syncStatus: SyncStatus;
+  /** Saved data the app could not read, kept untouched until the owner dismisses it. */
+  unreadableCopy: string | null;
+  dismissUnreadableCopy: () => void;
+  /** True when changes are held in memory only, to avoid overwriting data that couldn't be copied. */
+  savingPaused: boolean;
   actions: SecondBrainActions;
 }
 
@@ -181,6 +216,8 @@ const SecondBrainContext = createContext<SecondBrainContextValue | null>(null);
 export function SecondBrainProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<SecondBrainState>(() => createInitialSecondBrainState());
   const [hydrated, setHydrated] = useState(false);
+  const [unreadableCopy, setUnreadableCopy] = useState<string | null>(null);
+  const [safeToSave, setSafeToSave] = useState(false);
   const undoStackRef = useRef<SecondBrainState[]>([]);
   const [undoDepth, setUndoDepth] = useState(0);
 
@@ -196,9 +233,9 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
     let active = true;
     loadPersistedState().then((loaded) => {
       if (!active) return;
-      if (loaded) {
-        setState(loaded);
-      }
+      if (loaded.state) setState(loaded.state);
+      setUnreadableCopy(loaded.rejectedRaw);
+      setSafeToSave(loaded.safeToSave);
       setHydrated(true);
     });
     return () => {
@@ -207,9 +244,15 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !safeToSave) return;
     void savePersistedState(state);
-  }, [state, hydrated]);
+  }, [state, hydrated, safeToSave]);
+
+  const dismissUnreadableCopy = useCallback(() => {
+    clearRejectedCopy();
+    setUnreadableCopy(null);
+    setSafeToSave(true);
+  }, []);
 
   const mutate = useCallback((updater: (prev: SecondBrainState) => SecondBrainState) => {
     setState((prev) => {
@@ -327,6 +370,9 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
         const now = new Date().toISOString();
         mutate((prev) => ({
           ...prev,
+          roadmaps: patch.status
+            ? syncRoadmapStepDone(prev.roadmaps, prev.tasks.find((t) => t.id === id), patch.status === 'done', now)
+            : prev.roadmaps,
           tasks: prev.tasks.map((t) =>
             t.id === id
               ? {
@@ -353,6 +399,7 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
         const now = new Date().toISOString();
         mutate((prev) => ({
           ...prev,
+          roadmaps: syncRoadmapStepDone(prev.roadmaps, prev.tasks.find((t) => t.id === id), status === 'done', now),
           tasks: prev.tasks.map((t) =>
             t.id === id
               ? {
@@ -430,6 +477,7 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
               ...prev.dailyPlans,
               [dateKey]: { ...existing, completedBlockIds: nextCompleted },
             },
+            roadmaps: syncRoadmapStepDone(prev.roadmaps, prev.tasks.find((t) => t.id === taskId), !alreadyDone, now),
             tasks: prev.tasks.map((t) =>
               t.id === taskId
                 ? {
@@ -441,6 +489,66 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
                 : t
             ),
           };
+        });
+      },
+
+      addTaskToDay: ({ taskId, dateKey, capacityMinutes, reason, moveToPool = [] }) => {
+        const now = new Date().toISOString();
+        mutate((prev) => {
+          const task = prev.tasks.find((t) => t.id === taskId);
+          if (!task) return prev;
+          const base = ensureDayPlan(prev.dailyPlans[dateKey], prev.tasks, dateKey, capacityMinutes, now);
+          const out = new Set(moveToPool);
+          const plan = addTaskToPlan(
+            { ...base, blocks: base.blocks.filter((b) => !out.has(b.taskId)) },
+            task,
+            reason
+          );
+          return {
+            ...prev,
+            dailyPlans: { ...prev.dailyPlans, [dateKey]: plan },
+            tasks: prev.tasks.map((t) => {
+              if (t.id === taskId) return { ...t, status: 'today' as const, updatedAt: now };
+              if (out.has(t.id)) return { ...t, status: 'pool' as const, updatedAt: now };
+              return t;
+            }),
+          };
+        });
+      },
+
+      removeTaskFromDay: (taskId, dateKey) => {
+        const now = new Date().toISOString();
+        mutate((prev) => {
+          const plan = prev.dailyPlans[dateKey];
+          return {
+            ...prev,
+            dailyPlans: plan
+              ? {
+                  ...prev.dailyPlans,
+                  [dateKey]: { ...plan, blocks: plan.blocks.filter((b) => b.taskId !== taskId) },
+                }
+              : prev.dailyPlans,
+            tasks: prev.tasks.map((t) =>
+              t.id === taskId && (t.status === 'today' || t.status === 'doing')
+                ? { ...t, status: 'pool' as const, updatedAt: now }
+                : t
+            ),
+          };
+        });
+      },
+
+      movePlanBlock: (dateKey, fromTaskId, toTaskId, capacityMinutes) => {
+        mutate((prev) => {
+          const base = ensureDayPlan(
+            prev.dailyPlans[dateKey],
+            prev.tasks,
+            dateKey,
+            capacityMinutes,
+            new Date().toISOString()
+          );
+          const next = movePlanBlock(base, fromTaskId, toTaskId);
+          if (next === base) return prev;
+          return { ...prev, dailyPlans: { ...prev.dailyPlans, [dateKey]: next } };
         });
       },
 
@@ -656,6 +764,86 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
 
       deleteFitnessLog: (id) => {
         mutate((prev) => ({ ...prev, fitnessLogs: prev.fitnessLogs.filter((x) => x.id !== id) }));
+      },
+
+      upsertHabit: (habit) => {
+        mutate((prev) => ({
+          ...prev,
+          habits: prev.habits.some((h) => h.id === habit.id)
+            ? upsertById(prev.habits, habit)
+            : [...prev.habits, habit],
+        }));
+      },
+
+      deleteHabit: (id) => {
+        mutate((prev) => ({
+          ...prev,
+          habits: prev.habits.filter((h) => h.id !== id),
+          habitLogs: prev.habitLogs.filter((l) => l.habitId !== id),
+        }));
+      },
+
+      toggleHabit: (habitId, dateKey) => {
+        const id = habitLogId(habitId, dateKey);
+        mutate((prev) => ({
+          ...prev,
+          habitLogs: prev.habitLogs.some((l) => l.id === id)
+            ? prev.habitLogs.filter((l) => l.id !== id)
+            : [...prev.habitLogs, { id, habitId, dateKey }],
+        }));
+      },
+
+      upsertMealPlanItem: (item) => {
+        mutate((prev) => ({ ...prev, mealPlan: upsertById(prev.mealPlan, item) }));
+      },
+
+      deleteMealPlanItem: (id) => {
+        mutate((prev) => ({ ...prev, mealPlan: prev.mealPlan.filter((x) => x.id !== id) }));
+      },
+
+      importMealPlan: (items) => {
+        mutate((prev) => ({ ...prev, mealPlan: items.reduce(upsertById, prev.mealPlan) }));
+      },
+
+      addFoodLog: (input) => {
+        const log: FoodLog = { ...input, id: makeId('food'), createdAt: new Date().toISOString() };
+        mutate((prev) => ({ ...prev, foodLogs: [log, ...prev.foodLogs] }));
+        return log;
+      },
+
+      deleteFoodLog: (id) => {
+        mutate((prev) => ({ ...prev, foodLogs: prev.foodLogs.filter((x) => x.id !== id) }));
+      },
+
+      setWaterGlasses: (dateKey, glasses) => {
+        const clamped = Math.max(0, Math.min(40, Math.round(glasses)));
+        mutate((prev) => ({ ...prev, waterGlasses: { ...prev.waterGlasses, [dateKey]: clamped } }));
+      },
+
+      upsertQuickLink: (link) => {
+        mutate((prev) => ({
+          ...prev,
+          quickLinks: prev.quickLinks.some((l) => l.id === link.id)
+            ? upsertById(prev.quickLinks, link)
+            : [...prev.quickLinks, link],
+        }));
+      },
+
+      deleteQuickLink: (id) => {
+        mutate((prev) => ({ ...prev, quickLinks: prev.quickLinks.filter((x) => x.id !== id) }));
+      },
+
+      upsertCourseTrack: (track) => {
+        mutate((prev) => ({
+          ...prev,
+          courseTracks: prev.courseTracks.some((c) => c.id === track.id)
+            ? upsertById(prev.courseTracks, track)
+            : [...prev.courseTracks, track],
+        }));
+      },
+
+      deleteCourseTrack: (id) => {
+        mutate((prev) => ({ ...prev, courseTracks: prev.courseTracks.filter((x) => x.id !== id) }));
       },
 
       upsertContentItem: (item) => {
@@ -1067,9 +1255,12 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
       hydrated,
       canUndo: undoDepth > 0,
       syncStatus,
+      unreadableCopy,
+      dismissUnreadableCopy,
+      savingPaused: hydrated && !safeToSave,
       actions,
     }),
-    [state, hydrated, undoDepth, syncStatus, actions]
+    [state, hydrated, undoDepth, syncStatus, unreadableCopy, dismissUnreadableCopy, safeToSave, actions]
   );
 
   return <SecondBrainContext.Provider value={value}>{children}</SecondBrainContext.Provider>;
