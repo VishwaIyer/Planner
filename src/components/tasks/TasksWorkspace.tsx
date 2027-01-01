@@ -1,6 +1,7 @@
 'use client';
 
 import { Columns3, FileDown, ListTree, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { getDublinParts } from '@/lib/domain/time';
@@ -32,7 +33,7 @@ export function TasksWorkspace() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-title-display text-3xl text-text sm:text-4xl">Tasks</h1>
-          <p className="mt-1.5 text-sm text-muted">Every course and concept, and everything you add. Move a task to your Daily planner when you need it.</p>
+          <p className="mt-1.5 text-sm text-muted">Every course and concept, and everything you add. Move a task to your Daily planner when you need it. Chess has <Link href="/chess" className="dash-inline-link">its own page</Link>.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="View" className="inline-flex rounded-md bg-surface p-1">
@@ -70,6 +71,7 @@ export function TasksWorkspace() {
         ) : hydrated ? (
           <TaskBrowser
             key={courseId}
+            area="rest"
             todayKey={todayKey}
             initialCourseId={courseId}
             onAdd={addToToday}

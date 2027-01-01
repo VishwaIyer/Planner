@@ -129,7 +129,7 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 - Store money as integer minor units, never floating point. Start empty: do not invent figures. Never store account or card numbers. Include a "hide amounts" toggle.
 
 ### Play
-**Chess.** Rating history (manual entry, plus optional Lichess or Chess.com username), training log by type (tactics, endgames, openings, games, analysis) and a **mistake deck**: save a position by FEN with the move I missed, and get it back as a puzzle on a spaced schedule. Use `chess.js` and a maintained React board component. Seed these links:
+**Chess.** Every chess course and its tasks, which live here and not in Tasks. A chess task can still be moved to the Daily planner. Rating history, training log and mistake deck were removed on 1 January 2027 at Vishwa's request. Seed these links:
 - Chess library: https://drive.google.com/drive/folders/13FmpT4-hU01XpRRUGgrmnKmHzCLiFHyM
 - Chess curriculum: https://drive.google.com/drive/folders/1wIoahc0vUQTbH1GDMhj10eZFAkddcl78
 

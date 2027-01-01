@@ -103,7 +103,7 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
           <GyanCard className="lg:col-span-2 xl:col-span-6" todayKey={todayKey} />
           <ConceptsCard className="lg:col-span-2 xl:col-span-6" todayKey={todayKey} />
           <TrainingCard className="lg:col-span-2 xl:col-span-7" todayKey={todayKey} />
-          <ChessCard className="lg:col-span-2 xl:col-span-5" todayKey={todayKey} />
+          <ChessCard className="lg:col-span-2 xl:col-span-5" />
           <MyContentCard className="lg:col-span-2 xl:col-span-8" />
           <BrewNovaCard className="lg:col-span-2 xl:col-span-4" />
           <CoursesCard className="xl:col-span-4" />

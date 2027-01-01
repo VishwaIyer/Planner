@@ -2,6 +2,7 @@
 
 import { AlertTriangle, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { isChessCourse } from '@/lib/domain/courses';
 import type { Task, TaskStatus } from '@/lib/schemas';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
 
@@ -14,7 +15,7 @@ const BOARD_COLUMNS: Array<{ status: TaskStatus; label: string }> = [
 
 const LIMIT = 50;
 
-/** Your own tasks, and the course tasks you have moved to today or finished. The rest would swamp the board. */
+/** Your own tasks, and the course tasks you have moved to today or finished. The rest would swamp the board, and chess has its own page. */
 export function TaskBoard({ onOpen }: { onOpen: (taskId: string) => void }) {
   const { state, actions } = useSecondBrain();
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -22,13 +23,14 @@ export function TaskBoard({ onOpen }: { onOpen: (taskId: string) => void }) {
   const goalMap = useMemo(() => new Map(state.goals.map((g) => [g.id, g])), [state.goals]);
   const columns = useMemo(() => {
     const map = new Map<TaskStatus, Task[]>(BOARD_COLUMNS.map((c) => [c.status, []]));
+    const chess = new Set(state.courses.filter(isChessCourse).map((c) => c.id));
     for (const task of state.tasks) {
-      if (task.courseId && task.status === 'pool') continue;
+      if (task.courseId && (task.status === 'pool' || chess.has(task.courseId))) continue;
       map.get(task.status === 'week' ? 'pool' : task.status)?.push(task);
     }
     map.get('done')?.sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
     return map;
-  }, [state.tasks]);
+  }, [state.courses, state.tasks]);
 
   const moveTaskByStep = (task: Task, direction: -1 | 1) => {
     const idx = BOARD_COLUMNS.findIndex((c) => c.status === (task.status === 'week' ? 'pool' : task.status));

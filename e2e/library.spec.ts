@@ -56,3 +56,35 @@ test('a missing document is explained', async ({ request }) => {
   expect(res.status()).toBe(404);
   expect(await res.text()).toContain('library folder');
 });
+
+test('chess courses are on the Chess page, not in Tasks', async ({ page }) => {
+  await page.route(/\/api\/notion/, (r) => r.fulfill({ json: { status: 'not_connected' } }));
+  const chess = { id: 'c-c', name: 'Test chess course', category: 'chess', sections: [{ id: 'k1', title: 'Openings', tasks: [{ id: 'k', title: 'Learn the Italian', estimateMinutes: 30 }] }] };
+  await page.route(/\/api\/library\/import\.json/, (r) => r.fulfill({ json: { ...bundle, courses: [...bundle.courses, chess] } }));
+  await page.goto('/tasks');
+  await page.getByRole('button', { name: 'Import your courses' }).click();
+  await page.getByRole('button', { name: 'Add from my library' }).click();
+  await page.getByRole('button', { name: 'Import 3 courses and 1 guides' }).click();
+  await expect(page.getByRole('button', { name: /Test long course/ })).toBeVisible();
+  await expect(page.getByText('Test chess course')).toHaveCount(0);
+  await page.getByLabel('Search all tasks').fill('italian');
+  await expect(page.getByText('Nothing matches that')).toBeVisible();
+  await page.waitForTimeout(800);
+
+  await page.goto('/chess?course=c-c');
+  await expect(page.getByText('Test long course')).toHaveCount(0);
+  await expect(page.getByText('My own tasks')).toHaveCount(0);
+  for (const gone of ['Mistake Deck', 'Rating History', 'Training Log']) await expect(page.getByText(gone)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add Learn the Italian to today' }).click();
+  await expect(page.getByRole('button', { name: 'Take Learn the Italian off today' })).toBeVisible();
+  await page.waitForTimeout(800);
+
+  await page.goto('/tasks');
+  await page.getByRole('button', { name: 'Board' }).click();
+  await expect(page.getByRole('region', { name: 'Today column' })).toBeVisible();
+  await expect(page.getByText('Learn the Italian')).toHaveCount(0);
+
+  await page.goto('/');
+  await expect(page.getByTestId('day-task').filter({ hasText: 'Learn the Italian' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Test chess course' })).toHaveAttribute('href', '/chess?course=c-c');
+});

@@ -3,7 +3,7 @@
 import { ArrowUpRight, Check, ChevronDown, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { DashDialog } from '@/components/dashboard/links';
-import { buildOutlines, findTasks, type CourseOutline, type SectionOutline } from '@/lib/domain/courses';
+import { buildOutlines, findTasks, isChessCourse, type CourseOutline, type SectionOutline } from '@/lib/domain/courses';
 import { getPlannedDays, isLongTask, minutesForDay, shortDay } from '@/lib/domain/dayPlan';
 import { libraryUrl } from '@/lib/domain/library';
 import { parseQuickTask } from '@/lib/domain/quickAdd';
@@ -29,6 +29,8 @@ interface Props {
   todayKey: string;
   /** True when choosing tasks for today. Otherwise tasks can be ticked, opened and managed. */
   picking?: boolean;
+  /** Shows chess courses only, or everything except them. Shows both when left out. */
+  area?: 'chess' | 'rest';
   /** Puts the task on today. */
   onAdd: (task: Task) => void;
   onOpen?: (taskId: string) => void;
@@ -38,7 +40,7 @@ interface Props {
 }
 
 /** Every course, its sections and their tasks, then your own tasks. Search looks through all of it. */
-export function TaskBrowser({ todayKey, picking = false, onAdd, onOpen, initialCourseId, empty }: Props) {
+export function TaskBrowser({ todayKey, picking = false, area, onAdd, onOpen, initialCourseId, empty }: Props) {
   const { state, actions } = useSecondBrain();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -50,7 +52,14 @@ export function TaskBrowser({ todayKey, picking = false, onAdd, onOpen, initialC
   const [deleting, setDeleting] = useState<CourseOutline | null>(null);
   const deferredQuery = useDeferredValue(query);
 
-  const outlines = useMemo(() => buildOutlines(state.courses, state.tasks), [state.courses, state.tasks]);
+  const outlines = useMemo(() => {
+    const all = buildOutlines(state.courses, state.tasks);
+    if (!area) return all;
+    return {
+      courses: all.courses.filter((o) => isChessCourse(o.course) === (area === 'chess')),
+      own: area === 'chess' ? [] : all.own,
+    };
+  }, [state.courses, state.tasks, area]);
   const plannedDays = useMemo(() => getPlannedDays(state.dailyPlans), [state.dailyPlans]);
   const isToday = (task: Task) =>
     plannedDays.get(task.id)?.includes(todayKey) ?? (task.status === 'today' || task.status === 'doing');
@@ -117,7 +126,7 @@ export function TaskBrowser({ todayKey, picking = false, onAdd, onOpen, initialC
             setQuery(e.target.value);
             setLimit(PAGE);
           }}
-          placeholder={picking ? 'Search, or type a new task' : 'Search every course and task'}
+          placeholder={picking ? 'Search, or type a new task' : area === 'chess' ? 'Search chess tasks' : 'Search every course and task'}
           aria-label="Search all tasks"
           className="dash-input min-w-0 flex-1"
         />
@@ -192,7 +201,7 @@ export function TaskBrowser({ todayKey, picking = false, onAdd, onOpen, initialC
               />
             );
           })}
-          <Group
+          {area !== 'chess' && <Group
             title="My own tasks"
             done={picking ? undefined : own.filter((t) => t.status === 'done').length}
             total={own.length}
@@ -206,7 +215,7 @@ export function TaskBrowser({ todayKey, picking = false, onAdd, onOpen, initialC
             ) : (
               <PagedTasks tasks={own} renderTask={(t) => row(t)} />
             )}
-          </Group>
+          </Group>}
         </div>
       )}
 

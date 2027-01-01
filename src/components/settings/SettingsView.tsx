@@ -362,45 +362,14 @@ export function SettingsView() {
         </div>
       </section>
 
-      {/* 5. Chess Usernames & Agent Registry Link */}
+      {/* 5. Agent Registry Link */}
       <section aria-labelledby="settings-integrations-heading" className="mt-10 hairline-t pt-6">
         <h2
           id="settings-integrations-heading"
           className="font-title-display text-lg text-text"
         >
-          Chess &amp; Agents
+          Agents
         </h2>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="lichess-user" className="block text-xs text-muted">
-              Lichess username
-            </label>
-            <input
-              id="lichess-user"
-              value={state.settings.lichessUsername}
-              onChange={(e) =>
-                actions.updateSettings({ lichessUsername: e.target.value })
-              }
-              placeholder="Optional"
-              className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text focus:border-ember focus:outline-none"
-            />
-          </div>
-          <div>
-            <label htmlFor="chesscom-user" className="block text-xs text-muted">
-              Chess.com username
-            </label>
-            <input
-              id="chesscom-user"
-              value={state.settings.chessComUsername}
-              onChange={(e) =>
-                actions.updateSettings({ chessComUsername: e.target.value })
-              }
-              placeholder="Optional"
-              className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3.5 text-sm text-text focus:border-ember focus:outline-none"
-            />
-          </div>
-        </div>
 
         <div className="mt-5">
           <Link

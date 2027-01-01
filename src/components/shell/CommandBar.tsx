@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseQuickBudgetEntry, parseQuickTask } from '@/lib/domain/quickAdd';
 import { getDublinParts } from '@/lib/domain/time';
 import { NAV_GROUPS } from '@/lib/navigation';
+import { courseHref } from '@/lib/domain/courses';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
 
 interface CommandResult {
@@ -202,7 +203,7 @@ export function CommandBar({ open, onOpenChange }: CommandBarProps) {
             detail: `${course.sections.length} ${course.sections.length === 1 ? 'section' : 'sections'}`,
             kind: 'entity',
             onSelect: () => {
-              router.push(`/tasks?course=${encodeURIComponent(course.id)}`);
+              router.push(courseHref(course));
               close();
             },
           });
