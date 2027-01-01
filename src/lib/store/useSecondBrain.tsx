@@ -12,9 +12,6 @@ import type {
   BudgetMonth,
   BudgetSubscription,
   CareerApplication,
-  ChessMistake,
-  ChessRating,
-  ChessTrainingLog,
   Client,
   ContentItem,
   CourseTrack,
@@ -198,13 +195,6 @@ export interface SecondBrainActions {
   deleteBudgetGoal: (id: string) => void;
   closeBudgetMonth: (monthKey: string, summary: MonthCloseSummary) => void;
 
-  // Play: Chess
-  addChessRating: (rating: Omit<ChessRating, 'id'>) => ChessRating;
-  deleteChessRating: (id: string) => void;
-  addChessTraining: (log: Omit<ChessTrainingLog, 'id'>) => ChessTrainingLog;
-  deleteChessTraining: (id: string) => void;
-  upsertChessMistake: (mistake: ChessMistake) => void;
-  deleteChessMistake: (id: string) => void;
 
   // Command: Agents
   upsertAgent: (agent: Agent) => void;
@@ -1024,34 +1014,6 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
             },
           };
         });
-      },
-
-      addChessRating: (input) => {
-        const rating: ChessRating = { ...input, id: makeId('crating') };
-        mutate((prev) => ({ ...prev, chessRatings: [rating, ...prev.chessRatings] }));
-        return rating;
-      },
-
-      deleteChessRating: (id) => {
-        mutate((prev) => ({ ...prev, chessRatings: prev.chessRatings.filter((x) => x.id !== id) }));
-      },
-
-      addChessTraining: (input) => {
-        const log: ChessTrainingLog = { ...input, id: makeId('ctrain') };
-        mutate((prev) => ({ ...prev, chessTraining: [log, ...prev.chessTraining] }));
-        return log;
-      },
-
-      deleteChessTraining: (id) => {
-        mutate((prev) => ({ ...prev, chessTraining: prev.chessTraining.filter((x) => x.id !== id) }));
-      },
-
-      upsertChessMistake: (mistake) => {
-        mutate((prev) => ({ ...prev, chessMistakes: upsertById(prev.chessMistakes, mistake) }));
-      },
-
-      deleteChessMistake: (id) => {
-        mutate((prev) => ({ ...prev, chessMistakes: prev.chessMistakes.filter((x) => x.id !== id) }));
       },
 
       upsertAgent: (agent) => {

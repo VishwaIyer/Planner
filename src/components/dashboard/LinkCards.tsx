@@ -3,8 +3,7 @@
 import { Bot, Code2, Crown, GraduationCap, NotebookText, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
-import { buildOutlines, getNextCourseTasks } from '@/lib/domain/courses';
-import { getDueChessMistakes } from '@/lib/domain/recall';
+import { buildOutlines, courseHref, getNextCourseTasks, isChessCourse, type CourseOutline } from '@/lib/domain/courses';
 import { CourseTrackSchema, type CourseTrack } from '@/lib/schemas';
 import { useNotion } from '@/lib/store/useNotion';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
@@ -15,6 +14,37 @@ import { EmptyNote, Panel } from './Panel';
 function useLinks(ids: string[]) {
   const { state } = useSecondBrain();
   return ids.flatMap((id) => state.quickLinks.filter((l) => l.id === id));
+}
+
+/** How far along each course is, and its next task. */
+function CourseProgress({ outlines }: { outlines: CourseOutline[] }) {
+  return (
+    <ul className="mt-4 space-y-3">
+      {outlines.map((outline) => {
+        const { course, done, total } = outline;
+        const next = getNextCourseTasks(outline, new Set(), 1)[0];
+        return (
+          <li key={course.id} className="text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <Link
+                href={courseHref(course)}
+                className="dash-inline-link flex min-h-[44px] min-w-0 items-center"
+              >
+                <span className="truncate">{course.name}</span>
+              </Link>
+              <span className="shrink-0 font-num text-[13px] text-muted">
+                {done}/{total}
+              </span>
+            </div>
+            <div aria-hidden="true" className="dash-track mt-2">
+              <span style={{ transform: `scaleX(${total ? done / total : 0})` }} />
+            </div>
+            {next && <p className="mt-2 truncate text-[13px] text-muted">Next: {next.title}</p>}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 // ---------------------------------------------------------------- Courses
@@ -199,10 +229,12 @@ export function AssistantCard({ className }: { className?: string }) {
 
 // ---------------------------------------------------------------- Chess
 
-export function ChessCard({ todayKey, className }: { todayKey: string; className?: string }) {
+export function ChessCard({ className }: { className?: string }) {
   const { state } = useSecondBrain();
-  const due = getDueChessMistakes(state.chessMistakes, todayKey).length;
-  const latest = [...state.chessRatings].sort((a, b) => b.dateKey.localeCompare(a.dateKey))[0];
+  const outlines = useMemo(
+    () => buildOutlines(state.courses.filter(isChessCourse), state.tasks).courses,
+    [state.courses, state.tasks],
+  );
 
   return (
     <Panel title="Chess" icon={Crown} href="/chess" className={className}>
@@ -219,28 +251,19 @@ export function ChessCard({ todayKey, className }: { todayKey: string; className
           </a>
         ))}
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-4">
-        <div>
-          <dt className="text-[13px] text-muted">Puzzles due today</dt>
-          <dd className={`font-title-display mt-1 text-3xl font-num ${due > 0 ? 'text-ember' : 'text-text'}`}>
-            {due}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[13px] text-muted">
-            {latest ? `Latest ${latest.timeControl} rating` : 'Latest rating'}
-          </dt>
-          <dd className="mt-1">
-            {latest ? (
-              <span className="font-title-display text-3xl font-num">{latest.rating}</span>
-            ) : (
-              <Link href="/chess" className="dash-inline-link text-sm">
-                Add your rating
-              </Link>
-            )}
-          </dd>
-        </div>
-      </dl>
+      {outlines.length === 0 ? (
+        <EmptyNote
+          action={
+            <Link href="/tasks" className="dash-secondary">
+              Open Tasks
+            </Link>
+          }
+        >
+          Your next chess task and progress show here once you import your courses in Tasks.
+        </EmptyNote>
+      ) : (
+        <CourseProgress outlines={outlines} />
+      )}
     </Panel>
   );
 }
@@ -357,31 +380,7 @@ export function CodingCard({ className }: { className?: string }) {
           Your next problem and progress show here once a DSA course is in Tasks.
         </EmptyNote>
       ) : (
-        <ul className="mt-4 space-y-3">
-          {outlines.map((outline) => {
-            const { course, done, total } = outline;
-            const next = getNextCourseTasks(outline, new Set(), 1)[0];
-            return (
-              <li key={course.id} className="text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <Link
-                    href={`/tasks?course=${encodeURIComponent(course.id)}`}
-                    className="dash-inline-link flex min-h-[44px] min-w-0 items-center"
-                  >
-                    <span className="truncate">{course.name}</span>
-                  </Link>
-                  <span className="shrink-0 font-num text-[13px] text-muted">
-                    {done}/{total}
-                  </span>
-                </div>
-                <div aria-hidden="true" className="dash-track mt-2">
-                  <span style={{ transform: `scaleX(${total ? done / total : 0})` }} />
-                </div>
-                {next && <p className="mt-2 truncate text-[13px] text-muted">Next: {next.title}</p>}
-              </li>
-            );
-          })}
-        </ul>
+        <CourseProgress outlines={outlines} />
       )}
     </Panel>
   );

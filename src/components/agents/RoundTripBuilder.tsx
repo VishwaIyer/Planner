@@ -59,7 +59,6 @@ export function RoundTripBuilder({
   const [selectedContentId, setSelectedContentId] = useState('');
   const [selectedClientId, setSelectedClientId] = useState('');
   const [selectedCareerId, setSelectedCareerId] = useState('');
-  const [selectedMistakeId, setSelectedMistakeId] = useState('');
   const [selectedGoalId, setSelectedGoalId] = useState('');
   const [customContext, setCustomContext] = useState('');
 
@@ -194,12 +193,6 @@ export function RoundTripBuilder({
       summary.push({ label: 'Career role', value: `${career.role} @ ${career.company}` });
     }
 
-    const mistake = state.chessMistakes.find((m) => m.id === selectedMistakeId);
-    if (mistake) {
-      vars.chess_mistake = `FEN: ${mistake.fen} | Side: ${mistake.sideToMove === 'w' ? 'White' : 'Black'} | Played: ${mistake.playedMove || 'n/a'} | Best: ${mistake.bestMove} | Theme: ${mistake.theme || 'general'} | Notes: ${mistake.notes}`;
-      summary.push({ label: 'Chess mistake', value: `${mistake.theme || 'Position'} (${mistake.bestMove})` });
-    }
-
     const goal = state.goals.find((g) => g.id === selectedGoalId);
     if (goal) {
       vars.goal = `${goal.title} (Priority #${goal.priority})`;
@@ -236,7 +229,6 @@ export function RoundTripBuilder({
     selectedContentId,
     selectedClientId,
     selectedCareerId,
-    selectedMistakeId,
     selectedGoalId,
     customContext,
     state.tasks,
@@ -244,7 +236,6 @@ export function RoundTripBuilder({
     state.contentItems,
     state.clients,
     state.careerApplications,
-    state.chessMistakes,
     state.goals,
     courseTaskOptions,
   ]);
@@ -622,30 +613,6 @@ export function RoundTripBuilder({
                     {state.careerApplications.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.role} — {c.company}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {recipeVars.includes('chess_mistake') && (
-                <div>
-                  <label htmlFor="rt-chess" className="block text-xs text-muted">
-                    Chess mistake <span className="font-num">{'{{chess_mistake}}'}</span>
-                  </label>
-                  <select
-                    id="rt-chess"
-                    value={selectedMistakeId}
-                    onChange={(e) => {
-                      setSelectedMistakeId(e.target.value);
-                      setPromptOverride(null);
-                    }}
-                    className="mt-1 min-h-[44px] w-full border border-[rgba(255,214,160,0.24)] bg-surface px-3 text-sm text-text"
-                  >
-                    <option value="">None selected</option>
-                    {state.chessMistakes.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.theme || 'Position'} — missed {m.bestMove}
                       </option>
                     ))}
                   </select>

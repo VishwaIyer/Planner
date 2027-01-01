@@ -17,6 +17,12 @@ export interface CourseOutline {
   done: number;
 }
 
+/** Chess courses live on the Chess page. Every other course is in Tasks. */
+export const isChessCourse = (course: Course): boolean => course.category === 'chess';
+
+export const courseHref = (course: Course): string =>
+  `${isChessCourse(course) ? '/chess' : '/tasks'}?course=${encodeURIComponent(course.id)}`;
+
 const byOrder = (a: Task, b: Task) => (a.courseOrder ?? Infinity) - (b.courseOrder ?? Infinity);
 
 /** Every course with its sections and tasks in order, plus the tasks that belong to no course. */
