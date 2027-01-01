@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 import { contrast } from './contrast';
 import { createInitialSecondBrainState } from '../src/lib/store/seedDefaults';
 
-const off = { status: 'not_connected' };
-const NO_INSTAGRAM = { main: off, chess: off, brewnova: off };
 const PAGES = ['agents', 'budget', 'career', 'chess', 'clients', 'content', 'fitness', 'guides', 'habits', 'inbox', 'links',
   'papers', 'reel', 'review', 'roadmaps', 'settings', 'share', 'tasks', 'workouts'];
 
@@ -12,7 +10,6 @@ for (const path of PAGES)
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.route('**/api/notion*', (r) => r.fulfill({ json: { status: 'not_connected' } }));
-    await page.route('**/api/instagram*', (r) => r.fulfill({ json: NO_INSTAGRAM }));
     await page.goto(`/${path}`);
     await expect(page.locator('main h1, main h2').first()).toBeVisible();
     await page.waitForTimeout(300);
@@ -52,7 +49,6 @@ for (const width of [660, 794, 1024])
   test(`the sidebar shows and nothing is cut off at ${width} wide, pages from ${start + 1}`, async ({ page }, info) => {
     test.skip(info.project.name.startsWith('mobile'), 'phones use the bottom menu');
     await page.route('**/api/notion*', (r) => r.fulfill({ json: { status: 'not_connected' } }));
-    await page.route('**/api/instagram*', (r) => r.fulfill({ json: NO_INSTAGRAM }));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height: 674 });
     for (const path of ALL.slice(start, start + 5)) {

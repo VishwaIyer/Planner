@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parseFeed, parseLibrary } from '@/lib/domain/notionFeed';
+import { parseChildren, parseFeed, parseLibrary } from '@/lib/domain/notionFeed';
 import { readNotion } from '@/lib/server/notion';
 import { requireOwner } from '@/lib/server/requireOwner';
 import { migrateState } from '@/lib/store/migrate';
@@ -147,4 +147,19 @@ describe('saved data upgrade', () => {
     expect(next.settings.todayLayout).toBe('stage');
     expect(next.courseTracks).toEqual([]);
   });
+});
+
+it('lists what is inside a Notion page, newest first', () => {
+  const block = (id: string, edited: string, more: object) => ({ object: 'block', id, last_edited_time: edited, ...more });
+  const items = parseChildren({
+    results: [
+      block('a-1', '2026-01-01', { type: 'child_page', child_page: { title: 'Older page' } }),
+      block('b-2', '2026-05-01', { type: 'child_database', child_database: { title: 'Board' } }),
+      block('c-3', '2026-06-01', { type: 'paragraph', paragraph: {} }),
+    ],
+  });
+  expect(items.map((i) => [i.title, i.url])).toEqual([
+    ['Board', 'https://app.notion.com/p/b2'],
+    ['Older page', 'https://app.notion.com/p/a1'],
+  ]);
 });
