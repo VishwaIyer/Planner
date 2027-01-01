@@ -158,6 +158,26 @@ body {
     border-color: rgba(243, 236, 228, 0.45);
   }
 
+  .dash-session {
+    min-height: 44px;
+    border: 1px solid rgba(243, 236, 228, 0.16);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 14px;
+    transition: border-color 150ms, color 150ms;
+  }
+  .dash-session:hover:not(:disabled) {
+    border-color: rgba(243, 236, 228, 0.45);
+    color: var(--text);
+  }
+  .dash-session[aria-pressed='true'] {
+    border-color: rgba(243, 236, 228, 0.7);
+    color: var(--text);
+  }
+  .dash-session:disabled:not([aria-pressed='true']) {
+    opacity: 0.45;
+  }
+
   .dash-inline-link {
     color: var(--text);
     text-decoration: underline;
@@ -282,10 +302,37 @@ body {
     background: rgba(255, 122, 26, 0.07);
   }
 
-  .dash-backdrop-image {
+  .dash-backdrop-image img {
     object-position: 50% 20%;
+  }
+  .dash-backdrop-image {
     transform: scale(1.06);
     animation: dash-drift 48s ease-in-out infinite alternate;
+  }
+  /* --day-light: 0 is night, 1 is every task and habit finished. */
+  .dash-backdrop-bright,
+  .dash-backdrop-night,
+  .dash-backdrop-dawn {
+    transition: opacity 600ms ease-out, transform 600ms ease-out;
+  }
+  .dash-backdrop-bright {
+    mix-blend-mode: screen;
+    opacity: calc(var(--day-light) * var(--sun-gain, 0.7));
+  }
+  .dash-backdrop-night {
+    background: var(--ink);
+    opacity: calc((1 - var(--day-light)) * 0.74);
+  }
+  .dash-backdrop-dawn {
+    background: radial-gradient(46% 52% at var(--sun-x, 50%) 24%, rgba(255, 140, 50, 0.12), transparent 72%);
+    mix-blend-mode: screen;
+    opacity: var(--day-light);
+    transform: translate3d(0, calc((1 - var(--day-light)) * 55%), 0);
+  }
+  [data-scene='sunset'] {
+    --sun-x: 80%;
+    --shade-right: 0.52; /* The sun sits behind the day ring. */
+    --sun-gain: 0.12; /* Already bright: more would wash out the hour labels over the snow. */
   }
   .dash-backdrop-light {
     background: radial-gradient(60% 50% at 50% 22%, rgba(255, 122, 26, 0.16), transparent 70%);
@@ -293,8 +340,16 @@ body {
   }
   .dash-backdrop-shade {
     background:
-      linear-gradient(90deg, rgba(11, 9, 8, 0.72), rgba(11, 9, 8, 0.1) 55%, rgba(11, 9, 8, 0.35)),
+      linear-gradient(90deg, rgba(11, 9, 8, 0.72), rgba(11, 9, 8, 0.1) 55%, rgba(11, 9, 8, var(--shade-right, 0.35))),
       linear-gradient(180deg, rgba(11, 9, 8, 0.32), rgba(11, 9, 8, 0.28) 35%, rgba(11, 9, 8, 0.6));
+  }
+  /* On phones the heading runs across the brightest part of the picture. */
+  @media (max-width: 767px) {
+    .dash-backdrop-shade {
+      background:
+        linear-gradient(180deg, rgba(11, 9, 8, 0.42), rgba(11, 9, 8, 0.3) 45%, rgba(11, 9, 8, 0.5)),
+        linear-gradient(90deg, rgba(11, 9, 8, 0.45), rgba(11, 9, 8, 0.25));
+    }
   }
 }
 

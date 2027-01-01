@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Settings } from '@/lib/schemas';
 
 const ART: Record<'art' | 'sunset', string> = {
@@ -99,17 +99,32 @@ function EmberCanvas() {
   return <canvas ref={ref} className="absolute inset-0 h-full w-full" />;
 }
 
-export function LiveBackdrop({ settings }: { settings: Settings }) {
+/** `light` runs from 0 (night, nothing finished) to 1 (sun fully up, everything finished). */
+export function LiveBackdrop({ settings, light }: { settings: Settings; light: number }) {
   const { dashboardBackground: kind, customBackgroundUrl } = settings;
   if (kind === 'plain') return null;
   const src = kind === 'custom' ? customBackgroundUrl : ART[kind];
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div
+      aria-hidden="true"
+      data-testid="backdrop"
+      data-scene={kind}
+      data-light={light.toFixed(2)}
+      style={{ '--day-light': light } as CSSProperties}
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+    >
       {src && (
-        // eslint-disable-next-line @next/next/no-img-element -- may be any address the owner enters
-        <img src={src} alt="" referrerPolicy="no-referrer" className="dash-backdrop-image absolute inset-0 h-full w-full object-cover" />
+        <div className="dash-backdrop-image absolute inset-0">
+          {/* eslint-disable-next-line @next/next/no-img-element -- may be any address the owner enters */}
+          <img src={src} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+          {/* The same picture added to itself: the sun and sky brighten, the silhouettes stay black. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" referrerPolicy="no-referrer" className="dash-backdrop-bright absolute inset-0 h-full w-full object-cover" />
+        </div>
       )}
+      <div className="dash-backdrop-night absolute inset-0" />
+      <div className="dash-backdrop-dawn absolute inset-0" />
       <div className="dash-backdrop-light absolute inset-0" />
       <div className="dash-backdrop-shade absolute inset-0" />
       <EmberCanvas />

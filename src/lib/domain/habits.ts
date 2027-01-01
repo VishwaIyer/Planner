@@ -61,3 +61,18 @@ export function getHabitWeek(habit: Habit, doneDates: Set<string>, todayKey: str
     };
   });
 }
+
+/** Today's planned tasks and scheduled habits, counted equally. Drives the day ring and the sunrise. */
+export function computeDayScore(
+  tasks: Array<{ done: boolean }>,
+  habits: Habit[],
+  logs: HabitLog[],
+  todayKey: string,
+): { done: number; total: number; ratio: number } {
+  const due = habits.filter((h) => !h.archived && isHabitScheduled(h, todayKey));
+  const total = tasks.length + due.length;
+  const done =
+    tasks.filter((t) => t.done).length +
+    due.filter((h) => getHabitDoneDates(logs, h.id).has(todayKey)).length;
+  return { done, total, ratio: total > 0 ? done / total : 0 };
+}

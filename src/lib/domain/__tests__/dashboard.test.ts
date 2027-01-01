@@ -13,7 +13,7 @@ import {
   movePlanBlock,
   syncRoadmapStepDone,
 } from '../dayPlan';
-import { computeHabitStreak, getHabitWeek, weekdayIndexOfDateKey } from '../habits';
+import { computeDayScore, computeHabitStreak, getHabitWeek, weekdayIndexOfDateKey } from '../habits';
 import { computeDayNutrition, getMealsForDate, parseMealPlanJson } from '../nutrition';
 
 const NOW = '2027-01-01T09:00:00Z';
@@ -52,6 +52,17 @@ describe('habits', () => {
     expect(
       computeHabitStreak(habit(), new Set(['2027-10-30', '2027-10-31', '2027-11-01']), '2027-11-01'),
     ).toBe(3);
+  });
+
+  it('scores tasks and scheduled habits equally, and leaves an empty day at night', () => {
+    const friday = '2027-01-01';
+    const log = { id: 'h_x', habitId: 'h', dateKey: friday };
+    expect(computeDayScore([], [], [], friday)).toEqual({ done: 0, total: 0, ratio: 0 });
+    expect(computeDayScore([{ done: true }, { done: false }, { done: false }], [habit()], [log], friday).ratio).toBe(0.5);
+    // Not due today, archived, or ticked on another day: none of these count.
+    expect(computeDayScore([], [habit([0])], [log], friday).total).toBe(0);
+    expect(computeDayScore([], [{ ...habit(), archived: true }], [log], friday).total).toBe(0);
+    expect(computeDayScore([], [habit()], [{ ...log, dateKey: '2026-12-31' }], friday).done).toBe(0);
   });
 
   it('returns a Monday-first week', () => {

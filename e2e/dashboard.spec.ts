@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { NotionReply } from '../src/lib/domain/notionFeed';
-import type { Roadmap } from '../src/lib/schemas';
+import type { Roadmap, SecondBrainState } from '../src/lib/schemas';
 import { createInitialSecondBrainState } from '../src/lib/store/seedDefaults';
 
 const NOW = '2027-01-01T09:00:00Z';
@@ -20,8 +20,8 @@ function roadmap(minutes: number[]): Roadmap {
 }
 
 /** Each test gets a fresh browser profile, so this never touches real saved data. */
-async function openWith(page: Page, roadmaps: Roadmap[]) {
-  const state = { ...createInitialSecondBrainState(NOW), roadmaps };
+async function openWith(page: Page, roadmaps: Roadmap[], patch: (s: SecondBrainState) => SecondBrainState = (s) => s) {
+  const state = patch({ ...createInitialSecondBrainState(NOW), roadmaps });
   await page.addInitScript((raw) => {
     if (!localStorage.getItem('second-brain-2027-state-v1')) {
       localStorage.setItem('second-brain-2027-state-v1', raw);
@@ -30,6 +30,16 @@ async function openWith(page: Page, roadmaps: Roadmap[]) {
   await page.goto('/');
   await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
 }
+
+const dublinToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin' }).format(new Date());
+
+/** One habit, already done today, so the sun is fully up. */
+const sunUp = (scene: 'art' | 'sunset') => (s: SecondBrainState): SecondBrainState => ({
+  ...s,
+  settings: { ...s.settings, dashboardBackground: scene },
+  habits: [{ id: 'h1', title: 'Test habit', weekdays: [0, 1, 2, 3, 4, 5, 6], archived: false, createdAt: NOW }],
+  habitLogs: [{ id: `h1_${dublinToday()}`, habitId: 'h1', dateKey: dublinToday() }],
+});
 
 const problems = new WeakMap<Page, string[]>();
 
@@ -208,8 +218,14 @@ test('shows unreadable saved data instead of replacing it silently', async ({ pa
     page.getByText("Some saved data couldn't be read."))).toBeVisible();
 });
 
-test('stays readable over the artwork and keeps the sidebar in place', async ({ page }, info) => {
-  await openWith(page, []);
+for (const [scene, patch] of [
+  ['night', undefined],
+  ['full sun', sunUp('art')],
+  ['full sunset', sunUp('sunset')],
+] as const)
+test(`stays readable over the artwork at ${scene} and keeps the sidebar in place`, async ({ page }, info) => {
+  await openWith(page, [], patch);
+  await expect(page.getByTestId('backdrop')).toHaveAttribute('data-light', patch ? '1.00' : '0.00');
   await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
   // Hide the text, photograph what is behind it, and compare the brightest patch with the text colour.
   const texts = await page.locator('.dash-hero').evaluate((hero) =>
@@ -224,10 +240,16 @@ test('stays readable over the artwork and keeps the sidebar in place', async ({ 
           box: { x: b.x, y: b.y, width: b.width, height: b.height } };
       }),
   );
+  await page.screenshot({ path: `playwright-report/screens/light-${scene.replace(' ', '-')}-${info.project.name}.png` });
   await page.addStyleTag({ content: '.dash-hero { opacity: 0 } canvas { display: none }' });
   await page.addStyleTag({ content: '.dash-backdrop-light { animation: none !important; opacity: 1 !important }' });
+  // The picture drifts, so measure both ends of the movement.
+  const ratios = [];
+  for (const delay of ['0s', '-48s']) {
+  await page.addStyleTag({ content: `.dash-backdrop-image { animation-delay: ${delay} !important; animation-play-state: paused !important }` });
+  await page.waitForTimeout(100);
   const shot = (await page.screenshot()).toString('base64');
-  const ratios = await page.evaluate(async ({ shot, texts }) => {
+  ratios.push(...await page.evaluate(async ({ shot, texts }) => {
     const image = new Image();
     image.src = `data:image/png;base64,${shot}`;
     await image.decode();
@@ -254,9 +276,10 @@ test('stays readable over the artwork and keeps the sidebar in place', async ({ 
       }
       return { text: t.text, needed: t.size >= 24 ? 3 : 4.5, worst: Math.round(worst * 100) / 100 };
     });
-  }, { shot, texts });
-  console.log(info.project.name, JSON.stringify(ratios.map((r) => [r.text, r.worst])));
-  expect(ratios.length).toBeGreaterThan(5);
+  }, { shot, texts }));
+  }
+  console.log(info.project.name, scene, JSON.stringify(ratios.map((r) => [r.text, r.worst])));
+  expect(ratios.length).toBeGreaterThan(10);
   expect(ratios.filter((r) => r.worst < r.needed)).toEqual([]);
 
   if (info.project.name.startsWith('desktop')) {
@@ -286,7 +309,7 @@ test('shows Notion verses, concepts and pages, and keeps them when Notion is unr
     hindi: 'यह केवल परीक्षण का पाठ है, कोई श्लोक नहीं। '.repeat(8), english: 'Placeholder test text, not a verse. '.repeat(8),
     explanation: 'Test explanation', sourceUrl: 'https://example.com/source',
   });
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin' }).format(new Date());
+  const today = dublinToday();
   await mockNotion(page, {
     status: 'ok',
     data: {
@@ -337,4 +360,58 @@ test('every API route refuses other sites and answers this laptop', async ({ req
   }
   expect((await request.post('/api/metadata/link', { data: {} })).status()).toBe(400);
   expect((await request.post('/api/metadata/paper', { data: {} })).status()).toBe(400);
+});
+
+test('the sun rises as tasks and habits are finished', async ({ page }, info) => {
+  await openWith(page, [roadmap([30])]);
+  const backdrop = page.getByTestId('backdrop');
+  const score = page.getByTestId('day-score');
+  await expect(backdrop).toHaveAttribute('data-light', '0.00');
+  await expect(score).toContainText('Open');
+  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
+  await page.getByRole('textbox', { name: 'New habit' }).fill('Read');
+  await page.getByRole('button', { name: 'Add habit' }).click();
+  await expect(score).toContainText('2 to do');
+  await expect(score).not.toContainText('%');
+
+  await page.getByRole('checkbox', { name: 'Read, done today' }).click();
+  await expect(score).toContainText('50%');
+  await expect(backdrop).toHaveAttribute('data-light', '0.50');
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `playwright-report/screens/light-half-${info.project.name}.png` });
+  await day(page).getByRole('checkbox', { name: 'Step 1, done' }).click();
+  await expect(backdrop).toHaveAttribute('data-light', '1.00');
+  await expect(score).toContainText('All done');
+});
+
+test('runs a 25 minute focus session and logs it', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await openWith(page, [roadmap([60])]);
+  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
+  const clock = page.getByRole('region', { name: 'Clock', exact: true });
+  await expect(clock).toContainText('01:00:00');
+  await clock.getByRole('button', { name: '25 minutes' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(clock.getByRole('button', { name: '25 minutes' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(clock).toContainText('25:00');
+  await clock.screenshot({ path: `playwright-report/screens/focus-${info.project.name}.png` });
+
+  await clock.getByRole('button', { name: 'Start focus timer' }).click();
+  await page.clock.runFor(60_000);
+  await expect(clock).toContainText('24:00');
+  // One late tick, as in a background tab, still counts the whole minute.
+  await page.clock.fastForward(60_000);
+  await page.clock.runFor(1000);
+  await expect(clock).toContainText('22:59');
+  // A long gap means the laptop slept, so it isn't counted.
+  await page.clock.fastForward(3_600_000);
+  await expect(clock).toContainText(/22:5\d/);
+  await page.clock.runFor(23 * 60_000);
+  await expect(clock).toContainText('25 minutes done. Log it.');
+  await clock.screenshot({ path: `playwright-report/screens/focus-done-${info.project.name}.png` });
+  await clock.getByRole('button', { name: 'Log session and reset timer' }).click();
+  await clock.getByRole('button', { name: '25 minutes' }).click(); // back to the task's own estimate
+  await expect(clock).toContainText('35:00');
 });

@@ -80,6 +80,7 @@ export function ClockCard({
             actualMinutes={activeBlock.actualMinutes}
             onLogMinutes={(mins) => onLogMinutes(activeBlock.taskId, mins)}
             onRunningChange={onTimerRunningChange}
+            sessions
           />
         ) : (
           <p className="text-sm leading-relaxed text-muted">
