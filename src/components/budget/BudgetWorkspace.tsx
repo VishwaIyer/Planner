@@ -315,7 +315,7 @@ export function BudgetWorkspace() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
       {/* Top Bar */}
-      <header className="flex flex-col gap-6 pb-8 hairline-b sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-6 pb-8 hairline-b md:flex-row md:items-end md:justify-between">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="font-title-wide text-3xl sm:text-4xl text-text">Budget</h1>
@@ -399,7 +399,7 @@ export function BudgetWorkspace() {
       <section className="py-10 hairline-b" aria-label="Safe to spend this month">
         <p className="text-sm text-muted">How much can I still spend this month?</p>
         {stats.hasAnyData ? (
-          <div className="mt-3 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mt-3 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <p
               className={`font-title-wide font-num text-5xl sm:text-6xl ${
                 stats.safeToSpendMinor < 0 ? 'text-ember' : 'text-text'
@@ -465,7 +465,7 @@ export function BudgetWorkspace() {
       {/* Fast Entry Bar ("12.50 lunch") */}
       <section className="py-6 hairline-b" aria-label="Fast entry">
         <form onSubmit={handleFastSubmit} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center">
             <input
               type="text"
               value={fastInput}
@@ -799,7 +799,7 @@ export function BudgetWorkspace() {
                 return (
                   <div
                     key={sub.id}
-                    className={`flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between ${
+                    className={`flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between ${
                       renewingSoon ? 'border-l-2 border-ember pl-4' : ''
                     }`}
                   >
@@ -853,13 +853,13 @@ export function BudgetWorkspace() {
             </div>
           )}
 
-          <form onSubmit={handleAddSubscription} className="mt-8 grid grid-cols-1 gap-3 pt-6 hairline-t sm:grid-cols-6">
+          <form onSubmit={handleAddSubscription} className="mt-8 grid grid-cols-1 gap-3 pt-6 hairline-t md:grid-cols-6">
             <input
               type="text"
               value={subName}
               onChange={(e) => setSubName(e.target.value)}
               placeholder="Subscription name"
-              className="min-h-[44px] border border-[var(--hairline)] bg-surface px-3 text-sm text-text sm:col-span-2"
+              className="min-h-[44px] border border-[var(--hairline)] bg-surface px-3 text-sm text-text md:col-span-2"
             />
             <input
               type="text"
@@ -957,13 +957,13 @@ export function BudgetWorkspace() {
             </div>
           )}
 
-          <form onSubmit={handleAddGoal} className="mt-8 grid grid-cols-1 gap-3 pt-6 hairline-t sm:grid-cols-6">
+          <form onSubmit={handleAddGoal} className="mt-8 grid grid-cols-1 gap-3 pt-6 hairline-t md:grid-cols-6">
             <input
               type="text"
               value={goalName}
               onChange={(e) => setGoalName(e.target.value)}
               placeholder="Goal or loan name"
-              className="min-h-[44px] border border-[var(--hairline)] bg-surface px-3 text-sm text-text sm:col-span-2"
+              className="min-h-[44px] border border-[var(--hairline)] bg-surface px-3 text-sm text-text md:col-span-2"
             />
             <select
               aria-label="Goal kind"

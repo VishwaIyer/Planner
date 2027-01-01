@@ -195,7 +195,7 @@ export function LinksView() {
         </div>
         {fetchHint && <p className="text-xs text-muted">{fetchHint}</p>}
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 lg:grid-cols-3">
           <input
             type="text"
             value={titleInput}

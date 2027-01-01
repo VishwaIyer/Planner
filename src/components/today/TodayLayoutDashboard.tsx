@@ -69,7 +69,7 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
     <div className="relative flex-1">
       <LiveBackdrop settings={state.settings} light={score.ratio} />
       <div className="relative z-10 mx-auto w-full max-w-[1480px] px-4 pb-14 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-        <div className="dash-hero flex min-h-[66svh] flex-col justify-end gap-6 md:min-h-[54svh] md:justify-between">
+        <div className="dash-hero flex min-h-[66svh] flex-col justify-end gap-6 xl:min-h-[54svh] xl:justify-between">
         <header>
             <p className="font-title-wide text-[clamp(2.3rem,5.4vw,4.5rem)] leading-none text-text">
               {state.settings.dashboardHeading}
@@ -78,9 +78,9 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
             <p className="mt-1 font-num text-[13px] text-muted">{props.dayOfYearLabel}</p>
         </header>
 
-        <div className="dash-panel flex flex-col gap-x-8 gap-y-2 px-4 py-3 md:flex-row md:items-center">
+        <div className="dash-panel flex flex-col gap-x-8 gap-y-2 px-4 py-3 sm:flex-row sm:items-center">
         <Horizon
-          className="md:flex-1"
+          className="sm:flex-1"
           now={now}
           focusedMinutesToday={props.focusedMinutesToday}
           capacityMinutes={props.capacityMinutes}
@@ -90,7 +90,7 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
         </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-12">
           <ClockCard
             className="xl:col-span-3"
             dateCaption={props.dateCaption}
@@ -98,17 +98,17 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
             onLogMinutes={props.onLogMinutes}
             onTimerRunningChange={props.onTimerRunningChange}
           />
-          <PlannerCard className="md:row-span-2 xl:col-span-5 xl:row-span-1" layout={props} todayKey={todayKey} />
+          <PlannerCard className="lg:row-span-2 xl:col-span-5 xl:row-span-1" layout={props} todayKey={todayKey} />
           <HabitsFoodCard className="xl:col-span-4" todayKey={todayKey} />
-          <GyanCard className="md:col-span-2 xl:col-span-6" todayKey={todayKey} />
-          <ConceptsCard className="md:col-span-2 xl:col-span-6" todayKey={todayKey} />
-          <TrainingCard className="md:col-span-2 xl:col-span-7" todayKey={todayKey} />
-          <ChessCard className="md:col-span-2 xl:col-span-5" todayKey={todayKey} />
+          <GyanCard className="lg:col-span-2 xl:col-span-6" todayKey={todayKey} />
+          <ConceptsCard className="lg:col-span-2 xl:col-span-6" todayKey={todayKey} />
+          <TrainingCard className="lg:col-span-2 xl:col-span-7" todayKey={todayKey} />
+          <ChessCard className="lg:col-span-2 xl:col-span-5" todayKey={todayKey} />
           <CoursesCard className="xl:col-span-4" />
           <ContentCard className="xl:col-span-4" />
           <AssistantCard className="xl:col-span-4" />
           <CodingCard className="xl:order-last xl:col-span-5" />
-          <NotionCard className="md:col-span-2 xl:col-span-7" />
+          <NotionCard className="lg:col-span-2 xl:col-span-7" />
         </div>
       </div>
     </div>

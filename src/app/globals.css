@@ -311,7 +311,7 @@ body {
     background: rgba(255, 122, 26, 0.07);
   }
 
-  /* On phones the picture fills the top of the screen, centred on Shiva and the sun. */
+  /* On phones and narrow windows the picture fills the top of the screen, centred on Shiva and the sun. */
   .dash-backdrop-image {
     height: 72%;
     transform: scale(1.06);
@@ -321,7 +321,7 @@ body {
   .dash-backdrop-image img {
     object-position: var(--focus-phone, 50%) 0;
   }
-  @media (min-width: 768px) {
+  @media (min-width: 1280px) {
     .dash-backdrop-image {
       height: 100%;
     }
@@ -362,7 +362,13 @@ body {
     --shade-right: 0.52;
     --sun-gain: 0.12; /* Already bright: more would wash out the text over the snow. */
   }
-  @media (min-width: 768px) {
+  /* Beside the sidebar, the sun sits in the middle of what is left. */
+  @media (min-width: 640px) {
+    [data-scene='sunrise'] {
+      --sun-x: 65%;
+    }
+  }
+  @media (min-width: 1280px) {
     [data-scene='sunrise'] {
       --sun-x: 67%;
     }
@@ -376,11 +382,11 @@ body {
     position: absolute;
     left: var(--sun-x);
     top: 18.5%;
-    height: 150vmax;
-    width: 150vmax;
-    margin: -75vmax 0 0 -75vmax;
+    height: 100vmax;
+    width: 100vmax;
+    margin: -50vmax 0 0 -50vmax;
     background: repeating-conic-gradient(rgba(255, 226, 150, 0.2) 0deg, transparent 7deg 15deg, rgba(255, 226, 150, 0.2) 24deg);
-    mask-image: radial-gradient(circle, transparent 9%, #000 13%, transparent 52%);
+    mask-image: radial-gradient(circle, transparent 13%, #000 19%, transparent 70%);
     mix-blend-mode: screen;
     animation: dash-rays 140s linear infinite;
   }
@@ -393,10 +399,10 @@ body {
   [data-scene='sunrise'] .dash-backdrop-shade {
     background: radial-gradient(52% 46% at 26% 12%, rgba(44, 18, 5, 0.84) 30%, rgba(44, 18, 5, 0.55) 62%, transparent);
   }
-  @media (max-width: 767px) {
+  @media (max-width: 1279px) {
     .dash-backdrop-shade,
     [data-scene='sunrise'] .dash-backdrop-shade {
-      background: linear-gradient(180deg, transparent 22%, rgba(31, 17, 8, 0.72) 40%, rgba(31, 17, 8, 0.86) 56%, #1f1108 71%);
+      background: linear-gradient(180deg, transparent 18%, rgba(31, 17, 8, 0.72) 36%, rgba(31, 17, 8, 0.86) 56%, #1f1108 71%);
     }
   }
 }

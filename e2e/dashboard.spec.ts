@@ -225,30 +225,32 @@ for (const [scene, patch] of [
   ['full night art', sunUp('art')],
   ['full sunset', sunUp('sunset')],
 ] as const)
-test(`stays readable over the artwork at ${scene} and keeps the sidebar in place`, async ({ page }, info) => {
+for (const part of ['heading', 'cards'] as const)
+test(`${part} stays readable over the artwork at ${scene}`, async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openWith(page, [], patch);
   await expect(page.getByTestId('backdrop')).toHaveAttribute('data-light', patch ? '1.00' : '0.00');
   await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
-  await page.screenshot({ path: `playwright-report/screens/light-${scene.replaceAll(' ', '-')}-${info.project.name}.png` });
-  await page.addStyleTag({ content: '.dash-backdrop-light { animation: none !important; opacity: 1 !important }' });
+  if (part === 'heading') await page.screenshot({ path: `playwright-report/screens/light-${scene.replaceAll(' ', '-')}-${info.project.name}.png` });
+  await page.addStyleTag({ content: '.dash-backdrop-rays { animation: none !important } .dash-backdrop-light { animation: none !important; opacity: 1 !important }' });
   // The picture drifts, so measure both ends of the movement.
   const ratios = [];
-  for (const delay of ['0s', '-30s']) {
-    await page.addStyleTag({ content: `.dash-backdrop-image { animation-delay: ${delay} !important; animation-play-state: paused !important }` });
+  for (const end of part === 'heading' ? ['scale(1.06) translate3d(-0.8%, -0.6%, 0)', 'scale(1.11) translate3d(0.8%, 0.6%, 0)'] : []) {
+    await page.addStyleTag({ content: `.dash-backdrop-image { transform: ${end} !important }` });
     await page.waitForTimeout(100);
     ratios.push(...await contrast(page, '.dash-hero'));
   }
   // Cards scroll across the sun, so check them there too.
-  for (const y of [350, 800, 1300]) {
+  for (const y of part === 'cards' ? [350, 800, 1300] : []) {
     await page.evaluate((top) => scrollTo(0, top), y);
     await page.waitForTimeout(50);
     ratios.push(...await contrast(page, '.dash-panel'));
   }
   console.log(info.project.name, scene, JSON.stringify(ratios.slice(0, 20).map((r) => [r.text, r.worst])), 'lowest', Math.min(...ratios.map((r) => r.worst)));
-  expect(ratios.length).toBeGreaterThan(30);
+  expect(ratios.length).toBeGreaterThan(part === 'heading' ? 10 : 20);
   expect(ratios.filter((r) => r.worst < r.needed)).toEqual([]);
 
-  if (info.project.name.startsWith('desktop')) {
+  if (part === 'heading' && info.project.name.startsWith('desktop')) {
     await page.evaluate(() => scrollTo(0, 600));
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
     expect((await page.getByRole('complementary', { name: 'Primary navigation' }).boundingBox())?.y).toBe(0);

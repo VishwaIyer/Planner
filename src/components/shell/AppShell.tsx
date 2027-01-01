@@ -87,10 +87,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="warm-page flex min-h-[100dvh] text-text">
-      {/* Desktop Collapsible Sidebar (>= 1024px) */}
+      {/* Desktop Collapsible Sidebar (>= 640px) */}
       <aside
         aria-label="Primary navigation"
-        className={`sticky top-0 z-20 hidden h-[100dvh] shrink-0 flex-col hairline-r warm-side transition-[width] duration-200 ease-out lg:flex ${
+        className={`sticky top-0 z-20 hidden h-[100dvh] shrink-0 flex-col hairline-r warm-side transition-[width] duration-200 ease-out sm:flex ${
           collapsed ? 'w-[68px]' : 'w-[228px]'
         }`}
       >
@@ -178,7 +178,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         href={item.href}
                         aria-current={active ? 'page' : undefined}
                         title={collapsed ? item.label : undefined}
-                        className={`group relative flex min-h-[38px] items-center rounded-md text-[13.5px] transition-colors duration-150 ${
+                        className={`group relative flex min-h-[38px] items-center pointer-coarse:min-h-[44px] rounded-md text-[13.5px] transition-colors duration-150 ${
                           collapsed ? 'justify-center px-0 py-2' : 'gap-2.5 px-3 py-1.5'
                         } ${
                           active
@@ -241,25 +241,25 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
+      <main className="flex min-w-0 flex-1 flex-col pb-24 sm:pb-0">
         <UnreadableDataNotice />
         {children}
       </main>
 
-      {/* Mobile Quick Capture Floating Action Button (< 1024px) */}
+      {/* Mobile Quick Capture Floating Action Button (< 640px) */}
       <button
         type="button"
         onClick={() => setCaptureOpen(true)}
         aria-label="Quick capture"
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+76px)] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-ember text-ink shadow-lg transition-transform duration-150 active:scale-95 lg:hidden"
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+76px)] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-ember text-ink shadow-lg transition-transform duration-150 active:scale-95 sm:hidden"
       >
         <Plus className="h-5 w-5" strokeWidth={2.2} />
       </button>
 
-      {/* Mobile Bottom Navigation (< 1024px) */}
+      {/* Mobile Bottom Navigation (< 640px) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 hairline-t bg-ink/95 pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 hairline-t bg-ink/95 pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         <div className="mx-auto grid h-16 max-w-lg grid-cols-5">
           {MOBILE_PRIMARY_NAV.map((item) => {

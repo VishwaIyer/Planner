@@ -176,7 +176,7 @@ export function ReelExperience() {
       </header>
 
       {/* Panoramic 365-frame Reel (Desktop md+) */}
-      <section aria-label="365-day year filmstrip" className="mt-10 hidden md:block">
+      <section aria-label="365-day year filmstrip" className="mt-10 hidden xl:block">
         <div className="flex h-32 items-end gap-[1px] py-2">
           {days.map((d) => {
             const isSelected = d.dateKey === selectedDateKey;
@@ -214,8 +214,8 @@ export function ReelExperience() {
         </div>
       </section>
 
-      {/* Mobile Month-grouped 365-frame Reel (< md, zero horizontal overflow) */}
-      <section aria-label="2027 monthly filmstrips" className="mt-8 space-y-3 md:hidden">
+      {/* Mobile Month-grouped 365-frame Reel (< xl, zero horizontal overflow) */}
+      <section aria-label="2027 monthly filmstrips" className="mt-8 space-y-3 xl:hidden">
         {MONTH_NAMES.map((monthName, idx) => {
           const monthDays = days.filter((d) => d.month === idx + 1);
           return (
@@ -365,7 +365,7 @@ export function ReelExperience() {
         {/* Add form */}
         <form
           onSubmit={handleAddQuarterGoal}
-          className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto_auto_auto_auto]"
+          className="mt-5 grid grid-cols-1 gap-2.5 lg:grid-cols-[1fr_auto_auto_auto_auto]"
         >
           <input
             value={newTitle}
@@ -392,7 +392,7 @@ export function ReelExperience() {
             onChange={(e) => setNewMonthKey(e.target.value)}
             placeholder="2027-03 (opt)"
             aria-label="Optional month (YYYY-MM)"
-            className="min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 font-num text-xs text-text placeholder:text-muted/90 focus:border-ember focus:outline-none sm:w-32"
+            className="min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 font-num text-xs text-text placeholder:text-muted/90 focus:border-ember focus:outline-none lg:w-32"
           />
           <select
             value={newGoalId}

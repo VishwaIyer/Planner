@@ -294,7 +294,7 @@ export function SettingsView() {
           Default: 6h weekdays, 8h Saturday &amp; Sunday. The auto-planner never exceeds 85% of this.
         </p>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-7">
+        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-7">
           {WEEKDAY_LABELS.map((label, idx) => {
             const mins = state.settings.weekdayCapacitiesMinutes[idx] ?? 360;
             const hrs = Number((mins / 60).toFixed(1));
@@ -444,7 +444,7 @@ export function SettingsView() {
 
         <form
           onSubmit={handleAddFixedPoint}
-          className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto_auto]"
+          className="mt-4 grid grid-cols-1 gap-2 lg:grid-cols-[1fr_auto_auto_auto]"
         >
           <input
             value={newFpTitle}

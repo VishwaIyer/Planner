@@ -16,7 +16,7 @@ export async function contrast(page: Page, selector: string) {
         return { text: el.textContent, clear, color: getComputedStyle(el).color, size: parseFloat(getComputedStyle(el).fontSize),
           box: { x: b.x, y: b.y, width: b.width, height: b.height } };
       })
-      .filter((t) => t.clear));
+      .filter((t) => t.clear && t.box.width > 1 && t.box.height > 1));
   const hide = await page.addStyleTag({ content: 'body * { color: transparent !important; border-color: transparent !important; text-decoration: none !important; transition: none !important } svg, canvas { visibility: hidden }' });
   const shot = (await page.screenshot()).toString('base64');
   await hide.evaluate((el) => (el as Element).remove());
@@ -25,14 +25,15 @@ export async function contrast(page: Page, selector: string) {
     image.src = `data:image/png;base64,${shot}`;
     await image.decode();
     const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(image, 0, 0);
     const lum = (rgb: number[]) => {
       const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
     return texts.map((t) => {
-      const c = document.createElement('canvas').getContext('2d')!;
+      c.clearRect(0, 0, 1, 1);
       c.fillStyle = t.color;
       c.fillRect(0, 0, 1, 1);
       const fg = [...c.getImageData(0, 0, 1, 1).data];

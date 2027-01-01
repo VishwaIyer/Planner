@@ -42,3 +42,26 @@ test('the chess board and rating chart are readable', async ({ page }, info) => 
   await page.screenshot({ path: `playwright-report/screens/chess-chart-${info.project.name}.png` });
   expect((await contrast(page, 'body')).filter((r) => r.worst < r.needed)).toEqual([]);
 });
+
+const ALL = ['', ...PAGES];
+for (const width of [660, 794, 1024])
+  for (const start of [0, 5, 10, 15])
+  test(`the sidebar shows and nothing is cut off at ${width} wide, pages from ${start + 1}`, async ({ page }, info) => {
+    test.skip(info.project.name.startsWith('mobile'), 'phones use the bottom menu');
+    await page.route('**/api/notion*', (r) => r.fulfill({ json: { status: 'not_connected' } }));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 674 });
+    for (const path of ALL.slice(start, start + 5)) {
+      await page.goto(`/${path}`);
+      await expect(page.getByRole('complementary', { name: 'Primary navigation' })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeHidden();
+      await expect(page.locator('main h1, main h2').first()).toBeVisible();
+      const cut = await page.evaluate(() => [...document.querySelectorAll('main button, main a, main input, main select, main h1, main h2, main p')]
+        .filter((el) => !el.closest('.overflow-x-auto') && el.getBoundingClientRect().right > innerWidth + 1)
+        .map((el) => el.textContent?.slice(0, 40)));
+      expect.soft(cut, `/${path}`).toEqual([]);
+      await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
+      if (!path || path === 'content') await page.screenshot({ path: `playwright-report/screens/width-${width}-${path || 'home'}.png` });
+      if (!path) expect((await contrast(page, '.dash-hero, .dash-panel')).filter((r) => r.worst < r.needed)).toEqual([]);
+    }
+  });
