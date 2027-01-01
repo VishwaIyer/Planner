@@ -1,5 +1,6 @@
 import { contrast } from './contrast';
 import { expect, test, type Page } from '@playwright/test';
+import type { InstagramReplies } from '../src/lib/domain/instagramFeed';
 import type { NotionReply } from '../src/lib/domain/notionFeed';
 import type { Roadmap, SecondBrainState } from '../src/lib/schemas';
 import { createInitialSecondBrainState } from '../src/lib/store/seedDefaults';
@@ -44,12 +45,19 @@ const sunUp = (scene: 'sunrise' | 'art' | 'sunset') => (s: SecondBrainState): Se
 
 const problems = new WeakMap<Page, string[]>();
 
+const NO_INSTAGRAM: InstagramReplies = {
+  main: { status: 'not_connected' }, chess: { status: 'not_connected' }, brewnova: { status: 'not_connected' },
+};
+const mockInstagram = (page: Page, reply: InstagramReplies) =>
+  page.route(/\/api\/instagram/, (route) => route.fulfill({ json: reply }));
+
 /** Stands in for Notion, so tests never read the real workspace. */
 const mockNotion = (page: Page, reply: NotionReply) =>
   page.route(/\/api\/notion/, (route) => route.fulfill({ json: reply }));
 
 test.beforeEach(async ({ page }) => {
   await mockNotion(page, { status: 'not_connected' });
+  await mockInstagram(page, NO_INSTAGRAM);
   const list: string[] = [];
   problems.set(page, list);
   page.on('console', (m) => m.type() === 'error' && list.push(m.text()));
@@ -67,7 +75,7 @@ test('starts empty, shows every card and never scrolls sideways', async ({ page 
   await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
   for (const name of [
     'Clock', 'Daily planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
-    'Chess', 'Courses', 'Content studio', 'Claude and Duet', 'Papers, projects and notes', 'takeUforward',
+    'Chess', 'Courses', 'My content', 'BrewNova', 'Claude and Duet', 'Papers, projects and notes', 'takeUforward',
   ]) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   }
@@ -283,7 +291,7 @@ test('shows Notion verses, concepts and pages, and keeps them when Notion is unr
     data: {
       feed: [item('gita', today), item('tech', '2026-12-30')],
       papers: [{ id: 'p', title: 'Test paper', detail: 'Reading', url: 'https://example.com/p' }],
-      projects: [], notes: [], missing: [],
+      projects: [], notes: [], brand: [], brewnova: [], missing: [],
     },
   });
   await page.goto('/');
@@ -314,7 +322,7 @@ test('checks the Notion connection from settings', async ({ page }, info) => {
   await page.goto('/settings#connections');
   await expect(page.getByText('Notion isn’t connected yet.')).toBeVisible();
   await mockNotion(page, { status: 'not_shared' });
-  await page.getByRole('button', { name: 'Check connection' }).click();
+  await page.getByRole('button', { name: 'Check connection to Notion' }).click();
   await expect(page.getByText(/can’t see your 2027 Planner page/)).toBeVisible();
   await page.screenshot({ path: `playwright-report/screens/connections-${info.project.name}.png` });
 });
@@ -323,6 +331,7 @@ test('every API route refuses other sites and answers this laptop', async ({ req
   const outside: Record<string, string>[] = [{ host: 'planner.example.com' }, { 'sec-fetch-site': 'cross-site' }];
   for (const headers of outside) {
     expect((await request.get('/api/notion', { headers })).status()).toBe(403);
+    expect((await request.get('/api/instagram', { headers })).status()).toBe(403);
     expect((await request.post('/api/metadata/link', { headers, data: {} })).status()).toBe(403);
     expect((await request.post('/api/metadata/paper', { headers, data: {} })).status()).toBe(403);
   }
@@ -382,4 +391,53 @@ test('runs a 25 minute focus session and logs it', async ({ page }, info) => {
   await clock.getByRole('button', { name: 'Log session and reset timer' }).click();
   await clock.getByRole('button', { name: '25 minutes' }).click(); // back to the task's own estimate
   await expect(clock).toContainText('35:00');
+});
+
+test('shows live Instagram and Notion in the two content cards', async ({ page }, info) => {
+  const account = (username: string) => ({
+    status: 'ok' as const, username, followers: 12400, postCount: 87,
+    posts: [1, 2, 3].map((n) => ({
+      id: `${username}${n}`, caption: `Test post ${n}`, url: `https://www.instagram.com/p/${n}/`, postedAt: '',
+      picture: `https://test.cdninstagram.com/${n}.jpg`, likes: 1, comments: 0,
+    })),
+  });
+  await page.route('https://test.cdninstagram.com/**', (r) => r.fulfill({ path: 'public/backgrounds/trinity-sunrise.webp' }));
+  await mockInstagram(page, { main: account('test.tech'), chess: { status: 'bad_key' }, brewnova: account('test.brew') });
+  await mockNotion(page, {
+    status: 'ok',
+    data: { feed: [], papers: [], projects: [], notes: [], brand: [], missing: [],
+      brewnova: [{ id: 'b', title: 'Test board', detail: '', url: 'https://example.com/b' }] },
+  });
+  for (const path of ['/', '/content']) {
+    await page.goto(path);
+    const mine = page.getByRole('region', { name: 'My content', exact: true });
+    const brew = page.getByRole('region', { name: 'BrewNova', exact: true });
+    await expect(mine).toContainText('@test.tech');
+    await expect(mine).toContainText('12.4k followers', { ignoreCase: true });
+    await expect(mine).toContainText('didn’t accept the token');
+    await expect(mine.getByRole('link', { name: 'Tech, AI and lifestyle' })).toHaveAttribute('href', 'https://www.instagram.com/test.tech/');
+    await expect(mine).toContainText('LinkedIn');
+    await expect(brew).toContainText('@test.brew');
+    await expect(brew.getByRole('link', { name: 'Test board' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await mine.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `playwright-report/screens/content-${path === '/' ? 'home' : 'page'}-${info.project.name}.png` });
+    if (info.project.name.startsWith('mobile')) {
+      await brew.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await page.screenshot({ path: `playwright-report/screens/content-brew-${path === '/' ? 'home' : 'page'}.png` });
+    }
+  }
+  await mockInstagram(page, { main: { status: 'unavailable' }, chess: { status: 'unavailable' }, brewnova: { status: 'unavailable' } });
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'My content', exact: true })).toContainText('Showing the last copy.');
+  await expect(page.getByRole('region', { name: 'My content', exact: true })).toContainText('@test.tech');
+});
+
+test('checks the Instagram connection from settings', async ({ page }, info) => {
+  await page.goto('/settings#connections');
+  await mockInstagram(page, { ...NO_INSTAGRAM, main: { status: 'ok', username: 'test.tech', followers: 1, postCount: 0, posts: [] } });
+  await page.getByRole('button', { name: 'Check connection to Instagram' }).click();
+  await expect(page.getByText('Connected as @test.tech.')).toBeVisible();
+  await page.screenshot({ path: `playwright-report/screens/connections-instagram-${info.project.name}.png` });
 });

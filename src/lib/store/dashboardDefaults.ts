@@ -2,9 +2,9 @@ import type { ChessDriveLink, CourseTrack, QuickLink } from '@/lib/schemas';
 
 /** An empty url renders as "Add link" on the card. */
 export const DEFAULT_QUICK_LINKS: QuickLink[] = [
-  { id: 'ql-instagram-1', label: 'Instagram 1', url: '', group: 'content' },
-  { id: 'ql-instagram-2', label: 'Instagram 2', url: '', group: 'content' },
-  { id: 'ql-instagram-3', label: 'Instagram 3', url: '', group: 'content' },
+  { id: 'ql-instagram-1', label: 'Tech, AI and lifestyle', url: '', group: 'content' },
+  { id: 'ql-instagram-2', label: 'Chess', url: '', group: 'content' },
+  { id: 'ql-instagram-3', label: 'BrewNova Instagram', url: '', group: 'content' },
   { id: 'ql-youtube', label: 'YouTube', url: '', group: 'content' },
   { id: 'ql-linkedin', label: 'LinkedIn', url: '', group: 'content' },
   {
@@ -15,7 +15,7 @@ export const DEFAULT_QUICK_LINKS: QuickLink[] = [
   },
   {
     id: 'ql-notion-brewnova',
-    label: 'BrewNova',
+    label: 'BrewNova in Notion',
     url: 'https://app.notion.com/p/3355152ff96f80a086d6f5c2351c56ec',
     group: 'content',
   },

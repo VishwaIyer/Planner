@@ -1,11 +1,11 @@
 'use client';
 
-import { Bot, Clapperboard, Code2, Crown, GraduationCap, NotebookText, Pencil } from 'lucide-react';
+import { Bot, Code2, Crown, GraduationCap, NotebookText, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { getNextRoadmapSteps, getRoadmapProgress } from '@/lib/domain/dayPlan';
 import { getDueChessMistakes } from '@/lib/domain/recall';
-import { CourseTrackSchema, type ContentStage, type CourseTrack } from '@/lib/schemas';
+import { CourseTrackSchema, type CourseTrack } from '@/lib/schemas';
 import { useNotion } from '@/lib/store/useNotion';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
 import { notionProblem } from './FeedCards';
@@ -148,62 +148,6 @@ function CoursesForm({ tracks, onDone }: { tracks: CourseTrack[]; onDone: () => 
         </form>
       )}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------- Content studio
-
-const STAGES: Array<{ value: ContentStage; label: string }> = [
-  { value: 'idea', label: 'Ideas' },
-  { value: 'script', label: 'Script' },
-  { value: 'shoot', label: 'Shoot' },
-  { value: 'edit', label: 'Edit' },
-  { value: 'scheduled', label: 'Scheduled' },
-  { value: 'published', label: 'Published' },
-];
-
-export function ContentCard({ className }: { className?: string }) {
-  const { state } = useSecondBrain();
-  const own = state.quickLinks.filter((l) => l.group === 'content');
-  const helpers = useLinks(['ql-claude', 'ql-gemini', 'ql-muse']);
-  const links = [...own, ...helpers];
-
-  return (
-    <Panel
-      title="Content studio"
-      icon={Clapperboard}
-      href="/content"
-      className={className}
-      action={<EditLinksButton links={links} title="Content studio" />}
-    >
-      <div className="grid grid-cols-2 gap-2">
-        {links.map((link) => (
-          <LinkTile key={link.id} link={link} />
-        ))}
-      </div>
-      <div className="mt-auto pt-4">
-        {state.contentItems.length === 0 ? (
-          <p className="text-[13px] text-muted">
-            No content in your pipeline yet.{' '}
-            <Link href="/content" className="dash-inline-link">
-              Add an idea
-            </Link>
-          </p>
-        ) : (
-          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
-            {STAGES.map((s) => {
-              const count = state.contentItems.filter((c) => c.stage === s.value).length;
-              return count > 0 ? (
-                <div key={s.value} className="flex gap-1.5">
-                  <dt>{s.label}</dt>
-                  <dd className="font-num text-text">{count}</dd>
-                </div>
-              ) : null;
-            })}
-          </dl>
-        )}
-      </div>
-    </Panel>
   );
 }
 

@@ -94,7 +94,7 @@ describe('readNotion', () => {
     expect(JSON.stringify(reply)).not.toContain('test-key');
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1].body)).filter.date.on_or_before).toBe('2027-01-01');
     await readNotion(new Date(now.getTime() + 60_000));
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 });
 
@@ -115,6 +115,21 @@ describe('requireOwner', () => {
 });
 
 describe('saved data upgrade', () => {
+  it('names the Instagram accounts, but keeps a name or link you changed', () => {
+    const fresh = createInitialSecondBrainState('2027-01-01T09:00:00Z');
+    const next = migrateState({
+      ...fresh, version: 4,
+      quickLinks: fresh.quickLinks.map((l) =>
+        l.id === 'ql-instagram-1' ? { ...l, label: 'Instagram 1', url: 'https://www.instagram.com/mine/' }
+          : l.id === 'ql-instagram-2' ? { ...l, label: 'My chess' }
+            : l.id === 'ql-tuf' ? { ...l, url: '' } : l),
+    });
+    const link = (id: string) => next.quickLinks.find((l) => l.id === id);
+    expect(link('ql-instagram-1')).toMatchObject({ label: 'Tech, AI and lifestyle', url: 'https://www.instagram.com/mine/' });
+    expect(link('ql-instagram-2')?.label).toBe('My chess');
+    expect(link('ql-tuf')?.url).toBe('');
+  });
+
   it('fills empty Notion links once and keeps your own choices', () => {
     const fresh = createInitialSecondBrainState('2027-01-01T09:00:00Z');
     const saved = {

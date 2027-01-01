@@ -31,7 +31,10 @@ export const NotionDataSchema = z.object({
   papers: z.array(LibraryItemSchema),
   projects: z.array(LibraryItemSchema),
   notes: z.array(LibraryItemSchema),
-  /** Databases the key can't see. */
+  /** What's inside the Personal Brand and BrewNova pages. */
+  brand: z.array(LibraryItemSchema).default([]),
+  brewnova: z.array(LibraryItemSchema).default([]),
+  /** Databases and pages the key can't see. */
   missing: z.array(z.string()),
 });
 export type NotionData = z.infer<typeof NotionDataSchema>;
@@ -109,4 +112,31 @@ export function parseLibrary(response: unknown, detailProperty: string): Library
       url: page.url,
     }),
   );
+}
+
+const ChildSchema = z.object({
+  id: z.string(),
+  last_edited_time: z.string().default(''),
+  child_page: z.object({ title: z.string() }).optional(),
+  child_database: z.object({ title: z.string() }).optional(),
+});
+
+/** The pages and databases directly inside a page, most recently edited first. */
+export function parseChildren(response: unknown): LibraryItem[] {
+  return QuerySchema.parse(response)
+    .results.flatMap((r) => {
+      const child = ChildSchema.safeParse(r);
+      const inner = child.success ? (child.data.child_page ?? child.data.child_database) : undefined;
+      return child.success && inner ? [{ ...child.data, title: inner.title }] : [];
+    })
+    .sort((a, b) => b.last_edited_time.localeCompare(a.last_edited_time))
+    .slice(0, 4)
+    .map((c) =>
+      LibraryItemSchema.parse({
+        id: c.id,
+        title: c.title.trim() || 'Untitled',
+        detail: '',
+        url: `https://app.notion.com/p/${c.id.replaceAll('-', '')}`,
+      }),
+    );
 }
