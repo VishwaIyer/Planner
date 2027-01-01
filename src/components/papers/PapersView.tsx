@@ -58,7 +58,7 @@ const FIVE_LINE_FIELDS: Array<{
 ];
 
 function addDaysToDateKey(dateKey: string, days: number): string {
-  const [y, m, d] = dateKey.split('-').map(Number);
+  const [y, m, d] = dateKey.split('-').map(Number) as [number, number, number];
   const dt = new Date(Date.UTC(y, m - 1, d + days));
   return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
     dt.getUTCDate()

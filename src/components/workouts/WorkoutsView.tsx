@@ -98,7 +98,7 @@ export function WorkoutsView() {
     const groups: WorkoutTemplate[][] = [[], [], [], [], [], [], []];
     for (const tpl of state.workoutTemplates) {
       if (tpl.weekday >= 0 && tpl.weekday <= 6) {
-        groups[tpl.weekday].push(tpl);
+        groups[tpl.weekday]!.push(tpl);
       }
     }
     return groups;
@@ -109,10 +109,10 @@ export function WorkoutsView() {
     const warnings: string[] = [];
     for (let day = 0; day < 7; day++) {
       const nextDay = (day + 1) % 7;
-      const curHasLeg = byWeekday[day].some((t) => t.isHardLeg);
-      const curHasRun = byWeekday[day].some((t) => t.isHardRun);
-      const nextHasLeg = byWeekday[nextDay].some((t) => t.isHardLeg);
-      const nextHasRun = byWeekday[nextDay].some((t) => t.isHardRun);
+      const curHasLeg = byWeekday[day]!.some((t) => t.isHardLeg);
+      const curHasRun = byWeekday[day]!.some((t) => t.isHardRun);
+      const nextHasLeg = byWeekday[nextDay]!.some((t) => t.isHardLeg);
+      const nextHasRun = byWeekday[nextDay]!.some((t) => t.isHardRun);
       if ((curHasLeg && nextHasRun) || (curHasRun && nextHasLeg)) {
         warnings.push(`${WEEKDAYS[day]} & ${WEEKDAYS[nextDay]}`);
       }
@@ -650,7 +650,7 @@ export function WorkoutsView() {
       ) : (
         <div className="mt-8 divide-y divide-[var(--hairline)] hairline-t hairline-b">
           {WEEKDAYS.map((dayName, dayIdx) => {
-            const sessions = byWeekday[dayIdx];
+            const sessions = byWeekday[dayIdx]!;
             return (
               <section
                 key={dayName}

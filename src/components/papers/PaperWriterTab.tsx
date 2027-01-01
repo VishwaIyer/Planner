@@ -143,7 +143,7 @@ export function PaperWriterTab() {
     };
     actions.upsertPaper(draft);
     setSelectedId(draft.id);
-    setActiveSectionId(initial.sections[0].id);
+    setActiveSectionId(initial.sections[0]!.id);
   }
 
   function updateDraft(patch: Partial<Paper>) {

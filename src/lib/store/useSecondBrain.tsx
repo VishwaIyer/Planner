@@ -336,7 +336,7 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
                   completedAt:
                     patch.status === 'done'
                       ? (patch.completedAt ?? t.completedAt ?? now)
-                      : patch.status && patch.status !== 'done'
+                      : patch.status
                         ? null
                         : t.completedAt,
                 }

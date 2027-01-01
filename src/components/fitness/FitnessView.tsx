@@ -35,8 +35,8 @@ function formatRunTime(totalSeconds: number): string {
 }
 
 function dayDiff(dateKeyA: string, dateKeyB: string): number {
-  const [ya, ma, da] = dateKeyA.split('-').map(Number);
-  const [yb, mb, db] = dateKeyB.split('-').map(Number);
+  const [ya, ma, da] = dateKeyA.split('-').map(Number) as [number, number, number];
+  const [yb, mb, db] = dateKeyB.split('-').map(Number) as [number, number, number];
   const a = Date.UTC(ya, ma - 1, da);
   const b = Date.UTC(yb, mb - 1, db);
   return Math.round((b - a) / 86_400_000);
@@ -60,8 +60,8 @@ function detectBackToBackLegRunWarnings(logs: FitnessLog[]): BackToBackWarning[]
   const warnings: BackToBackWarning[] = [];
 
   for (let i = 0; i < sortedDates.length - 1; i++) {
-    const d1 = sortedDates[i];
-    const d2 = sortedDates[i + 1];
+    const d1 = sortedDates[i]!;
+    const d2 = sortedDates[i + 1]!;
     if (dayDiff(d1, d2) !== 1) continue;
 
     const logs1 = byDate.get(d1) ?? [];
