@@ -1,7 +1,9 @@
 import { TaskSchema, type SecondBrainState, type Task } from '@/lib/schemas';
+import type { BrowserNote } from './fileProtocol';
 import { CURRENT_STATE_VERSION, readSavedState } from './migrate';
 
 const LOCAL_STORAGE_KEY = 'second-brain-2027-state-v1';
+const FILE_NOTE_KEY = 'second-brain-2027-file-note';
 const REJECTED_KEY = 'second-brain-2027-unreadable-copy';
 const IDB_DB_NAME = 'second-brain-2027-db';
 const IDB_STORE_NAME = 'snapshots';
@@ -129,7 +131,30 @@ function parseRaw(raw: string): unknown {
   }
 }
 
-/** IndexedDB first (larger quota), then localStorage. Unreadable data is set aside, never discarded. */
+const savedTime = (value: unknown): string => {
+  const at = (value as { updatedAt?: unknown } | null | undefined)?.updatedAt;
+  return typeof at === 'string' ? at : '';
+};
+
+/** What this browser last knew about the file on the laptop. */
+export function readFileNote(): BrowserNote | null {
+  try {
+    const note = JSON.parse(window.localStorage.getItem(FILE_NOTE_KEY) ?? 'null') as BrowserNote | null;
+    return note && typeof note.rev === 'string' ? { rev: note.rev, ahead: note.ahead === true } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeFileNote(note: BrowserNote): void {
+  try {
+    window.localStorage.setItem(FILE_NOTE_KEY, JSON.stringify(note));
+  } catch {
+    // Without a note, the next visit opens the file and keeps this browser's copy as a backup.
+  }
+}
+
+/** The newer of the IndexedDB and localStorage copies: closing the browser can cut IndexedDB short. Unreadable data is set aside, never discarded. */
 export async function loadPersistedState(): Promise<LoadResult> {
   if (typeof window === 'undefined') return { state: null, rejectedRaw: null, safeToSave: false };
 
@@ -138,6 +163,8 @@ export async function loadPersistedState(): Promise<LoadResult> {
   const candidates: Array<{ value: unknown; raw: string }> = [];
   if (fromIdb) candidates.push({ value: fromIdb, raw: JSON.stringify(fromIdb) });
   if (localRaw) candidates.push({ value: parseRaw(localRaw), raw: localRaw });
+
+  candidates.sort((a, b) => savedTime(b.value).localeCompare(savedTime(a.value)));
 
   let safeToSave = true;
   for (const { value, raw } of candidates) {

@@ -66,11 +66,18 @@ import {
   clearRejectedCopy,
   isFirebaseConfigured,
   loadPersistedState,
+  readFileNote,
   savePersistedState,
+  writeFileNote,
+  type LoadResult,
   type SyncStatus,
 } from './storage';
+import type { Backup } from './fileProtocol';
+import { FileSync, STARTING, type Change, type FileStatus, type Version } from './fileSync';
 
 const MAX_UNDO_STACK = 15;
+/** How often an open window looks for changes saved by another one. */
+const CHECK_EVERY_MS = 4000;
 
 export function makeId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -226,6 +233,14 @@ export interface SecondBrainContextValue {
   dismissUnreadableCopy: () => void;
   /** True when changes are held in memory only, to avoid overwriting data that couldn't be copied. */
   savingPaused: boolean;
+  /** The planner file on this laptop. */
+  file: {
+    status: FileStatus;
+    retry: () => void;
+    dismissNotice: () => void;
+    listBackups: () => Promise<Backup[]>;
+    readBackup: (name: string) => Promise<string>;
+  };
   actions: SecondBrainActions;
 }
 
@@ -238,12 +253,32 @@ interface PlanContext {
 const SecondBrainContext = createContext<SecondBrainContextValue | null>(null);
 
 export function SecondBrainProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<SecondBrainState>(() => createInitialSecondBrainState());
+  const [version, setVersion] = useState<Version>(() => ({ data: createInitialSecondBrainState(), seq: 0 }));
+  const state = version.data;
+  const seqRef = useRef(0);
+  /** Changes made before the saved planner has opened. They are made again on top of it. */
+  const earlyRef = useRef<Change[] | null>([]);
+  const openingRef = useRef<Promise<{ loaded: LoadResult; opened: SecondBrainState | null }> | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [unreadableCopy, setUnreadableCopy] = useState<string | null>(null);
   const [safeToSave, setSafeToSave] = useState(false);
   const undoStackRef = useRef<SecondBrainState[]>([]);
   const [undoDepth, setUndoDepth] = useState(0);
+  const [fileStatus, setFileStatus] = useState<FileStatus>(STARTING);
+  const [fileSync] = useState(
+    () =>
+      new FileSync({
+        show: (next) => {
+          // Undoing past another window's changes would throw them away.
+          undoStackRef.current = [];
+          setUndoDepth(0);
+          setVersion(next);
+        },
+        onStatus: setFileStatus,
+        readNote: readFileNote,
+        writeNote: writeFileNote,
+      }),
+  );
 
   const [syncStatus] = useState<SyncStatus>(() => ({
     mode: isFirebaseConfigured() ? 'firebase' : 'local',
@@ -255,9 +290,21 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     let active = true;
-    loadPersistedState().then((loaded) => {
+    // Kept between runs of this effect, so the planner is only opened once.
+    openingRef.current ??= loadPersistedState().then(async (loaded) => ({
+      loaded,
+      opened: await fileSync.open(loaded.state),
+    }));
+    void openingRef.current.then(({ loaded, opened }) => {
       if (!active) return;
-      if (loaded.state) setState(loaded.state);
+      const early = earlyRef.current ?? [];
+      earlyRef.current = null;
+      if (opened) {
+        setVersion({ data: early.reduce((data, change) => change(data), opened), seq: seqRef.current });
+        // Otherwise undo could go back to the blank planner shown while opening.
+        undoStackRef.current = [];
+        setUndoDepth(0);
+      }
       setUnreadableCopy(loaded.rejectedRaw);
       setSafeToSave(loaded.safeToSave);
       setHydrated(true);
@@ -265,12 +312,32 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
     return () => {
       active = false;
     };
-  }, []);
+  }, [fileSync]);
 
   useEffect(() => {
     if (!hydrated || !safeToSave) return;
-    void savePersistedState(state);
-  }, [state, hydrated, safeToSave]);
+    void savePersistedState(version.data);
+  }, [version, hydrated, safeToSave]);
+
+  useEffect(() => {
+    if (hydrated) fileSync.changed(version);
+  }, [version, hydrated, fileSync]);
+
+  useEffect(() => {
+    if (!hydrated || fileStatus.mode !== 'on') return;
+    const check = () => {
+      if (document.visibilityState === 'visible') void fileSync.check();
+      else void fileSync.save();
+    };
+    const timer = setInterval(() => document.visibilityState === 'visible' && check(), CHECK_EVERY_MS);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('focus', check);
+    };
+  }, [hydrated, fileStatus.mode, fileSync]);
 
   const dismissUnreadableCopy = useCallback(() => {
     clearRejectedCopy();
@@ -279,17 +346,21 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const mutate = useCallback((updater: (prev: SecondBrainState) => SecondBrainState) => {
-    setState((prev) => {
+    const change = (prev: SecondBrainState) => {
       const next = updater(prev);
-      if (next === prev) return prev;
-      undoStackRef.current = [...undoStackRef.current.slice(-(MAX_UNDO_STACK - 1)), prev];
+      return next === prev ? prev : { ...next, updatedAt: new Date().toISOString() };
+    };
+    const seq = ++seqRef.current;
+    fileSync.record(seq, change);
+    earlyRef.current?.push(change);
+    setVersion((prev) => {
+      const data = change(prev.data);
+      if (data === prev.data) return prev;
+      undoStackRef.current = [...undoStackRef.current.slice(-(MAX_UNDO_STACK - 1)), prev.data];
       setUndoDepth(undoStackRef.current.length);
-      return {
-        ...next,
-        updatedAt: new Date().toISOString(),
-      };
+      return { data, seq };
     });
-  }, []);
+  }, [fileSync]);
 
   const actions = useMemo<SecondBrainActions>(() => {
     /** Changes the plans and tasks together, so a day and its tasks can never disagree. */
@@ -315,7 +386,11 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
         if (!previous) return;
         undoStackRef.current = stack.slice(0, -1);
         setUndoDepth(undoStackRef.current.length);
-        setState(previous);
+        // Stamped as a new change, so the undone version counts as the latest one.
+        const undone = { ...previous, updatedAt: new Date().toISOString() };
+        const seq = ++seqRef.current;
+        fileSync.record(seq, () => undone);
+        setVersion({ data: undone, seq });
       },
 
       exportJson: () => exportStateToJson(state),
@@ -325,11 +400,13 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
       restoreJson: (rawJson) => {
         const parsed = importStateFromJson(rawJson);
         if (!parsed.ok) return parsed;
+        fileSync.keepBeforeNextSave('before-restore');
         mutate(() => parsed.state);
         return { ok: true };
       },
 
       resetToDefaults: () => {
+        fileSync.keepBeforeNextSave('before-restore');
         mutate(() => createInitialSecondBrainState());
       },
 
@@ -1076,7 +1153,18 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
         mutate((prev) => ({ ...prev, backlinks: prev.backlinks.filter((x) => x.id !== id) }));
       },
     };
-  }, [mutate, state]);
+  }, [mutate, state, fileSync]);
+
+  const file = useMemo(
+    () => ({
+      status: fileStatus,
+      retry: () => void fileSync.check(),
+      dismissNotice: () => fileSync.dismissNotice(),
+      listBackups: () => fileSync.listBackups(),
+      readBackup: (name: string) => fileSync.readBackup(name),
+    }),
+    [fileStatus, fileSync],
+  );
 
   const value = useMemo<SecondBrainContextValue>(
     () => ({
@@ -1086,10 +1174,11 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
       syncStatus,
       unreadableCopy,
       dismissUnreadableCopy,
-      savingPaused: hydrated && !safeToSave,
+      savingPaused: hydrated && !safeToSave && fileStatus.mode !== 'on',
+      file,
       actions,
     }),
-    [state, hydrated, undoDepth, syncStatus, unreadableCopy, dismissUnreadableCopy, safeToSave, actions]
+    [state, hydrated, undoDepth, syncStatus, unreadableCopy, dismissUnreadableCopy, safeToSave, file, fileStatus.mode, actions]
   );
 
   return <SecondBrainContext.Provider value={value}>{children}</SecondBrainContext.Provider>;

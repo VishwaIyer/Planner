@@ -214,7 +214,8 @@ My roadmaps and guides are on my laptop as HTML, PDF, Word and Markdown files. I
 ## 8. Technical requirements
 
 - Next.js App Router, strict TypeScript, Tailwind, accessible headless components. Check current stable versions with Context7.
-- Firebase Authentication with Google sign-in and Cloud Firestore with offline persistence, so laptop and phone stay in sync.
+- Used on one laptop, with no cloud: every change is saved to `Planner data/planner.json` in the user folder, with daily backups and Restore in Settings. A desktop icon starts it.
+- Later, if I want it on my phone: Firebase Authentication with Google sign-in and Cloud Firestore with offline persistence.
 - **Private to me.** Security rules allow only my user ID. Test that a different account and a signed-out visitor are both refused. Set `noindex`.
 - No secrets in client code or in git. Supply `.env.example`.
 - Stay on free tiers. Tell me before using anything that needs a paid plan. Files stay in Drive, so don't add file storage.
