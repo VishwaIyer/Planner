@@ -77,13 +77,13 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
             <p className="mt-1 font-num text-[13px] text-muted">{props.dayOfYearLabel}</p>
         </header>
 
-        <div className="dash-panel grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:flex sm:gap-x-8">
+        <div className="dash-panel grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 xl:flex xl:gap-x-8">
         <LiveClock dateCaption={props.dateCaption} />
-        <div className="sm:order-last">
+        <div className="xl:order-last">
           <DayRing done={score.done} total={score.total} />
         </div>
         <Horizon
-          className="col-span-2 sm:flex-1"
+          className="col-span-2 xl:flex-1"
           now={now}
           focusedMinutesToday={props.focusedMinutesToday}
           capacityMinutes={props.capacityMinutes}
