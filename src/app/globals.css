@@ -36,6 +36,14 @@ body {
   overflow-x: clip;
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #a8713f transparent;
+}
+html {
+  scrollbar-color: #a8713f var(--ink);
+}
+
 /* Every page: morning light falling from the top, settling into warm brown. */
 .warm-page {
   background: linear-gradient(180deg, #5e3511 0, #42270f 420px, #2e1c0e 1100px) no-repeat var(--ink);
