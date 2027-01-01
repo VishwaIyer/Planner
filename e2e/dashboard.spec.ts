@@ -34,7 +34,7 @@ async function openWith(page: Page, roadmaps: Roadmap[], patch: (s: SecondBrainS
 const dublinToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin' }).format(new Date());
 
 /** One habit, already done today, so the sun is fully up. */
-const sunUp = (scene: 'art' | 'sunset') => (s: SecondBrainState): SecondBrainState => ({
+const sunUp = (scene: 'sunrise' | 'art' | 'sunset') => (s: SecondBrainState): SecondBrainState => ({
   ...s,
   settings: { ...s.settings, dashboardBackground: scene },
   habits: [{ id: 'h1', title: 'Test habit', weekdays: [0, 1, 2, 3, 4, 5, 6], archived: false, createdAt: NOW }],
@@ -218,38 +218,26 @@ test('shows unreadable saved data instead of replacing it silently', async ({ pa
     page.getByText("Some saved data couldn't be read."))).toBeVisible();
 });
 
-for (const [scene, patch] of [
-  ['night', undefined],
-  ['full sun', sunUp('art')],
-  ['full sunset', sunUp('sunset')],
-] as const)
-test(`stays readable over the artwork at ${scene} and keeps the sidebar in place`, async ({ page }, info) => {
-  await openWith(page, [], patch);
-  await expect(page.getByTestId('backdrop')).toHaveAttribute('data-light', patch ? '1.00' : '0.00');
-  await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
-  // Hide the text, photograph what is behind it, and compare the brightest patch with the text colour.
-  const texts = await page.locator('.dash-hero').evaluate((hero) =>
-    [...hero.querySelectorAll<HTMLElement>('*')]
+/** Photographs what is behind each visible piece of text and compares its brightest (or darkest) pixel with the text colour. */
+async function contrast(page: Page, selector: string) {
+  const texts = await page.locator(selector).evaluateAll((roots) =>
+    roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>('*')])
       .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()))
       .map((el) => {
         // Measure the words themselves, not the full-width block they sit in.
         const range = document.createRange();
         range.selectNodeContents(el);
         const b = range.getBoundingClientRect();
-        return { text: el.textContent, color: getComputedStyle(el).color, size: parseFloat(getComputedStyle(el).fontSize),
+        const clear = [[b.left + 1, b.top + 1], [b.right - 1, b.bottom - 1], [b.left + b.width / 2, b.top + b.height / 2]]
+          .every(([x, y]) => { const hit = document.elementFromPoint(x!, y!); return !!hit && (hit.contains(el) || el.contains(hit)); });
+        return { text: el.textContent, clear, color: getComputedStyle(el).color, size: parseFloat(getComputedStyle(el).fontSize),
           box: { x: b.x, y: b.y, width: b.width, height: b.height } };
-      }),
-  );
-  await page.screenshot({ path: `playwright-report/screens/light-${scene.replace(' ', '-')}-${info.project.name}.png` });
-  await page.addStyleTag({ content: '.dash-hero { opacity: 0 } canvas { display: none }' });
-  await page.addStyleTag({ content: '.dash-backdrop-light { animation: none !important; opacity: 1 !important }' });
-  // The picture drifts, so measure both ends of the movement.
-  const ratios = [];
-  for (const delay of ['0s', '-48s']) {
-  await page.addStyleTag({ content: `.dash-backdrop-image { animation-delay: ${delay} !important; animation-play-state: paused !important }` });
-  await page.waitForTimeout(100);
+      })
+      .filter((t) => t.clear));
+  const hide = await page.addStyleTag({ content: 'main * { color: transparent !important; border-color: transparent !important; text-decoration: none !important; transition: none !important } main svg, canvas { visibility: hidden }' });
   const shot = (await page.screenshot()).toString('base64');
-  ratios.push(...await page.evaluate(async ({ shot, texts }) => {
+  await hide.evaluate((el) => (el as Element).remove());
+  return await page.evaluate(async ({ shot, texts }) => {
     const image = new Image();
     image.src = `data:image/png;base64,${shot}`;
     await image.decode();
@@ -276,10 +264,36 @@ test(`stays readable over the artwork at ${scene} and keeps the sidebar in place
       }
       return { text: t.text, needed: t.size >= 24 ? 3 : 4.5, worst: Math.round(worst * 100) / 100 };
     });
-  }, { shot, texts }));
+  }, { shot, texts });
+}
+
+for (const [scene, patch] of [
+  ['first light', undefined],
+  ['full sunrise', sunUp('sunrise')],
+  ['full night art', sunUp('art')],
+  ['full sunset', sunUp('sunset')],
+] as const)
+test(`stays readable over the artwork at ${scene} and keeps the sidebar in place`, async ({ page }, info) => {
+  await openWith(page, [], patch);
+  await expect(page.getByTestId('backdrop')).toHaveAttribute('data-light', patch ? '1.00' : '0.00');
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
+  await page.screenshot({ path: `playwright-report/screens/light-${scene.replaceAll(' ', '-')}-${info.project.name}.png` });
+  await page.addStyleTag({ content: '.dash-backdrop-light { animation: none !important; opacity: 1 !important }' });
+  // The picture drifts, so measure both ends of the movement.
+  const ratios = [];
+  for (const delay of ['0s', '-30s']) {
+    await page.addStyleTag({ content: `.dash-backdrop-image { animation-delay: ${delay} !important; animation-play-state: paused !important }` });
+    await page.waitForTimeout(100);
+    ratios.push(...await contrast(page, '.dash-hero'));
   }
-  console.log(info.project.name, scene, JSON.stringify(ratios.map((r) => [r.text, r.worst])));
-  expect(ratios.length).toBeGreaterThan(10);
+  // Cards scroll across the sun, so check them there too.
+  for (const y of [350, 800, 1300]) {
+    await page.evaluate((top) => scrollTo(0, top), y);
+    await page.waitForTimeout(50);
+    ratios.push(...await contrast(page, '.dash-panel'));
+  }
+  console.log(info.project.name, scene, JSON.stringify(ratios.slice(0, 20).map((r) => [r.text, r.worst])), 'lowest', Math.min(...ratios.map((r) => r.worst)));
+  expect(ratios.length).toBeGreaterThan(30);
   expect(ratios.filter((r) => r.worst < r.needed)).toEqual([]);
 
   if (info.project.name.startsWith('desktop')) {

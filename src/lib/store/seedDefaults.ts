@@ -329,7 +329,7 @@ export function createInitialSecondBrainState(nowIso: string = new Date().toISOS
       },
       todayLayout: 'dashboard',
       dashboardHeading: 'Veni Vidi Vici',
-      dashboardBackground: 'art',
+      dashboardBackground: 'sunrise',
       customBackgroundUrl: '',
       hideBudgetAmounts: false,
       defaultEurInrRate: 90,

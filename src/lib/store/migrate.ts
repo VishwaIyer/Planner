@@ -1,7 +1,7 @@
 import type { SecondBrainState } from '@/lib/schemas';
 import { DEFAULT_CHESS_LINKS, DEFAULT_COURSE_TRACKS, DEFAULT_QUICK_LINKS } from './dashboardDefaults';
 
-export const CURRENT_STATE_VERSION = 3;
+export const CURRENT_STATE_VERSION = 4;
 
 function addMissing<T extends { id: string }>(existing: T[], defaults: T[]): T[] {
   const ids = new Set(existing.map((x) => x.id));
@@ -13,13 +13,17 @@ function addMissing<T extends { id: string }>(existing: T[], defaults: T[]): T[]
  * Version 2 adds the dashboard: it becomes the home layout once (the choice is then yours),
  * and the starting links and course platforms are added without touching anything already saved.
  * Version 3 fills in the Notion database links, unless you have already added your own.
+ * Version 4 swaps the old default night background for the golden sunrise, once.
  */
 export function migrateState(state: SecondBrainState): SecondBrainState {
   if (state.version >= CURRENT_STATE_VERSION) return state;
+  const settings = { ...state.settings };
+  if (state.version < 2) settings.todayLayout = 'dashboard';
+  if (settings.dashboardBackground === 'art') settings.dashboardBackground = 'sunrise';
   return {
     ...state,
     version: CURRENT_STATE_VERSION,
-    settings: state.version < 2 ? { ...state.settings, todayLayout: 'dashboard' } : state.settings,
+    settings,
     quickLinks: addMissing(state.quickLinks, DEFAULT_QUICK_LINKS).map((link) =>
       link.url === '' ? { ...link, url: DEFAULT_QUICK_LINKS.find((d) => d.id === link.id)?.url ?? '' } : link,
     ),

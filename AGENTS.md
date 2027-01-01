@@ -23,9 +23,10 @@ Read `PRD.md` at the start of every phase. The earlier Ember 27 specification is
 
 ### Dashboard exception (home screen only)
 Vishwa approved a live card dashboard as the default Today layout. It applies to `/` with `todayLayout: 'dashboard'`; every other page keeps the rules above.
-- Cards, a dark artwork background (Shiva, Krishna, Karna) and drifting embers are allowed here.
-- Panels are smoked and near-opaque. No `backdrop-filter`. Shared styles are the `dash-*` classes in `globals.css`.
-- The background brightens from night to sunrise as today's tasks and habits are finished. The day ring says what is ahead instead of showing 0%.
+- Cards, a bright artwork background (Shiva, Krishna, Karna; golden sunrise by default) and drifting embers are allowed here.
+- Keep it lively: the picture opens bright, with the figures visible above the cards. Vishwa asked for this; do not darken it.
+- Panels are warm smoke and near-opaque. No `backdrop-filter`. Shared styles are the `dash-*` classes in `globals.css`.
+- The background brightens from first light to full sun as today's tasks and habits are finished. The day ring says what is ahead instead of showing 0%.
 - The background pauses when the tab is hidden and stays still under reduced motion.
 - Text placed directly on the artwork must still meet AA at the brightest point of the image.
 - Cards show real data or an empty state. Never sample data.

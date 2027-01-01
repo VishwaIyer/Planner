@@ -3,12 +3,13 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Settings } from '@/lib/schemas';
 
-const ART: Record<'art' | 'sunset', string> = {
+const ART: Record<'sunrise' | 'art' | 'sunset', string> = {
+  sunrise: '/backgrounds/trinity-sunrise.webp',
   art: '/backgrounds/trinity-flame.webp',
   sunset: '/backgrounds/trinity-sunset.webp',
 };
 
-const EMBER_COUNT = 36;
+const EMBER_COUNT = 70;
 const FRAME_MS = 1000 / 30;
 
 interface Ember {
@@ -24,8 +25,8 @@ function spawn(width: number, height: number, anywhere: boolean): Ember {
   return {
     x: Math.random() * width,
     y: anywhere ? Math.random() * height : height + 8,
-    size: 0.6 + Math.random() * 1.6,
-    speed: 8 + Math.random() * 20,
+    size: 0.8 + Math.random() * 1.9,
+    speed: 12 + Math.random() * 30,
     sway: 6 + Math.random() * 16,
     phase: Math.random() * Math.PI * 2,
   };
@@ -62,12 +63,12 @@ function EmberCanvas() {
       const dt = last ? Math.min(0.1, (time - last) / 1000) : 0;
       last = time;
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = '#FF7A1A';
       embers.forEach((e, i) => {
         e.y -= e.speed * dt;
         if (e.y < -8) embers[i] = spawn(width, height, false);
-        const flicker = 0.35 + 0.3 * Math.sin(time / 420 + e.phase);
+        const flicker = 0.55 + 0.35 * Math.sin(time / 420 + e.phase);
         ctx.globalAlpha = flicker * Math.min(1, Math.max(0, e.y / (height * 0.45)));
+        ctx.fillStyle = i % 3 ? '#FFC870' : '#FF8A2A';
         ctx.beginPath();
         ctx.arc(e.x + Math.sin(time / 1900 + e.phase) * e.sway, e.y, e.size, 0, Math.PI * 2);
         ctx.fill();
@@ -99,7 +100,7 @@ function EmberCanvas() {
   return <canvas ref={ref} className="absolute inset-0 h-full w-full" />;
 }
 
-/** `light` runs from 0 (night, nothing finished) to 1 (sun fully up, everything finished). */
+/** `light` runs from 0 (first light, nothing finished) to 1 (full sun, everything finished). */
 export function LiveBackdrop({ settings, light }: { settings: Settings; light: number }) {
   const { dashboardBackground: kind, customBackgroundUrl } = settings;
   if (kind === 'plain') return null;
@@ -115,12 +116,13 @@ export function LiveBackdrop({ settings, light }: { settings: Settings; light: n
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
     >
       {src && (
-        <div className="dash-backdrop-image absolute inset-0">
+        <div className="dash-backdrop-image absolute inset-x-0 top-0">
           {/* eslint-disable-next-line @next/next/no-img-element -- may be any address the owner enters */}
           <img src={src} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
           {/* The same picture added to itself: the sun and sky brighten, the silhouettes stay black. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt="" referrerPolicy="no-referrer" className="dash-backdrop-bright absolute inset-0 h-full w-full object-cover" />
+          {kind === 'sunrise' && <div className="dash-backdrop-rays" />}
         </div>
       )}
       <div className="dash-backdrop-night absolute inset-0" />

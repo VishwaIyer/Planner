@@ -90,8 +90,11 @@ body {
 /* Dashboard only: smoked panels over the live background. No backdrop blur, it stutters over motion. */
 @layer components {
   .dash-panel {
-    background: linear-gradient(180deg, rgba(20, 17, 15, 0.9), rgba(11, 9, 8, 0.92));
-    border: 1px solid rgba(243, 236, 228, 0.11);
+    /* Warm smoke; the lighter grey keeps small text readable when the sun is behind a card. */
+    --muted: #cdbfae;
+    --color-muted: #cdbfae;
+    background: linear-gradient(180deg, rgba(46, 30, 18, 0.88), rgba(30, 19, 11, 0.9));
+    border: 1px solid rgba(255, 214, 160, 0.22);
     border-radius: 14px;
     box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
   }
@@ -302,14 +305,25 @@ body {
     background: rgba(255, 122, 26, 0.07);
   }
 
-  .dash-backdrop-image img {
-    object-position: 50% 20%;
-  }
+  /* On phones the picture fills the top of the screen, centred on Shiva and the sun. */
   .dash-backdrop-image {
+    height: 72%;
     transform: scale(1.06);
-    animation: dash-drift 48s ease-in-out infinite alternate;
+    transform-origin: 50% 0;
+    animation: dash-drift 30s ease-in-out infinite alternate;
   }
-  /* --day-light: 0 is night, 1 is every task and habit finished. */
+  .dash-backdrop-image img {
+    object-position: var(--focus-phone, 50%) 0;
+  }
+  @media (min-width: 768px) {
+    .dash-backdrop-image {
+      height: 100%;
+    }
+    .dash-backdrop-image img {
+      object-position: 50% 20%;
+    }
+  }
+  /* --day-light: 0 is first light, 1 is every task and habit finished. */
   .dash-backdrop-bright,
   .dash-backdrop-night,
   .dash-backdrop-dawn {
@@ -320,8 +334,8 @@ body {
     opacity: calc(var(--day-light) * var(--sun-gain, 0.7));
   }
   .dash-backdrop-night {
-    background: var(--ink);
-    opacity: calc((1 - var(--day-light)) * 0.74);
+    background: var(--night-color, var(--ink));
+    opacity: calc((1 - var(--day-light)) * var(--night, 0.3));
   }
   .dash-backdrop-dawn {
     background: radial-gradient(46% 52% at var(--sun-x, 50%) 24%, rgba(255, 140, 50, 0.12), transparent 72%);
@@ -329,26 +343,54 @@ body {
     opacity: var(--day-light);
     transform: translate3d(0, calc((1 - var(--day-light)) * 55%), 0);
   }
+  [data-scene='sunrise'] {
+    --sun-x: 50%;
+    --focus-phone: 74%;
+    --night: 0.12;
+    --night-color: #6b2c08;
+    --sun-gain: 0.2;
+    background: #1f1108;
+  }
   [data-scene='sunset'] {
     --sun-x: 80%;
-    --shade-right: 0.52; /* The sun sits behind the day ring. */
-    --sun-gain: 0.12; /* Already bright: more would wash out the hour labels over the snow. */
+    --shade-right: 0.52;
+    --sun-gain: 0.12; /* Already bright: more would wash out the text over the snow. */
+  }
+  @media (min-width: 768px) {
+    [data-scene='sunrise'] {
+      --sun-x: 67%;
+    }
   }
   .dash-backdrop-light {
-    background: radial-gradient(60% 50% at 50% 22%, rgba(255, 122, 26, 0.16), transparent 70%);
-    animation: dash-breathe 9s ease-in-out infinite alternate;
+    background: radial-gradient(60% 50% at var(--sun-x, 50%) 20%, rgba(255, 170, 70, 0.2), transparent 70%);
+    animation: dash-breathe 6s ease-in-out infinite alternate;
+  }
+  /* Slow sunbeams turning around the sun. */
+  .dash-backdrop-rays {
+    position: absolute;
+    left: var(--sun-x);
+    top: 18.5%;
+    height: 150vmax;
+    width: 150vmax;
+    margin: -75vmax 0 0 -75vmax;
+    background: repeating-conic-gradient(rgba(255, 226, 150, 0.2) 0deg, transparent 7deg 15deg, rgba(255, 226, 150, 0.2) 24deg);
+    mask-image: radial-gradient(circle, transparent 9%, #000 13%, transparent 52%);
+    mix-blend-mode: screen;
+    animation: dash-rays 140s linear infinite;
   }
   .dash-backdrop-shade {
     background:
       linear-gradient(90deg, rgba(11, 9, 8, 0.72), rgba(11, 9, 8, 0.1) 55%, rgba(11, 9, 8, var(--shade-right, 0.35))),
       linear-gradient(180deg, rgba(11, 9, 8, 0.32), rgba(11, 9, 8, 0.28) 35%, rgba(11, 9, 8, 0.6));
   }
-  /* On phones the heading runs across the brightest part of the picture. */
+  /* Warm shadow only where the heading sits, so the rest of the sky stays bright. */
+  [data-scene='sunrise'] .dash-backdrop-shade {
+    background: radial-gradient(52% 46% at 26% 12%, rgba(44, 18, 5, 0.84) 30%, rgba(44, 18, 5, 0.55) 62%, transparent);
+  }
   @media (max-width: 767px) {
-    .dash-backdrop-shade {
-      background:
-        linear-gradient(180deg, rgba(11, 9, 8, 0.42), rgba(11, 9, 8, 0.3) 45%, rgba(11, 9, 8, 0.5)),
-        linear-gradient(90deg, rgba(11, 9, 8, 0.45), rgba(11, 9, 8, 0.25));
+    .dash-backdrop-shade,
+    [data-scene='sunrise'] .dash-backdrop-shade {
+      background: linear-gradient(180deg, transparent 22%, rgba(31, 17, 8, 0.72) 40%, rgba(31, 17, 8, 0.86) 56%, #1f1108 71%);
     }
   }
 }
@@ -367,6 +409,12 @@ body {
   }
 }
 
+@keyframes dash-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @keyframes dash-breathe {
   from {
     opacity: 0.45;
@@ -378,6 +426,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .dash-backdrop-image,
+  .dash-backdrop-rays,
   .dash-backdrop-light {
     animation: none;
   }

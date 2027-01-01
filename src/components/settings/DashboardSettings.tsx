@@ -8,6 +8,7 @@ import { refreshNotion, useNotion } from '@/lib/store/useNotion';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
 
 const BACKGROUNDS: Array<{ value: Settings['dashboardBackground']; label: string }> = [
+  { value: 'sunrise', label: 'Shiva, Krishna, Karna: golden sunrise' },
   { value: 'art', label: 'Shiva, Krishna, Karna: night' },
   { value: 'sunset', label: 'Shiva, Krishna, Karna: sunset' },
   { value: 'custom', label: 'My own image' },

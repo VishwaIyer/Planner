@@ -194,6 +194,16 @@ describe('saved data', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it('moves the old default background to the sunrise once, and keeps any other choice', () => {
+    const saved = (version: number, dashboardBackground: 'art' | 'sunset') => {
+      const s = createInitialSecondBrainState(NOW);
+      return migrateState({ ...s, version, settings: { ...s.settings, dashboardBackground } }).settings.dashboardBackground;
+    };
+    expect(saved(3, 'art')).toBe('sunrise');
+    expect(saved(3, 'sunset')).toBe('sunset');
+    expect(saved(4, 'art')).toBe('art');
+  });
+
   it('upgrades version 1 data without losing anything', async () => {
     store.set('second-brain-2027-state-v1', JSON.stringify(versionOneData()));
     const res = await loadPersistedState();

@@ -69,28 +69,28 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
     <div className="relative flex-1">
       <LiveBackdrop settings={state.settings} light={score.ratio} />
       <div className="relative z-10 mx-auto w-full max-w-[1480px] px-4 pb-14 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-        <div className="dash-hero">
-        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-          <div className="min-w-0">
+        <div className="dash-hero flex min-h-[66svh] flex-col justify-end gap-6 md:min-h-[54svh] md:justify-between">
+        <header>
             <p className="font-title-wide text-[clamp(2.3rem,5.4vw,4.5rem)] leading-none text-text">
               {state.settings.dashboardHeading}
             </p>
             <h1 className="mt-4 text-lg text-text sm:text-xl">{props.sentence}</h1>
             <p className="mt-1 font-num text-[13px] text-muted">{props.dayOfYearLabel}</p>
-          </div>
-          <DayRing done={score.done} total={score.total} />
         </header>
 
+        <div className="dash-panel flex flex-col gap-x-8 gap-y-2 px-4 py-3 md:flex-row md:items-center">
         <Horizon
-          className="mt-6"
+          className="md:flex-1"
           now={now}
           focusedMinutesToday={props.focusedMinutesToday}
           capacityMinutes={props.capacityMinutes}
           activeTimerRunning={props.timerRunning}
         />
+        <DayRing done={score.done} total={score.total} />
+        </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
           <ClockCard
             className="xl:col-span-3"
             dateCaption={props.dateCaption}

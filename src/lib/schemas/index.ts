@@ -84,7 +84,7 @@ export const SettingsSchema = z.object({
   plannerWeights: PlannerWeightsSchema.default({}),
   todayLayout: z.enum(['dashboard', 'stage', 'split']).default('dashboard'),
   dashboardHeading: z.string().max(60).default('Veni Vidi Vici'),
-  dashboardBackground: z.enum(['art', 'sunset', 'custom', 'plain']).default('art'),
+  dashboardBackground: z.enum(['sunrise', 'art', 'sunset', 'custom', 'plain']).default('sunrise'),
   customBackgroundUrl: z.string().default(''),
   hideBudgetAmounts: z.boolean().default(false),
   defaultEurInrRate: z.number().positive().default(90),
