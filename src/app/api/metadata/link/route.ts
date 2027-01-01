@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { safeFetchText, validateSafeExternalUrl } from '@/lib/domain/ssrf';
+import { requireOwner } from '@/lib/server/requireOwner';
 
 const LinkRequestSchema = z.object({
   url: z.string().trim().min(4).max(2000),
@@ -17,6 +18,8 @@ function decodeBasicEntities(str: string): string {
 }
 
 export async function POST(request: NextRequest) {
+  const refused = requireOwner(request);
+  if (refused) return refused;
   let body: unknown;
   try {
     body = await request.json();

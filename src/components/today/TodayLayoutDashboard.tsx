@@ -8,10 +8,9 @@ import {
   CoursesCard,
   NotionCard,
 } from '@/components/dashboard/LinkCards';
+import { ConceptsCard, GyanCard } from '@/components/dashboard/FeedCards';
 import {
   ClockCard,
-  ConceptsCard,
-  GyanCard,
   HabitsFoodCard,
   TrainingCard,
 } from '@/components/dashboard/LifeCards';
@@ -95,8 +94,8 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
           />
           <PlannerCard className="md:row-span-2 xl:col-span-5 xl:row-span-1" layout={props} todayKey={todayKey} />
           <HabitsFoodCard className="xl:col-span-4" todayKey={todayKey} />
-          <GyanCard className="md:col-span-2 xl:col-span-6" />
-          <ConceptsCard className="md:col-span-2 xl:col-span-6" />
+          <GyanCard className="md:col-span-2 xl:col-span-6" todayKey={todayKey} />
+          <ConceptsCard className="md:col-span-2 xl:col-span-6" todayKey={todayKey} />
           <TrainingCard className="md:col-span-2 xl:col-span-7" todayKey={todayKey} />
           <ChessCard className="md:col-span-2 xl:col-span-5" todayKey={todayKey} />
           <CoursesCard className="xl:col-span-4" />

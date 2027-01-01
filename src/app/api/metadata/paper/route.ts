@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { safeFetchText, validateSafeExternalUrl } from '@/lib/domain/ssrf';
+import { requireOwner } from '@/lib/server/requireOwner';
 
 const PaperRequestSchema = z.object({
   query: z.string().trim().min(2).max(500),
@@ -35,6 +36,8 @@ function extractDoi(query: string): string | null {
 }
 
 export async function POST(request: NextRequest) {
+  const refused = requireOwner(request);
+  if (refused) return refused;
   let body: unknown;
   try {
     body = await request.json();

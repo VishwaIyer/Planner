@@ -6,7 +6,9 @@ import { useState, type FormEvent } from 'react';
 import { getNextRoadmapSteps, getRoadmapProgress } from '@/lib/domain/dayPlan';
 import { getDueChessMistakes } from '@/lib/domain/recall';
 import { CourseTrackSchema, type ContentStage, type CourseTrack } from '@/lib/schemas';
+import { useNotion } from '@/lib/store/useNotion';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
+import { notionProblem } from './FeedCards';
 import { DashDialog, EditLinksButton, LinkTile, normalizeUrl } from './links';
 import { EmptyNote, Panel } from './Panel';
 
@@ -304,6 +306,13 @@ export function ChessCard({ todayKey, className }: { todayKey: string; className
 export function NotionCard({ className }: { className?: string }) {
   const { state } = useSecondBrain();
   const links = state.quickLinks.filter((l) => l.group === 'notion');
+  const { status, data } = useNotion();
+  const groups = [
+    { name: 'Papers', items: data?.papers ?? [] },
+    { name: 'Projects', items: data?.projects ?? [] },
+    { name: 'Notes', items: data?.notes ?? [] },
+  ];
+  const problem = notionProblem(status);
   return (
     <Panel
       title="Papers, projects and notes"
@@ -317,15 +326,51 @@ export function NotionCard({ className }: { className?: string }) {
           <LinkTile key={link.id} link={link} />
         ))}
       </div>
-      <EmptyNote
-        action={
-          <Link href="/settings#connections" className="dash-secondary">
-            See connections
-          </Link>
-        }
-      >
-        The latest pages from each Notion database will be listed here once Notion is connected.
-      </EmptyNote>
+      {groups.every((g) => g.items.length === 0) ? (
+        status !== 'loading' && (
+          <EmptyNote
+            action={
+              problem && (
+                <Link href="/settings#connections" className="dash-secondary">
+                  See connections
+                </Link>
+              )
+            }
+          >
+            {problem ? `${problem} ` : ''}The latest pages from each Notion database are listed here.
+          </EmptyNote>
+        )
+      ) : (
+        <>
+          <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-3">
+            {groups.map((g) => (
+              <div key={g.name} className="min-w-0">
+                <h3 className="text-sm text-text">{g.name}</h3>
+                {g.items.length === 0 ? (
+                  <p className="mt-2 text-[13px] text-muted">Nothing here yet.</p>
+                ) : (
+                  <ul className="mt-1 divide-y divide-[rgba(243,236,228,0.08)]">
+                    {g.items.map((item) => (
+                      <li key={item.id}>
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex min-h-[44px] flex-col justify-center py-2 hover:underline hover:underline-offset-4"
+                        >
+                          <span className="truncate text-sm text-text">{item.title}</span>
+                          {item.detail && <span className="truncate text-[13px] text-muted">{item.detail}</span>}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+          {problem && <p className="mt-3 text-[13px] text-muted">{problem} Showing the last copy.</p>}
+        </>
+      )}
     </Panel>
   );
 }

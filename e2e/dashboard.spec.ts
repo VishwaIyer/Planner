@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { NotionReply } from '../src/lib/domain/notionFeed';
 import type { Roadmap } from '../src/lib/schemas';
 import { createInitialSecondBrainState } from '../src/lib/store/seedDefaults';
 
@@ -32,7 +33,12 @@ async function openWith(page: Page, roadmaps: Roadmap[]) {
 
 const problems = new WeakMap<Page, string[]>();
 
+/** Stands in for Notion, so tests never read the real workspace. */
+const mockNotion = (page: Page, reply: NotionReply) =>
+  page.route(/\/api\/notion/, (route) => route.fulfill({ json: reply }));
+
 test.beforeEach(async ({ page }) => {
+  await mockNotion(page, { status: 'not_connected' });
   const list: string[] = [];
   problems.set(page, list);
   page.on('console', (m) => m.type() === 'error' && list.push(m.text()));
@@ -272,4 +278,63 @@ test('captures the filled dashboard and settings for review', async ({ page }, i
   await page.goto('/settings#connections');
   await expect(page.getByRole('heading', { name: 'Connections' })).toBeVisible();
   await page.screenshot({ path: `playwright-report/screens/settings-${info.project.name}.png` });
+});
+
+test('shows Notion verses, concepts and pages, and keeps them when Notion is unreachable', async ({ page }, info) => {
+  const item = (kind: 'gita' | 'tech', dateKey: string) => ({
+    id: kind, kind, dateKey, title: `Test ${kind} title`, reference: `Test ${kind} reference`, original: 'परीक्षण मूल',
+    hindi: 'यह केवल परीक्षण का पाठ है, कोई श्लोक नहीं। '.repeat(8), english: 'Placeholder test text, not a verse. '.repeat(8),
+    explanation: 'Test explanation', sourceUrl: 'https://example.com/source',
+  });
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin' }).format(new Date());
+  await mockNotion(page, {
+    status: 'ok',
+    data: {
+      feed: [item('gita', today), item('tech', '2026-12-30')],
+      papers: [{ id: 'p', title: 'Test paper', detail: 'Reading', url: 'https://example.com/p' }],
+      projects: [], notes: [], missing: [],
+    },
+  });
+  await page.goto('/');
+  const gyan = page.getByRole('region', { name: 'Morning Gyan', exact: true });
+  await expect(gyan).toContainText('Test gita reference');
+  await expect(gyan).not.toContainText('from');
+  await expect(page.getByRole('region', { name: 'One concept a day' })).toContainText('from 30 December');
+  await expect(page.getByRole('link', { name: /Test paper/ })).toHaveAttribute('href', 'https://example.com/p');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await gyan.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `playwright-report/screens/notion-${info.project.name}.png`, fullPage: true });
+
+  await gyan.getByRole('button', { name: 'Read Bhagavad Gita in full' }).focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Test gita title' });
+  await expect(dialog).toContainText('Test explanation');
+  await expect(dialog.getByRole('link', { name: 'Open the source' })).toBeVisible();
+  await page.screenshot({ path: `playwright-report/screens/notion-dialog-${info.project.name}.png` });
+  await page.keyboard.press('Escape');
+
+  await mockNotion(page, { status: 'unavailable' });
+  await page.reload();
+  await expect(gyan).toContainText('Couldn’t reach Notion');
+  await expect(gyan).toContainText('Test gita reference');
+});
+
+test('checks the Notion connection from settings', async ({ page }, info) => {
+  await page.goto('/settings#connections');
+  await expect(page.getByText('Notion isn’t connected yet.')).toBeVisible();
+  await mockNotion(page, { status: 'not_shared' });
+  await page.getByRole('button', { name: 'Check connection' }).click();
+  await expect(page.getByText(/can’t see your 2027 Planner page/)).toBeVisible();
+  await page.screenshot({ path: `playwright-report/screens/connections-${info.project.name}.png` });
+});
+
+test('every API route refuses other sites and answers this laptop', async ({ request }) => {
+  const outside: Record<string, string>[] = [{ host: 'planner.example.com' }, { 'sec-fetch-site': 'cross-site' }];
+  for (const headers of outside) {
+    expect((await request.get('/api/notion', { headers })).status()).toBe(403);
+    expect((await request.post('/api/metadata/link', { headers, data: {} })).status()).toBe(403);
+    expect((await request.post('/api/metadata/paper', { headers, data: {} })).status()).toBe(403);
+  }
+  expect((await request.post('/api/metadata/link', { data: {} })).status()).toBe(400);
+  expect((await request.post('/api/metadata/paper', { data: {} })).status()).toBe(400);
 });

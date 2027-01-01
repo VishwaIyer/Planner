@@ -28,9 +28,24 @@ export const DEFAULT_QUICK_LINKS: QuickLink[] = [
   },
   { id: 'ql-gemini', label: 'Gemini', url: 'https://gemini.google.com/app', group: 'assistant' },
   { id: 'ql-muse', label: 'Muse', url: '', group: 'assistant' },
-  { id: 'ql-notion-papers', label: 'Research papers', url: '', group: 'notion' },
-  { id: 'ql-notion-projects', label: 'Tech projects', url: '', group: 'notion' },
-  { id: 'ql-notion-notes', label: 'Course notes', url: '', group: 'notion' },
+  {
+    id: 'ql-notion-papers',
+    label: 'Research papers',
+    url: 'https://app.notion.com/p/4485152ff96f8178bf6ec0ffa9dc10a5',
+    group: 'notion',
+  },
+  {
+    id: 'ql-notion-projects',
+    label: 'Tech projects',
+    url: 'https://app.notion.com/p/4485152ff96f81b2807dd7def7c44d44',
+    group: 'notion',
+  },
+  {
+    id: 'ql-notion-notes',
+    label: 'Course notes',
+    url: 'https://app.notion.com/p/4485152ff96f81f89e38e8210f78a71f',
+    group: 'notion',
+  },
   { id: 'ql-tuf', label: 'takeUforward', url: 'https://takeuforward.org/', group: 'coding' },
 ];
 

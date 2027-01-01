@@ -6,11 +6,9 @@ import {
   Clock,
   Dumbbell,
   Flame,
-  Lightbulb,
   Minus,
   Plus,
   Repeat,
-  Sunrise,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -403,72 +401,5 @@ export function TrainingCard({ todayKey, className }: { todayKey: string; classN
         </p>
       )}
     </Panel>
-  );
-}
-
-// ---------------------------------------------------------------- Daily feed
-
-function FeedCard({
-  title,
-  icon,
-  slots,
-  empty,
-  className,
-}: {
-  title: string;
-  icon: typeof Sunrise;
-  slots: Array<{ name: string; detail: string }>;
-  empty: string;
-  className?: string;
-}) {
-  return (
-    <Panel title={title} icon={icon} className={className}>
-      <ul className="grid flex-1 grid-cols-1 gap-x-5 sm:grid-cols-3">
-        {slots.map((slot) => (
-          <li key={slot.name} className="hairline-t py-3">
-            <h3 className="font-title-display text-lg text-text">{slot.name}</h3>
-            <p className="mt-1 text-[13px] leading-relaxed text-muted">{slot.detail}</p>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-[13px] leading-relaxed text-muted">
-        {empty}{' '}
-        <Link href="/settings#connections" className="dash-inline-link">
-          See connections
-        </Link>
-      </p>
-    </Panel>
-  );
-}
-
-export function GyanCard({ className }: { className?: string }) {
-  return (
-    <FeedCard
-      title="Morning Gyan"
-      icon={Sunrise}
-      className={className}
-      slots={[
-        { name: 'Bhagavad Gita', detail: 'One verse, in Hindi and English' },
-        { name: 'Bible', detail: 'One verse, in Hindi and English' },
-        { name: 'Quran', detail: 'One verse, in Hindi and English' },
-      ]}
-      empty="Nothing received yet. Verses arrive each morning once Notion is connected."
-    />
-  );
-}
-
-export function ConceptsCard({ className }: { className?: string }) {
-  return (
-    <FeedCard
-      title="One concept a day"
-      icon={Lightbulb}
-      className={className}
-      slots={[
-        { name: 'Tech', detail: 'From your roadmaps and guides' },
-        { name: 'Politics and IR', detail: 'India and the world' },
-        { name: 'History and geography', detail: 'India and the world' },
-      ]}
-      empty="Nothing received yet. Concepts arrive each morning once Notion is connected."
-    />
   );
 }
