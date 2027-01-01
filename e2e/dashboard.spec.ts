@@ -438,7 +438,7 @@ test('opens saved channels from the content cards and lists what is inside Notio
     // Each Instagram account sits with its own Notion page.
     const chess = mine.getByRole('region', { name: 'ChessNova', exact: true });
     await expect(chess.getByRole('link', { name: 'Chess', exact: true })).toHaveAttribute('href', 'https://instagram.com/test.chess/');
-    await expect(chess.getByRole('link', { name: 'ChessNova in Notion' })).toHaveAttribute('href', /35d5152ff96f803c867af581a3bc30b0/);
+    await expect(chess.getByRole('link', { name: 'ChessNova in Notion' })).toHaveAttribute('href', /4042955682d3809e8192e492c686e463/);
     await expect(chess.getByRole('link', { name: 'Test openings' })).toBeVisible();
     await expect(
       mine.getByRole('region', { name: 'Personal brand', exact: true }).getByRole('link', { name: 'Personal Brand OS' }),

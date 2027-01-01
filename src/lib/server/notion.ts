@@ -1,19 +1,20 @@
+import { z } from 'zod';
 import { parseChildren, parseFeed, parseLibrary, type NotionData, type NotionReply } from '@/lib/domain/notionFeed';
 import { getDublinParts } from '@/lib/domain/time';
 
 /** The four databases on the private "2027 Planner" page. These ids give no access without the key. */
 const SOURCES = {
-  feed: { name: 'Daily Gyan', id: '4485152f-f96f-811c-bd8a-000b8b08d4f1' },
-  papers: { name: 'Research Papers', id: '4485152f-f96f-8133-ba16-000b876d7881' },
-  projects: { name: 'Tech Projects', id: '4485152f-f96f-81ce-9e23-000b4e6837b7' },
-  notes: { name: 'Course Notes', id: '4485152f-f96f-81ba-be49-000b92c52dd0' },
+  feed: { name: 'Daily Gyan', id: '44829556-82d3-8145-bf74-000b25bef264' },
+  papers: { name: 'Research Papers', id: '44829556-82d3-8195-8306-000b8c8b7c9b' },
+  projects: { name: 'Tech Projects', id: '44829556-82d3-8155-8b37-000b4bf5000b' },
+  notes: { name: 'Course Notes', id: '44829556-82d3-81e1-b629-000b6396510f' },
 } as const;
 
 /** Your own pages, listed in the content cards. */
 const PAGES = {
-  brand: { name: 'Personal Brand', id: '3445152f-f96f-80fb-ad3e-f5718c3f0179' },
-  chessnova: { name: 'ChessNova', id: '35d5152f-f96f-803c-867a-f581a3bc30b0' },
-  brewnova: { name: 'BrewNova', id: '3355152f-f96f-80a0-86d6-f5c2351c56ec' },
+  brand: { name: 'Personal Branding', id: '3f629556-82d3-801d-b412-eaf4bf7d7e0b' },
+  chessnova: { name: 'Chess Nova', id: '40429556-82d3-809e-8192-e492c686e463' },
+  brewnova: { name: 'BrewNova', id: '80229556-82d3-8211-bbc4-813b0f38699b' },
 } as const;
 
 const CACHE_MS = 5 * 60_000;
@@ -44,6 +45,20 @@ async function ask(key: string, id: string, body?: object): Promise<unknown> {
   if (res.status === 403 || res.status === 404) throw new NotionError('not_shared');
   if (!res.ok) throw new NotionError('unavailable');
   return res.json();
+}
+
+const LayoutSchema = z.object({ id: z.string(), type: z.enum(['column_list', 'column']) });
+
+/** Lists what's inside a page, looking into its columns too. */
+async function listInside(key: string, id: string): Promise<{ results: unknown[] }> {
+  const { results } = z.object({ results: z.array(z.unknown()) }).parse(await ask(key, id));
+  const all: unknown[] = [];
+  for (const block of results) {
+    const layout = LayoutSchema.safeParse(block);
+    if (layout.success) all.push(...(await listInside(key, layout.data.id)).results);
+    else all.push(block);
+  }
+  return { results: all };
 }
 
 /** Reads everything the dashboard needs. Never returns or logs the key. */
@@ -82,7 +97,7 @@ export async function readNotion(now = new Date(), fresh = false): Promise<Notio
   // One at a time: Notion allows about three queries a second.
   for (const step of steps) {
     try {
-      step.keep(await ask(key, step.source.id, step.body));
+      step.keep(await (step.body ? ask(key, step.source.id, step.body) : listInside(key, step.source.id)));
     } catch (err) {
       if (err instanceof NotionError && err.code === 'not_shared') data.missing.push(step.source.name);
       else return { status: err instanceof NotionError ? err.code : 'unavailable' };

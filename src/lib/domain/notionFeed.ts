@@ -136,7 +136,8 @@ export function parseChildren(response: unknown): LibraryItem[] {
     .results.flatMap((r) => {
       const child = ChildSchema.safeParse(r);
       const inner = child.success ? (child.data.child_page ?? child.data.child_database) : undefined;
-      return child.success && inner ? [{ ...child.data, title: inner.title }] : [];
+      // A view of a database that lives elsewhere has no title of its own.
+      return child.success && inner && (child.data.child_page || inner.title.trim()) ? [{ ...child.data, title: inner.title }] : [];
     })
     .sort((a, b) => b.last_edited_time.localeCompare(a.last_edited_time))
     .slice(0, 4)

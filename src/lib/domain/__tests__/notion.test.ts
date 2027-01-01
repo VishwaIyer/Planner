@@ -96,6 +96,20 @@ describe('readNotion', () => {
     await readNotion(new Date(now.getTime() + 60_000));
     expect(fetchMock).toHaveBeenCalledTimes(7);
   });
+
+  it('finds databases inside columns and skips untitled views', async () => {
+    vi.stubEnv('NOTION_API_KEY', 'test-key');
+    const db = (id: string, title: string) => ({ id, type: 'child_database', child_database: { title } });
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      Response.json(list(...(
+        url.includes('/blocks/80229556') ? [{ id: 'cols', type: 'column_list' }]
+          : url.includes('/blocks/cols/') ? [{ id: 'left', type: 'column' }]
+            : url.includes('/blocks/left/') ? [db('d1', 'Test pillars'), db('d2', '')]
+              : []
+      )))));
+    const reply = await readNotion(now, true);
+    expect(reply.status === 'ok' && reply.data.brewnova.map((x) => x.title)).toEqual(['Test pillars']);
+  });
 });
 
 describe('requireOwner', () => {
@@ -130,6 +144,25 @@ describe('saved data upgrade', () => {
     expect(link('ql-tuf')?.url).toBe('');
   });
 
+  it('moves old Notion links to the new workspace, but not one you set yourself', () => {
+    const fresh = createInitialSecondBrainState('2027-01-01T09:00:00Z');
+    const old: Record<string, string> = {
+      'ql-notion-brand': 'https://app.notion.com/p/3445152ff96f80fbad3ef5718c3f0179',
+      'ql-notion-papers': 'https://app.notion.com/p/4485152ff96f8178bf6ec0ffa9dc10a5',
+      'ql-notion-brewnova': 'https://mine.example/',
+      'ql-notion-notes': '',
+    };
+    const next = migrateState({
+      ...fresh, version: 6, quickLinks: fresh.quickLinks.map((l) => ({ ...l, url: old[l.id] ?? l.url })),
+    });
+    const url = (id: string) => next.quickLinks.find((l) => l.id === id)?.url;
+    const standard = (id: string) => fresh.quickLinks.find((l) => l.id === id)?.url;
+    expect(url('ql-notion-brand')).toBe(standard('ql-notion-brand'));
+    expect(url('ql-notion-papers')).toBe(standard('ql-notion-papers'));
+    expect(url('ql-notion-brewnova')).toBe('https://mine.example/');
+    expect(url('ql-notion-notes')).toBe('');
+  });
+
   it('adds the ChessNova page and keeps every saved link', () => {
     const fresh = createInitialSecondBrainState('2027-01-01T09:00:00Z');
     const quickLinks = fresh.quickLinks
@@ -151,7 +184,7 @@ describe('saved data upgrade', () => {
     };
     const next = migrateState(saved);
     const url = (id: string) => next.quickLinks.find((l) => l.id === id)?.url;
-    expect(url('ql-notion-papers')).toContain('4485152ff96f8178bf6ec0ffa9dc10a5');
+    expect(url('ql-notion-papers')).toContain('4482955682d381f18e15c80faef29cd2');
     expect(url('ql-notion-notes')).toBe('https://mine.example/');
     expect(url('ql-muse')).toBe('');
     expect(next.settings.todayLayout).toBe('stage');

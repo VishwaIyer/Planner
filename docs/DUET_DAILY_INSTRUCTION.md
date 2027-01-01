@@ -6,7 +6,7 @@ It uses your Notion sign-in inside Duet, not the planner's read-only key.
 
 ---
 
-Every morning, add seven rows to my Notion database "Daily Gyan" on the page "2027 Planner" (https://app.notion.com/p/4485152ff96f816c8fa7f4afa6347b4d).
+Every morning, add seven rows to my Notion database "Daily Gyan" on the page "2027 Planner" (https://app.notion.com/p/4482955682d38101bd4bf0f8ad7582e4).
 
 **Before writing**
 
