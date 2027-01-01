@@ -528,7 +528,8 @@ test('runs a deep focus session on a task and logs it', async ({ page }, info) =
   await expect(focus).toContainText('Paused');
   await expect(focus).toContainText(/2(3:00|2:5\d)/);
   await focus.getByRole('button', { name: 'Resume' }).click();
-  await page.clock.runFor(23 * 60_000);
+  // One late tick a minute, as in a hidden tab, still counts every minute.
+  for (let i = 0; i < 24; i++) await page.clock.fastForward(60_000);
   await expect(focus).toContainText('Session complete');
   await focus.screenshot({ path: `playwright-report/screens/focus-done-${info.project.name}.png` });
   await focus.getByRole('button', { name: 'Log 25m' }).click();
@@ -660,4 +661,55 @@ test('BrewNova sits with the other Notion links, wherever it was saved', async (
   await expect(card.getByRole('link', { name: 'BrewNova in Notion' })).toHaveAttribute('href', 'https://example.com/brew');
   await card.scrollIntoViewIfNeeded();
   await card.screenshot({ path: `playwright-report/screens/notion-card-${info.project.name}.png` });
+});
+
+test('the Chess card opens Chess.com', async ({ page }) => {
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'Chess', exact: true });
+  await expect(card.getByRole('link', { name: 'Chess.com' })).toHaveAttribute('href', 'https://www.chess.com/home');
+  await expect(card).not.toContainText('Chess curriculum');
+});
+
+test('a bell rings when a focus session ends, even on another page after a refresh, and logging stops it', async ({ page }) => {
+  // Listens to what the page sends to the speakers.
+  await page.addInitScript(() => {
+    const w = window as unknown as { loudness: () => number };
+    const ears: AnalyserNode[] = [];
+    const connect = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => AudioNode;
+    AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+      if (args[0] instanceof AudioDestinationNode) {
+        const ear = this.context.createAnalyser();
+        connect.call(this, ear);
+        ears.push(ear);
+      }
+      return connect.apply(this, args);
+    } as typeof AudioNode.prototype.connect;
+    w.loudness = () => Math.max(0, ...ears.slice(-1).map((ear) => {
+      const wave = new Float32Array(ear.fftSize);
+      ear.getFloatTimeDomainData(wave);
+      return Math.max(...wave.map(Math.abs));
+    }));
+  });
+  const loudness = () => page.evaluate(() => (window as unknown as { loudness: () => number }).loudness());
+  const almostDone = () => page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('deep-focus-v1')!);
+    localStorage.setItem('deep-focus-v1', JSON.stringify({ ...s, elapsedMs: s.minutes * 60_000 - 5000, lastTick: Date.now() }));
+  });
+  await page.goto('/');
+  const focus = page.getByRole('region', { name: 'Deep focus', exact: true });
+  await focus.getByRole('button', { name: '25 minutes' }).click();
+  await focus.getByRole('button', { name: 'Start focus' }).click();
+  await almostDone();
+  await page.waitForTimeout(1500);
+  expect(await loudness()).toBe(0);
+  await expect.poll(loudness, { intervals: [100], timeout: 8000 }).toBeGreaterThan(0.3);
+  await expect(focus).toContainText('Session complete');
+  await focus.getByRole('button', { name: 'Log 25m' }).click();
+  await expect.poll(loudness).toBeLessThan(0.01);
+
+  await focus.getByRole('button', { name: 'Start focus' }).click();
+  await page.goto('/guides');
+  await almostDone();
+  await page.mouse.click(700, 5); // browsers need one click after a refresh before any sound
+  await expect.poll(loudness, { intervals: [100], timeout: 9000 }).toBeGreaterThan(0.3);
 });

@@ -85,10 +85,6 @@ export const DEFAULT_CHESS_LINKS: ChessDriveLink[] = [
     label: 'Chess library',
     url: 'https://drive.google.com/drive/folders/13FmpT4-hU01XpRRUGgrmnKmHzCLiFHyM',
   },
-  {
-    id: 'chess-drive-curriculum',
-    label: 'Chess curriculum',
-    url: 'https://drive.google.com/drive/folders/1wIoahc0vUQTbH1GDMhj10eZFAkddcl78',
-  },
+  { id: 'chess-com', label: 'Chess.com', url: 'https://www.chess.com/home' },
   { id: 'chess-circlechess', label: 'CircleChess', url: 'https://circlechess.com/' },
 ];

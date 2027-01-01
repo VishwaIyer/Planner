@@ -3,7 +3,7 @@ import { SecondBrainStateSchema, type SecondBrainState } from '@/lib/schemas';
 import { DEFAULT_CHESS_LINKS, DEFAULT_COURSE_TRACKS, DEFAULT_QUICK_LINKS } from './dashboardDefaults';
 import { upgradeLegacyRoadmaps } from './legacyRoadmaps';
 
-export const CURRENT_STATE_VERSION = 9;
+export const CURRENT_STATE_VERSION = 10;
 
 function addMissing<T extends { id: string }>(existing: T[], defaults: T[]): T[] {
   const ids = new Set(existing.map((x) => x.id));
@@ -45,17 +45,21 @@ const isOldPage = (link: { id: string; url: string }): boolean => {
  * Version 7 moves the Notion links to the workspace you use now, unless you have set your own.
  * Version 8 turns roadmaps into courses whose steps are tasks (see readSavedState).
  * Version 9 gives each Instagram account its own card, with Claude project, Muse and Notion links.
+ * Version 10 puts Chess.com where the Chess curriculum link was.
  */
 export function migrateState(state: SecondBrainState): SecondBrainState {
   if (state.version >= CURRENT_STATE_VERSION) return state;
   const settings = { ...state.settings };
+  const chessLinks = state.chessLinks.map((link) =>
+    link.id === 'chess-drive-curriculum' ? (DEFAULT_CHESS_LINKS.find((d) => d.id === 'chess-com') ?? link) : link,
+  );
   if (state.version < 2) settings.todayLayout = 'dashboard';
   if (state.version < 4 && settings.dashboardBackground === 'art') settings.dashboardBackground = 'sunrise';
   return {
     ...state,
     version: CURRENT_STATE_VERSION,
     settings,
-    quickLinks: addMissing(state.quickLinks, DEFAULT_QUICK_LINKS).map((link) => {
+    quickLinks: (state.version >= 9 ? state.quickLinks : addMissing(state.quickLinks, DEFAULT_QUICK_LINKS)).map((link) => {
       const standard = DEFAULT_QUICK_LINKS.find((d) => d.id === link.id);
       if (!standard) return link;
       const fillEmpty = link.url === '' && state.version < 3; // One you have cleared since then stays cleared.
@@ -66,7 +70,7 @@ export function migrateState(state: SecondBrainState): SecondBrainState {
       };
     }),
     courseTracks: state.version >= 2 ? state.courseTracks : addMissing(state.courseTracks, DEFAULT_COURSE_TRACKS),
-    chessLinks: state.version >= 2 ? state.chessLinks : addMissing(state.chessLinks, DEFAULT_CHESS_LINKS),
+    chessLinks: state.version >= 2 ? chessLinks : addMissing(chessLinks, DEFAULT_CHESS_LINKS),
   };
 }
 

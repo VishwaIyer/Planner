@@ -131,7 +131,7 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 ### Play
 **Chess.** Every chess course and its tasks, which live here and not in Tasks. A chess task can still be moved to the Daily planner. Rating history, training log and mistake deck were removed on 1 January 2027 at Vishwa's request. Seed these links:
 - Chess library: https://drive.google.com/drive/folders/13FmpT4-hU01XpRRUGgrmnKmHzCLiFHyM
-- Chess curriculum: https://drive.google.com/drive/folders/1wIoahc0vUQTbH1GDMhj10eZFAkddcl78
+- Chess.com: https://www.chess.com/home (replaced the Chess curriculum folder on 2 January 2027)
 
 ### Command
 **Agents.** See section 6.

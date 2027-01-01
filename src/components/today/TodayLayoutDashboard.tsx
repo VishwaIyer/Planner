@@ -68,7 +68,8 @@ export function TodayLayoutDashboard(props: TodayLayoutProps) {
     <div className="relative flex-1">
       <LiveBackdrop settings={state.settings} light={score.ratio} finished={score.done} />
       <div className="relative z-10 mx-auto w-full max-w-[1480px] px-4 pb-14 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-        <div className="dash-hero flex min-h-[66svh] flex-col justify-end gap-6 xl:min-h-[54svh] xl:justify-between">
+        {/* Between phone and desktop the day line has two rows, so the heading needs the extra height to stay below the sun. */}
+        <div className="dash-hero flex min-h-[66svh] flex-col sm:min-h-[calc(66svh+76px)] justify-end gap-6 xl:min-h-[54svh] xl:justify-between">
         <header>
             <p className="font-title-wide text-[clamp(2.3rem,5.4vw,4.5rem)] leading-none text-text">
               {state.settings.dashboardHeading}

@@ -147,6 +147,17 @@ describe('saved data', () => {
     expect(saved(4, 'art')).toBe('art');
   });
 
+  it('puts Chess.com where the Chess curriculum was, once, and keeps the other links', () => {
+    const s = createInitialSecondBrainState(NOW);
+    const old = { id: 'chess-drive-curriculum', label: 'Chess curriculum', url: 'https://example.com/old' };
+    const mine = { id: 'mine', label: 'Mine', url: 'https://example.com/mine' };
+    for (const version of [1, 9]) {
+      const ids = migrateState({ ...s, version, chessLinks: [mine, old] }).chessLinks.map((l) => l.id);
+      expect(ids.slice(0, 2)).toEqual(['mine', 'chess-com']);
+      expect(ids.filter((id) => id === 'chess-com')).toHaveLength(1);
+    }
+  });
+
   it('upgrades version 1 data without losing anything', async () => {
     store.set('second-brain-2027-state-v1', JSON.stringify(versionOneData()));
     const res = await loadPersistedState();

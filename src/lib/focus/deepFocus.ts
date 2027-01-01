@@ -64,21 +64,66 @@ function set(next: FocusSession) {
   listeners.forEach((l) => l());
 }
 
-/** One soft bell. */
-function chime() {
-  if (!audio) return;
-  const at = audio.currentTime;
-  for (const [pitch, loud] of [[396, 0.16], [792, 0.06], [1188, 0.025]] as const) {
-    const tone = audio.createOscillator();
-    const gain = audio.createGain();
-    tone.frequency.value = pitch;
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(loud, at + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 3);
-    tone.connect(gain).connect(audio.destination);
-    tone.start(at);
-    tone.stop(at + 3);
+/** The bell for the running session: when it is due on the audio clock, and how to silence it. */
+let bell: { at: number; stop: () => void } | null = null;
+
+/** Needs a click or key press first: browsers allow no sound before one. */
+function armSound() {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state !== 'running') void audio.resume();
+  } catch {
+    audio = null; // No sound here: the card still says when the session is done.
   }
+}
+
+function silence() {
+  bell?.stop();
+  bell = null;
+}
+
+/** Five clear strikes, starting at a time on the audio clock. */
+function ringAt(ctx: AudioContext, at: number) {
+  const out = ctx.createGain();
+  out.connect(ctx.destination);
+  for (let strike = 0; strike < 5; strike++) {
+    const from = at + strike * 1.4;
+    for (const [pitch, loud, seconds] of [[660, 0.42, 2.2], [1320, 0.2, 1.4], [1980, 0.1, 0.8]] as const) {
+      const tone = ctx.createOscillator();
+      const gain = ctx.createGain();
+      tone.frequency.value = pitch;
+      gain.gain.setValueAtTime(0, from);
+      gain.gain.linearRampToValueAtTime(loud, from + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, from + seconds);
+      tone.connect(gain).connect(out);
+      tone.start(from);
+      tone.stop(from + seconds);
+    }
+  }
+  bell = { at, stop: () => out.disconnect() };
+}
+
+/**
+ * Books the bell ahead on the audio clock. Browsers slow the timers of a hidden tab to about once
+ * a minute, so waiting for a tick would ring late; the audio clock is always on time.
+ */
+function bookBell(s: FocusSession) {
+  if (s.status === 'paused' || s.status === 'idle') return silence();
+  if (audio?.state !== 'running') return;
+  if (s.status === 'done') {
+    if (!bell) ringAt(audio, audio.currentTime);
+    return;
+  }
+  if (s.minutes === 0) return;
+  const at = audio.currentTime + (s.minutes * 60_000 - s.elapsedMs) / 1000;
+  if (bell && Math.abs(bell.at - at) < 1.5) return;
+  silence();
+  ringAt(audio, at);
+}
+
+/** After a refresh, the first click or key press makes the bell possible again. */
+function onGesture() {
+  if (current.status === 'running') armSound();
 }
 
 function tick() {
@@ -89,7 +134,8 @@ function tick() {
     current = stored; // Another window changed it.
     listeners.forEach((l) => l());
   }
-  if (next.status === 'done' && stored.status === 'running') chime();
+  if (next.status === 'running' || next.status !== stored.status) bookBell(next);
+  else if (next.status !== 'done') silence(); // Paused or ended, perhaps in another window.
 }
 
 export function subscribeFocus(listener: () => void) {
@@ -97,6 +143,8 @@ export function subscribeFocus(listener: () => void) {
   if (interval === undefined) {
     interval = window.setInterval(tick, 1000);
     queueMicrotask(tick);
+    window.addEventListener('pointerdown', onGesture);
+    window.addEventListener('keydown', onGesture);
   }
   return () => void listeners.delete(listener);
 }
@@ -106,24 +154,23 @@ export const getServerFocus = () => IDLE;
 
 export const deepFocus = {
   start(input: Pick<FocusSession, 'minutes' | 'taskId' | 'title'>) {
-    try {
-      audio ??= new AudioContext();
-      void audio.resume();
-    } catch {
-      audio = null; // No sound here: the card still says when the session is done.
-    }
+    silence();
+    armSound();
     set({ ...input, status: 'running', elapsedMs: 0, lastTick: Date.now() });
   },
   pause() {
+    silence();
     const s = advance(readStored(), Date.now());
     set(s.status === 'running' ? { ...s, status: 'paused' } : s);
   },
   resume() {
+    armSound();
     const s = readStored();
     if (s.status === 'paused') set({ ...s, status: 'running', lastTick: Date.now() });
   },
   /** Ends the session and returns it, once, so two windows can't log it twice. */
   finish(): FocusSession {
+    silence();
     const s = advance(readStored(), Date.now());
     set({ ...IDLE, minutes: s.minutes });
     return s;

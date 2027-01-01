@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { MOBILE_PRIMARY_NAV, NAV_GROUPS } from '@/lib/navigation';
+import { subscribeFocus } from '@/lib/focus/deepFocus';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
 import { CommandBar } from './CommandBar';
 import { MidnightCutOverlay } from './MidnightCutOverlay';
@@ -25,6 +26,8 @@ import { UnreadableDataNotice } from './UnreadableDataNotice';
 const STORAGE_KEY = 'sb2027:sidebar-collapsed';
 
 export function AppShell({ children }: { children: ReactNode }) {
+  // A focus session keeps counting, and its bell rings, whichever page is open.
+  useEffect(() => subscribeFocus(() => {}), []);
   const pathname = usePathname();
   const { state, canUndo, actions } = useSecondBrain();
   const [collapsed, setCollapsed] = useState(false);
