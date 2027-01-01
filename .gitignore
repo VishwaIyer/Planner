@@ -1,7 +1,15 @@
 node_modules
+.next
+out
 dist
 playwright-report
 test-results
 .DS_Store
 *.local
+.env
+.env*.local
 tsconfig.tsbuildinfo
+/roadmaps-inbox
+/guides-inbox
+/seed
+/library
