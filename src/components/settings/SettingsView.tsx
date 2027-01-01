@@ -33,7 +33,7 @@ const WEIGHT_FIELDS: Array<{ key: keyof PlannerWeights; label: string }> = [
   { key: 'goalPriority', label: 'Goal priority' },
   { key: 'dueUrgency', label: 'Due-date urgency' },
   { key: 'goalNeglect', label: 'Goal neglect this week' },
-  { key: 'roadmapOrder', label: 'Roadmap order' },
+  { key: 'courseOrder', label: 'Course order' },
   { key: 'rolloverBoost', label: 'Rollover boost' },
 ];
 

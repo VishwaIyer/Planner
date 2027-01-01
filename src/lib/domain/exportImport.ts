@@ -1,5 +1,6 @@
-import { SecondBrainStateSchema, type SecondBrainState } from '@/lib/schemas';
-import { migrateState } from '@/lib/store/migrate';
+import type { SecondBrainState } from '@/lib/schemas';
+import { readSavedState } from '@/lib/store/migrate';
+import { buildOutlines } from './courses';
 
 export interface ImportResult {
   ok: true;
@@ -19,19 +20,19 @@ export function exportStateToJson(state: SecondBrainState): string {
 }
 
 /**
- * Parses and strictly validates an exported JSON backup against SecondBrainStateSchema.
+ * Parses and strictly validates an exported JSON backup from any version of the app.
  */
 export function importStateFromJson(rawJson: string): ImportResult | ImportError {
   try {
     const parsed: unknown = JSON.parse(rawJson);
-    const result = SecondBrainStateSchema.safeParse(parsed);
-    if (!result.success) {
+    const result = readSavedState(parsed);
+    if (!result.ok) {
       const firstIssue = result.error.issues[0];
       const path = firstIssue ? firstIssue.path.join('.') : 'root';
       const msg = firstIssue ? firstIssue.message : 'Schema validation failed';
       return { ok: false, error: `Invalid backup at ${path}: ${msg}` };
     }
-    return { ok: true, state: migrateState(result.data) };
+    return { ok: true, state: result.state };
   } catch (err) {
     return {
       ok: false,
@@ -81,27 +82,25 @@ export function exportStateToMarkdown(
   }
   lines.push('');
 
-  // Tasks
-  lines.push(`## Tasks (${state.tasks.length})`);
-  for (const t of state.tasks) {
+  // Tasks and courses
+  const outlines = buildOutlines(state.courses, state.tasks);
+  lines.push(`## Tasks (${outlines.own.length})`);
+  for (const t of outlines.own) {
     const check = t.status === 'done' ? 'x' : ' ';
     const due = t.dueDateKey ? ` due:${t.dueDateKey}` : '';
     lines.push(`- [${check}] ${t.title} (${t.estimateMinutes}m, ${t.energy}, ${t.status}${due})`);
   }
   lines.push('');
 
-  // Roadmaps
-  if (state.roadmaps.length > 0) {
-    lines.push(`## Roadmaps (${state.roadmaps.length})`);
-    for (const rm of state.roadmaps) {
-      const allSteps = rm.phases.flatMap((p) => p.steps);
-      const doneSteps = allSteps.filter((s) => s.done).length;
-      lines.push(`### ${rm.name} (${doneSteps}/${allSteps.length} steps)`);
-      if (rm.driveUrl) lines.push(`Drive: ${rm.driveUrl}`);
-      for (const phase of rm.phases) {
-        lines.push(`- **${phase.title}**`);
-        for (const step of phase.steps) {
-          lines.push(`  - [${step.done ? 'x' : ' '}] ${step.title} (${step.estimateMinutes}m)`);
+  if (outlines.courses.length > 0) {
+    lines.push(`## Courses (${outlines.courses.length})`);
+    for (const { course, sections, done, total } of outlines.courses) {
+      lines.push(`### ${course.name} (${done}/${total} tasks)`);
+      if (course.driveUrl) lines.push(`Drive: ${course.driveUrl}`);
+      for (const { section, tasks } of sections) {
+        lines.push(`- **${section.title}**`);
+        for (const t of tasks) {
+          lines.push(`  - [${t.status === 'done' ? 'x' : ' '}] ${t.title} (${t.estimateMinutes}m)`);
         }
       }
       lines.push('');

@@ -144,24 +144,24 @@ export const DEFAULT_AGENT_RECIPES: AgentRecipe[] = [
     category: 'dsa',
     description: 'Break a DSA problem or TUF topic into intuition, Java template, edge cases, and follow-up drills.',
     recommendedAgentId: 'agent-claude',
-    variables: ['today', 'roadmap_step', 'task'],
+    variables: ['today', 'course_task', 'task'],
     allowBudgetContext: false,
     promptTemplate:
       'Date: {{today}}. I am preparing in Java for a 14 March 2027 programming contest and AI/backend interviews.\n' +
-      'Topic / step: {{roadmap_step}}\nTask: {{task}}\n\n' +
+      'Topic / step: {{course_task}}\nTask: {{task}}\n\n' +
       'Give me: (1) core pattern intuition, (2) clean Java implementation sketch with time/space complexity, (3) 3 tricky edge cases, and (4) 3 follow-up practice tasks.' +
       JSON_REPLY_FOOTER,
   },
   {
     id: 'recipe-roadmap-sprint',
-    title: 'Roadmap Step to Concrete Sprint',
+    title: 'Course Task to Concrete Sprint',
     category: 'learning',
-    description: 'Turn a dense roadmap milestone into 25–60m executable tasks with a tiny portfolio artifact.',
+    description: 'Turn a dense course task into 25–60m executable tasks with a tiny portfolio artifact.',
     recommendedAgentId: 'agent-claude',
-    variables: ['today', 'roadmap_step', 'goal'],
+    variables: ['today', 'course_task', 'goal'],
     allowBudgetContext: false,
     promptTemplate:
-      'Date: {{today}}. Goal: {{goal}}.\nRoadmap step: {{roadmap_step}}\n\n' +
+      'Date: {{today}}. Goal: {{goal}}.\nCourse task: {{course_task}}\n\n' +
       'Break this into concrete 30–60 minute deep-work tasks I can actually finish this week, plus one small proof-of-work artifact I can link in my portfolio.' +
       JSON_REPLY_FOOTER,
   },
@@ -210,12 +210,12 @@ export const DEFAULT_AGENT_RECIPES: AgentRecipe[] = [
     id: 'recipe-script-from-build',
     title: 'Turn Technical Build into Script + Shot List',
     category: 'content',
-    description: 'Convert a finished project, roadmap step, or paper into a tight 60-second script and B-roll shot list.',
+    description: 'Convert a finished project, course task, or paper into a tight 60-second script and B-roll shot list.',
     recommendedAgentId: 'agent-claude',
-    variables: ['today', 'content_item', 'roadmap_step'],
+    variables: ['today', 'content_item', 'course_task'],
     allowBudgetContext: false,
     promptTemplate:
-      'Date: {{today}}. Turn this build into a crisp, non-cringe tech/lifestyle video script:\nItem: {{content_item}}\nSource context: {{roadmap_step}}\n\n' +
+      'Date: {{today}}. Turn this build into a crisp, non-cringe tech/lifestyle video script:\nItem: {{content_item}}\nSource context: {{course_task}}\n\n' +
       'Output: 3 hook options, a 130-word spoken script, a concise shot list, and edit tasks.' +
       JSON_REPLY_FOOTER,
   },
@@ -324,7 +324,7 @@ export function createInitialSecondBrainState(nowIso: string = new Date().toISOS
         goalPriority: 3,
         dueUrgency: 3,
         goalNeglect: 2.5,
-        roadmapOrder: 1.5,
+        courseOrder: 1.5,
         rolloverBoost: 2,
       },
       todayLayout: 'dashboard',
@@ -344,7 +344,7 @@ export function createInitialSecondBrainState(nowIso: string = new Date().toISOS
     dailyPlans: {},
     timeLogs: [],
     inbox: [],
-    roadmaps: [],
+    courses: [],
     guides: [],
     papers: [],
     techLinks: [],

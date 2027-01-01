@@ -21,7 +21,7 @@ const CATEGORIES: Array<{ value: AgentRecipeCategory | 'all'; label: string }> =
 const VARIABLE_CHIPS = [
   'today',
   'task',
-  'roadmap_step',
+  'course_task',
   'paper_note',
   'client',
   'content_item',

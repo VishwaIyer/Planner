@@ -193,16 +193,16 @@ export function CommandBar({ open, onOpenChange }: CommandBarProps) {
 
     // 5. Cross-entity search when query is non-empty
     if (q) {
-      for (const rm of state.roadmaps) {
-        if (rm.name.toLowerCase().includes(q)) {
+      for (const course of state.courses) {
+        if (course.name.toLowerCase().includes(q)) {
           items.push({
-            id: `rm-${rm.id}`,
-            group: 'Roadmaps',
-            label: rm.name,
-            detail: `${rm.phases.length} phases`,
+            id: `course-${course.id}`,
+            group: 'Courses',
+            label: course.name,
+            detail: `${course.sections.length} ${course.sections.length === 1 ? 'section' : 'sections'}`,
             kind: 'entity',
             onSelect: () => {
-              router.push('/roadmaps');
+              router.push(`/tasks?course=${encodeURIComponent(course.id)}`);
               close();
             },
           });

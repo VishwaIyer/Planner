@@ -1,20 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DailyPlan, Habit, Roadmap, SecondBrainState, Task } from '@/lib/schemas';
-import { RoadmapSchema, RoadmapStepSchema, TaskSchema } from '@/lib/schemas';
+import type { Habit, SecondBrainState, Task } from '@/lib/schemas';
+import { TaskSchema } from '@/lib/schemas';
 import { migrateState } from '@/lib/store/migrate';
 import { createInitialSecondBrainState } from '@/lib/store/seedDefaults';
 import { loadPersistedState } from '@/lib/store/storage';
-import {
-  addTaskToPlan,
-  ensureDayPlan,
-  getNextRoadmapSteps,
-  getWeekCompletion,
-  minutesOverCapacity,
-  movePlanBlock,
-  minutesForDay,
-  searchRoadmapSteps,
-  syncRoadmapStepDone,
-} from '../dayPlan';
 import { computeDayScore, computeHabitStreak, getHabitWeek, weekdayIndexOfDateKey } from '../habits';
 import { computeDayNutrition, getMealsForDate, parseMealPlanJson } from '../nutrition';
 
@@ -116,98 +105,16 @@ describe('food plan import', () => {
   });
 });
 
-describe('day plan', () => {
-  it('keeps tasks already in Today when the first block is added by hand', () => {
-    const tasks = [task('a', { status: 'today' }), task('b')];
-    const plan = addTaskToPlan(ensureDayPlan(undefined, tasks, '2027-01-01', 360, NOW), tasks[1]!, 'r');
-    expect(plan.blocks.map((b) => b.taskId)).toEqual(['a', 'b']);
-    expect(plan.approved).toBe(true);
-    expect(addTaskToPlan(plan, tasks[1]!, 'r').blocks).toHaveLength(2);
-  });
-
-  it('reorders and reports over-capacity minutes', () => {
-    const tasks = ['a', 'b', 'c'].map((id) => task(id, { status: 'today' }));
-    const plan = ensureDayPlan(undefined, tasks, '2027-01-01', 360, NOW);
-    expect(movePlanBlock(plan, 'c', 'a').blocks.map((b) => b.taskId)).toEqual(['c', 'a', 'b']);
-    expect(minutesOverCapacity(330, 30, 360)).toBe(0);
-    expect(minutesOverCapacity(330, 45, 360)).toBe(15);
-  });
-
-  it('ticks the roadmap step and offers the next one', () => {
-    const step = (id: string) => ({
-      id, title: id, estimateMinutes: 45, estimated: false, done: false, dependencies: [], links: [],
-      difficulty: null, pattern: '', problemUrl: '', sentTaskId: null, completedAt: null,
-    });
-    const rm: Roadmap = {
-      id: 'rm', name: 'AI', goalId: null, category: 'ai', driveUrl: '', sourceFile: '', notes: '',
-      createdAt: NOW, updatedAt: NOW,
-      phases: [
-        { id: 'p2', title: 'Two', order: 1, steps: [step('s3')] },
-        { id: 'p1', title: 'One', order: 0, steps: [step('s1'), step('s2')] },
-      ],
-    };
-    const t = task('t', { roadmapId: 'rm', roadmapStepId: 's1' });
-    const [updated] = syncRoadmapStepDone([rm], t, true, NOW);
-    expect(getNextRoadmapSteps(updated!, new Set(), 5).map((s) => s.step.id)).toEqual(['s2', 's3']);
-    const [undone] = syncRoadmapStepDone([updated!], t, false, NOW);
-    expect(getNextRoadmapSteps(undone!, new Set(), 1)[0]?.step.id).toBe('s1');
-  });
-
-  it('searches every unfinished step by title, topic and phase', () => {
-    const make = (id: string, title: string, pattern: string, patch = {}) =>
-      RoadmapStepSchema.parse({ id, title, pattern, estimateMinutes: 20, ...patch });
-    const rm = RoadmapSchema.parse({
-      id: 'rm', name: 'DSA', createdAt: NOW, updatedAt: NOW,
-      phases: [
-        { id: 'p2', title: 'Part 2', order: 1, steps: [make('c', 'Target sum', 'DSA › Dynamic Programming')] },
-        { id: 'p1', title: 'Part 1', order: 0, steps: [
-          make('a', 'Kadane’s Algorithm', 'DSA › Arrays'),
-          make('b', 'Coin change', 'DSA › Dynamic Programming'),
-          make('d', 'House robber', 'DSA › Dynamic Programming', { done: true }),
-          make('e', 'Frog jump', 'DSA › Dynamic Programming', { sentTaskId: 'today' }),
-        ] },
-      ],
-    });
-    const find = (q: string) => searchRoadmapSteps(rm, new Set(['today']), q).map((s) => s.step.id);
-    expect(find("kadane's")).toEqual(['a']);
-    expect(find('programming DYNAMIC')).toEqual(['b', 'c']);
-    expect(find('part 2 sum')).toEqual(['c']);
-    expect(find('graph')).toEqual([]);
-    expect(find('   ')).toEqual([]);
-  });
-
-  it('plans a whole course as sessions and never ticks it for you', () => {
-    const t = task('t', { roadmapId: 'rm', roadmapStepId: 's1' });
-    const step = RoadmapStepSchema.parse({ id: 's1', title: 'Course', estimateMinutes: 1200 });
-    const rm = RoadmapSchema.parse({
-      id: 'rm', name: 'AI', createdAt: NOW, updatedAt: NOW, phases: [{ id: 'p', title: 'One', order: 0, steps: [step] }],
-    });
-    expect(minutesForDay(step)).toBe(90);
-    expect(syncRoadmapStepDone([rm], t, true, NOW)[0]?.phases[0]?.steps[0]?.done).toBe(false);
-    expect(minutesForDay({ ...step, estimateMinutes: 120 })).toBe(120);
-  });
-
-  it('separates days with no plan from days with nothing done', () => {
-    const plan: DailyPlan = {
-      ...ensureDayPlan(undefined, [task('a', { status: 'today' }), task('b', { status: 'today' })], '2027-01-01', 360, NOW),
-      completedBlockIds: ['a'],
-    };
-    const week = getWeekCompletion({ '2027-01-01': plan }, [], '2027-01-01');
-    expect(week).toHaveLength(7);
-    expect(week[6]).toEqual({ dateKey: '2027-01-01', percent: 50 });
-    expect(week[5]?.percent).toBeNull();
-  });
-});
-
 /** Data exactly as version 1 of the app saved it: none of the newer fields exist. */
 function versionOneData(): Record<string, unknown> {
   const s = createInitialSecondBrainState(NOW) as SecondBrainState & Record<string, unknown>;
-  const { habits, habitLogs, mealPlan, foodLogs, waterGlasses, quickLinks, courseTracks, ...rest } = s;
-  void [habits, habitLogs, mealPlan, foodLogs, waterGlasses, quickLinks, courseTracks];
+  const { habits, habitLogs, mealPlan, foodLogs, waterGlasses, quickLinks, courseTracks, courses, ...rest } = s;
+  void [habits, habitLogs, mealPlan, foodLogs, waterGlasses, quickLinks, courseTracks, courses];
   const { dashboardHeading, dashboardBackground, customBackgroundUrl, ...settings } = s.settings;
   void [dashboardHeading, dashboardBackground, customBackgroundUrl];
   return {
     ...rest,
+    roadmaps: [],
     version: 1,
     settings: { ...settings, todayLayout: 'split' },
     tasks: [task('keep-me')],

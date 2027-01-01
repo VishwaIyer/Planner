@@ -2,6 +2,8 @@
 
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { getPlannedDays, getUnfinishedEarlier } from '@/lib/domain/dayPlan';
+import { isOpen } from '@/lib/domain/tasks';
 import { computeEstimateInsights } from '@/lib/domain/estimates';
 import { computeLifeScore, getMondayWeekStartKey } from '@/lib/domain/lifeScore';
 import { formatMinutesCompact, getDublinParts } from '@/lib/domain/time';
@@ -58,13 +60,21 @@ export function WeeklyReviewFlow() {
   }, [state.tasks, weekStartKey, dublin.dateKey]);
 
   const slippedTasks = useMemo(() => {
+    const plannedAhead = new Set(
+      [...getPlannedDays(state.dailyPlans)]
+        .filter(([, days]) => (days[days.length - 1] ?? '') > dublin.dateKey)
+        .map(([id]) => id),
+    );
+    const missed = new Set(
+      getUnfinishedEarlier(state, new Map(state.tasks.map((t) => [t.id, t])), dublin.dateKey).map((m) => m.task.id),
+    );
     return state.tasks.filter(
       (t) =>
-        t.status !== 'done' &&
-        t.status !== 'dropped' &&
-        (t.rolloverCount > 0 || t.status === 'today' || t.status === 'week'),
+        isOpen(t) &&
+        !plannedAhead.has(t.id) &&
+        (missed.has(t.id) || t.rolloverCount > 0 || t.status === 'today' || t.status === 'week'),
     );
-  }, [state.tasks]);
+  }, [state, dublin.dateKey]);
 
   const { plannedMinutesWeek, actualMinutesWeek } = useMemo(() => {
     let planned = 0;

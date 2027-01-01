@@ -1,5 +1,5 @@
-import { SecondBrainStateSchema, type SecondBrainState } from '@/lib/schemas';
-import { migrateState } from './migrate';
+import { TaskSchema, type SecondBrainState, type Task } from '@/lib/schemas';
+import { CURRENT_STATE_VERSION, readSavedState } from './migrate';
 
 const LOCAL_STORAGE_KEY = 'second-brain-2027-state-v1';
 const REJECTED_KEY = 'second-brain-2027-unreadable-copy';
@@ -64,6 +64,40 @@ export function clearRejectedCopy(): void {
   }
 }
 
+const BLANK_TASK = TaskSchema.parse({ id: '-', title: '-', createdAt: '-', updatedAt: '-' });
+
+/**
+ * Leaves out task fields that still hold their default, which reading puts back.
+ * Thousands of course tasks would otherwise outgrow localStorage.
+ */
+export function compactState(state: SecondBrainState): unknown {
+  const defaults = Object.entries(BLANK_TASK).map(([key, value]) => [key, JSON.stringify(value)] as const);
+  return {
+    ...state,
+    tasks: state.tasks.map((task) => {
+      const kept: Record<string, unknown> = { ...task };
+      for (const [key, value] of defaults) {
+        if (JSON.stringify(task[key as keyof Task]) === value) delete kept[key];
+      }
+      return kept;
+    }),
+  };
+}
+
+/** Keeps saved data from an older version as it was, the first time this version opens it. */
+async function keepOlderCopy(value: unknown): Promise<void> {
+  const version = (value as { version?: unknown } | null)?.version;
+  if (typeof version !== 'number' || version >= CURRENT_STATE_VERSION) return;
+  const db = await openIdb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+    tx.objectStore(IDB_STORE_NAME).add(value, `before-v${CURRENT_STATE_VERSION}`);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => resolve();
+  });
+}
+
 async function readIdbSnapshot(): Promise<unknown> {
   try {
     const db = await openIdb();
@@ -107,9 +141,10 @@ export async function loadPersistedState(): Promise<LoadResult> {
 
   let safeToSave = true;
   for (const { value, raw } of candidates) {
-    const parsed = SecondBrainStateSchema.safeParse(value);
-    if (parsed.success) {
-      return { state: migrateState(parsed.data), rejectedRaw: readRejectedCopy(), safeToSave };
+    const saved = readSavedState(value);
+    if (saved.ok) {
+      await keepOlderCopy(value);
+      return { state: saved.state, rejectedRaw: readRejectedCopy(), safeToSave };
     }
     safeToSave = preserveRejected(raw) && safeToSave;
   }
@@ -118,9 +153,10 @@ export async function loadPersistedState(): Promise<LoadResult> {
 
 export async function savePersistedState(state: SecondBrainState): Promise<void> {
   if (typeof window === 'undefined') return;
+  const compact = compactState(state);
 
   try {
-    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(compact));
   } catch {
     // Ignore storage quota errors in restricted browsers; IDB handles larger payloads
   }
@@ -131,7 +167,7 @@ export async function savePersistedState(state: SecondBrainState): Promise<void>
       await new Promise<void>((resolve) => {
         const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
         const store = tx.objectStore(IDB_STORE_NAME);
-        store.put(state, IDB_KEY);
+        store.put(compact, IDB_KEY);
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
       });

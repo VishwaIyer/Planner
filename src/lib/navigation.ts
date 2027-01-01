@@ -42,7 +42,6 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Learn',
     items: [
-      { href: '/roadmaps', label: 'Roadmaps', icon: 'map', phase: 3 },
       { href: '/guides', label: 'Guides', icon: 'book-open', phase: 3 },
       { href: '/papers', label: 'Research papers', icon: 'file-text', phase: 6 },
       { href: '/links', label: 'Tech links', icon: 'link', phase: 6 },

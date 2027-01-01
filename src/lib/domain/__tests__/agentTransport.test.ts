@@ -9,7 +9,7 @@ describe('agentTransport', () => {
       recipe,
       variables: {
         today: '2027-01-15',
-        roadmap_step: 'Graphs BFS/DFS',
+        course_task: 'Graphs BFS/DFS',
         task: 'Solve 3 grid problems',
         budget: 'SECRET €5000',
       },
@@ -24,7 +24,7 @@ describe('agentTransport', () => {
       recipe,
       variables: {
         today: '2027-01-15',
-        roadmap_step: 'Graphs BFS/DFS',
+        course_task: 'Graphs BFS/DFS',
         task: 'Solve 3 grid problems',
       },
       includeBudget: true,

@@ -1,33 +1,41 @@
 import { expect, test } from '@playwright/test';
 
 const bundle = {
-  roadmaps: [
+  courses: [
     {
-      id: 'rm-a', name: 'Test long course', category: 'ai', sourceFile: 'Plan.html',
-      phases: [
-        { id: 'a1', title: 'First phase', steps: [{ id: 's1', title: 'Whole course', estimateMinutes: 2400 }] },
-        { id: 'a2', title: 'Second phase', steps: [{ id: 's2', title: 'Later step', estimateMinutes: 30 }] },
+      id: 'c-a', name: 'Test long course', category: 'ai', sourceFile: 'Plan.html',
+      sections: [
+        { id: 'a1', title: 'First section', tasks: [{ id: 's1', title: 'Whole course', estimateMinutes: 2400 }] },
+        { id: 'a2', title: 'Second section', tasks: [{ id: 's2', title: 'Later task', estimateMinutes: 30 }] },
       ],
     },
-    { id: 'rm-b', name: 'Test same file', category: 'ai', sourceFile: 'Plan.html#b', phases: [] },
+    { id: 'c-b', name: 'Test other course', category: 'ai', sourceFile: 'Plan.html#b', sections: [{ id: 'b1', title: 'Only section', tasks: [] }] },
   ],
   guides: [{ id: 'g1', name: 'Test guide', topic: 'Testing', tags: ['test'], driveUrl: '', file: 'Plan.html', summary: 'A test.' }],
 };
 
-test('adds roadmaps and guides from the library, and plans a long course one session at a time', async ({ page }) => {
+test('adds courses and guides from the library, and plans a long course one session at a time', async ({ page }) => {
   await page.route(/\/api\/notion/, (r) => r.fulfill({ json: { status: 'not_connected' } }));
   await page.route(/\/api\/library\/import\.json/, (r) => r.fulfill({ json: bundle }));
+  // The old address still works.
   await page.goto('/roadmaps');
-  await page.getByRole('button', { name: 'Import JSON' }).click();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await page.getByRole('button', { name: 'Import your courses' }).click();
   await page.getByRole('button', { name: 'Add from my library' }).click();
-  await page.getByRole('button', { name: 'Import 2 roadmaps and 1 guides' }).click();
+  await page.getByRole('button', { name: 'Import 2 courses and 1 guides' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Test long course', level: 2 })).toBeVisible();
+  await page.getByRole('button', { name: /Test long course/ }).click();
   await expect(page.getByRole('link', { name: 'Original' })).toHaveAttribute('href', '/api/library/Plan.html');
-  await expect(page.getByText('Whole course', { exact: true })).toBeVisible();
-  await expect(page.getByText('Later step')).toHaveCount(0);
-  await page.getByRole('button', { name: /Second phase/ }).click();
-  await expect(page.getByText('Later step')).toBeVisible();
+  await expect(page.getByTestId('task-row')).toContainText(['Whole course']);
+  await expect(page.getByText('Later task')).toHaveCount(0);
+  await page.getByRole('button', { name: /Second section/ }).click();
+  await expect(page.getByText('Later task')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add Whole course to your week' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add to your week' });
+  await expect(dialog).toContainText('one 90m session of 40h');
+  await dialog.getByRole('button', { name: /Today/ }).click();
+  await expect(dialog).toHaveCount(0);
   // Saving is debounced; give it time before leaving the page.
   await page.waitForTimeout(800);
 
@@ -35,9 +43,14 @@ test('adds roadmaps and guides from the library, and plans a long course one ses
   await expect(page.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/api/library/Plan.html');
 
   await page.goto('/');
-  await expect(page.getByTestId('tray-step').first()).toContainText('90m session of 40h');
-  await page.getByRole('button', { name: 'Add Whole course to today' }).click();
-  await expect(page.getByTestId('day-drop')).toContainText('Whole course');
+  const row = page.getByTestId('day-task').filter({ hasText: 'Whole course' });
+  await expect(row).toContainText('90m session of 40h');
+  // Ticking it finishes the session, not the course.
+  await row.getByRole('checkbox').click();
+  await expect(row.getByRole('checkbox')).toBeChecked();
+  await page.waitForTimeout(800);
+  await page.goto('/tasks?course=c-a');
+  await expect(page.getByRole('checkbox', { name: 'Whole course, finished' })).not.toBeChecked();
 });
 
 test('a missing document is explained', async ({ request }) => {

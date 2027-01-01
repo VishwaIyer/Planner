@@ -1,7 +1,9 @@
-import type { SecondBrainState } from '@/lib/schemas';
+import { ZodError } from 'zod';
+import { SecondBrainStateSchema, type SecondBrainState } from '@/lib/schemas';
 import { DEFAULT_CHESS_LINKS, DEFAULT_COURSE_TRACKS, DEFAULT_QUICK_LINKS } from './dashboardDefaults';
+import { upgradeLegacyRoadmaps } from './legacyRoadmaps';
 
-export const CURRENT_STATE_VERSION = 7;
+export const CURRENT_STATE_VERSION = 8;
 
 function addMissing<T extends { id: string }>(existing: T[], defaults: T[]): T[] {
   const ids = new Set(existing.map((x) => x.id));
@@ -39,6 +41,7 @@ const isOldPage = (link: { id: string; url: string }): boolean => {
  * Version 5 names the Instagram accounts, unless you have renamed them yourself.
  * Version 6 adds the ChessNova page in Notion.
  * Version 7 moves the Notion links to the workspace you use now, unless you have set your own.
+ * Version 8 turns roadmaps into courses whose steps are tasks (see readSavedState).
  */
 export function migrateState(state: SecondBrainState): SecondBrainState {
   if (state.version >= CURRENT_STATE_VERSION) return state;
@@ -49,7 +52,7 @@ export function migrateState(state: SecondBrainState): SecondBrainState {
     ...state,
     version: CURRENT_STATE_VERSION,
     settings,
-    quickLinks: addMissing(state.quickLinks, DEFAULT_QUICK_LINKS).map((link) => {
+    quickLinks: state.version >= 7 ? state.quickLinks : addMissing(state.quickLinks, DEFAULT_QUICK_LINKS).map((link) => {
       const standard = DEFAULT_QUICK_LINKS.find((d) => d.id === link.id);
       if (!standard) return link;
       return {
@@ -62,4 +65,14 @@ export function migrateState(state: SecondBrainState): SecondBrainState {
     courseTracks: state.version >= 2 ? state.courseTracks : addMissing(state.courseTracks, DEFAULT_COURSE_TRACKS),
     chessLinks: state.version >= 2 ? state.chessLinks : addMissing(state.chessLinks, DEFAULT_CHESS_LINKS),
   };
+}
+
+/** Reads saved data or a backup from any version of the app. Nothing is dropped: data it can't read is an error. */
+export function readSavedState(value: unknown): { ok: true; state: SecondBrainState } | { ok: false; error: ZodError } {
+  try {
+    return { ok: true, state: migrateState(SecondBrainStateSchema.parse(upgradeLegacyRoadmaps(value))) };
+  } catch (error) {
+    if (error instanceof ZodError) return { ok: false, error };
+    throw error;
+  }
 }

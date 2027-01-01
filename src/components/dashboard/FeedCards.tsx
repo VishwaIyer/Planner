@@ -156,7 +156,7 @@ const VERSES: Slot[] = [
 ];
 
 const CONCEPTS: Slot[] = [
-  { kind: 'tech', name: 'Tech', detail: 'From your roadmaps and guides' },
+  { kind: 'tech', name: 'Tech', detail: 'From your courses and guides' },
   { kind: 'politics', name: 'Politics and IR', detail: 'India and the world' },
   { kind: 'history_geo', name: 'History and geography', detail: 'India and the world' },
 ];

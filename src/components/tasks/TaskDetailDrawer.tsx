@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { getPlannedDays, shortDay } from '@/lib/domain/dayPlan';
 import { computeEstimateInsights } from '@/lib/domain/estimates';
 import { applyTaskRollover } from '@/lib/domain/rollover';
 import type { Task, TaskStatus } from '@/lib/schemas';
@@ -23,10 +24,8 @@ interface TaskDetailDrawerProps {
 }
 
 const STATUS_OPTIONS: Array<{ value: TaskStatus; label: string }> = [
-  { value: 'pool', label: 'Pool' },
-  { value: 'week', label: 'This week' },
-  { value: 'today', label: 'Today' },
-  { value: 'doing', label: 'Doing' },
+  { value: 'pool', label: 'To do' },
+  { value: 'doing', label: 'Doing now' },
   { value: 'done', label: 'Done' },
   { value: 'dropped', label: 'Dropped' },
 ];
@@ -50,6 +49,10 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
         (b.toType === 'task' && b.toId === task.id),
     );
   }, [state.backlinks, task]);
+
+  const course = state.courses.find((c) => c.id === task?.courseId);
+  const section = course?.sections.find((x) => x.id === task?.sectionId);
+  const plannedDays = task ? (getPlannedDays(state.dailyPlans).get(task.id) ?? []) : [];
 
   const estimateHint = useMemo(() => {
     if (!task?.goalId) return null;
@@ -159,6 +162,13 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                 />
               </div>
 
+              {(course || plannedDays.length > 0) && (
+                <p className="text-[13px] leading-relaxed text-muted">
+                  {course && `${course.name}, ${section?.title ?? ''}. `}
+                  {plannedDays.length > 0 && `Planned for ${plannedDays.map(shortDay).join(', ')}.`}
+                </p>
+              )}
+
               {/* Rollover status */}
               {(task.rolloverBlocked || task.rolloverCount > 0) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[rgba(255,214,160,0.18)] bg-surface px-4 py-3 text-xs">
@@ -200,10 +210,12 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                   </label>
                   <select
                     id="task-status-field"
-                    value={task.status}
-                    onChange={(e) =>
-                      actions.setTaskStatus(task.id, e.target.value as TaskStatus)
-                    }
+                    value={task.status === 'week' || task.status === 'today' ? 'pool' : task.status}
+                    onChange={(e) => {
+                      // "To do" reopens it and keeps its planned days.
+                      if (e.target.value === 'pool') actions.setTaskDone(task.id, false);
+                      else actions.setTaskStatus(task.id, e.target.value as TaskStatus);
+                    }}
                     className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 text-sm text-text focus:border-ember focus:outline-none"
                   >
                     {STATUS_OPTIONS.map((opt) => (
@@ -243,12 +255,12 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                     id="task-estimate-field"
                     type="number"
                     min={5}
-                    max={480}
                     step={5}
                     value={task.estimateMinutes}
                     onChange={(e) =>
                       actions.updateTask(task.id, {
-                        estimateMinutes: Math.max(5, Math.min(480, Number(e.target.value) || 45)),
+                        estimateMinutes: Math.max(5, Math.min(30_000, Math.round(Number(e.target.value)) || 45)),
+                        estimated: false,
                       })
                     }
                     className="mt-1.5 min-h-[44px] w-full rounded-md border border-[rgba(255,214,160,0.21)] bg-surface px-3 font-num text-sm text-text focus:border-ember focus:outline-none"
@@ -456,7 +468,7 @@ export function TaskDetailDrawer({ taskId, onClose }: TaskDetailDrawerProps) {
                 </h3>
                 {backlinks.length === 0 ? (
                   <p className="mt-2 text-xs text-muted/90">
-                    No connections yet. Linked roadmaps, content ideas, or proof items appear here.
+                    No connections yet. Linked content ideas, or proof items appear here.
                   </p>
                 ) : (
                   <ul className="mt-2.5 space-y-2 text-xs">

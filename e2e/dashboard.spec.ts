@@ -1,28 +1,30 @@
 import { contrast } from './contrast';
 import { expect, test, type Page } from '@playwright/test';
 import type { NotionReply } from '../src/lib/domain/notionFeed';
-import type { Roadmap, SecondBrainState } from '../src/lib/schemas';
+import { newTask } from '../src/lib/domain/tasks';
+import { getWeekKeys, shortDay } from '../src/lib/domain/dayPlan';
+import { addDaysDateKey } from '../src/lib/domain/recall';
+import type { SecondBrainState } from '../src/lib/schemas';
 import { createInitialSecondBrainState } from '../src/lib/store/seedDefaults';
 
 const NOW = '2027-01-01T09:00:00Z';
 
-function roadmap(minutes: number[]): Roadmap {
-  return {
-    id: 'rm-test', name: 'Test roadmap', goalId: null, category: 'ai', driveUrl: '', sourceFile: '', notes: '',
-    createdAt: NOW, updatedAt: NOW,
-    phases: [{
-      id: 'p1', title: 'Phase one', order: 0,
-      steps: minutes.map((estimateMinutes, i) => ({
-        id: `s${i + 1}`, title: `Step ${i + 1}`, estimateMinutes, estimated: false, done: false, dependencies: [],
-        links: [], difficulty: null, pattern: '', problemUrl: '', sentTaskId: null, completedAt: null,
-      })),
-    }],
-  };
-}
+type Patch = (s: SecondBrainState) => SecondBrainState;
+
+/** One course whose only section holds Step 1, Step 2 and so on. */
+const course = (minutes: number[]): Patch => (s) => ({
+  ...s,
+  courses: [{
+    id: 'c-test', name: 'Test course', goalId: null, category: 'ai', driveUrl: '', sourceFile: '', notes: '',
+    createdAt: NOW, updatedAt: NOW, sections: [{ id: 'p1', title: 'Part one', order: 0 }],
+  }],
+  tasks: minutes.map((estimateMinutes, i) => newTask(
+    { id: `s${i + 1}`, title: `Step ${i + 1}`, estimateMinutes, courseId: 'c-test', sectionId: 'p1', courseOrder: i }, NOW)),
+});
 
 /** Each test gets a fresh browser profile, so this never touches real saved data. */
-async function openWith(page: Page, roadmaps: Roadmap[], patch: (s: SecondBrainState) => SecondBrainState = (s) => s) {
-  const state = patch({ ...createInitialSecondBrainState(NOW), roadmaps });
+async function openWith(page: Page, ...patches: Patch[]) {
+  const state = patches.reduce((s, patch) => patch(s), createInitialSecondBrainState(NOW));
   await page.addInitScript((raw) => {
     if (!localStorage.getItem('second-brain-2027-state-v1')) {
       localStorage.setItem('second-brain-2027-state-v1', raw);
@@ -60,37 +62,51 @@ test.afterEach(async ({ page }) => {
   expect(problems.get(page)).toEqual([]);
 });
 
-const day = (page: Page) => page.getByTestId('day-drop');
+const day = (page: Page, dateKey = dublinToday()) => page.getByTestId(`day-${dateKey}`);
+const planner = (page: Page) => page.getByRole('region', { name: 'Weekly planner', exact: true });
+const nextMonday = () => addDaysDateKey(getWeekKeys(dublinToday())[0]!, 7);
+
+/** Opens the day's Add task panel, adds each task, and closes it. */
+async function addTo(page: Page, titles: string[], dateKey = dublinToday()) {
+  await page.getByRole('button', { name: `Add task to ${shortDay(dateKey)}` }).click();
+  const sheet = page.getByRole('dialog', { name: /^Add to/ });
+  await sheet.getByRole('button', { name: /^Test course/ }).click();
+  for (const title of titles) {
+    await sheet.getByRole('button', { name: `Add ${title} to ${shortDay(dateKey)}` }).click();
+    await expect(sheet.getByTestId('task-row').filter({ hasText: title })).toContainText('Added');
+  }
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  for (const title of titles) await expect(day(page, dateKey)).toContainText(title);
+}
 
 test('starts empty, shows every card and never scrolls sideways', async ({ page }, info) => {
   await page.goto('/');
   await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
   for (const name of [
-    'Clock', 'Daily planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
+    'Clock', 'Weekly planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
     'Chess', 'Courses', 'My content', 'BrewNova', 'Claude and Duet', 'Papers, projects and notes', 'takeUforward',
   ]) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   }
-  await expect(day(page)).toContainText('Today is empty');
+  await expect(page.locator('[data-testid^="day-2"]')).toHaveCount(7);
+  await expect(day(page)).toHaveAttribute('aria-current', 'date');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
   await page.screenshot({ path: `playwright-report/screens/home-${info.project.name}.png` });
   await page.screenshot({ path: `playwright-report/screens/home-full-${info.project.name}.png`, fullPage: true });
 });
 
-test('drags a roadmap step into today', async ({ page }, info) => {
-  await openWith(page, [roadmap([30, 45])]);
-  const step = page.getByTestId('tray-step').filter({ hasText: 'Step 1' });
-  // Centre it, so the fixed bottom bar on phones isn't covering the step.
-  await step.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const hit = await step.evaluate((el) => {
-    const b = el.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(b.x + 80, b.y + b.height / 2));
-  });
-  expect(hit).toBe(true);
-  const from = (await step.boundingBox())!;
-  const to = (await day(page).boundingBox())!;
-  const start = { x: from.x + 80, y: from.y + from.height / 2 };
+test('drags a task to another day', async ({ page }, info) => {
+  await openWith(page, course([30, 45]));
+  // Next week always has seven days to drop on.
+  await page.getByRole('button', { name: 'Next week' }).click();
+  const [mon, tue] = [nextMonday(), addDaysDateKey(nextMonday(), 1)];
+  await addTo(page, ['Step 1', 'Step 2'], mon);
+  await day(page, mon).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const handle = (await page.getByRole('button', { name: 'Reorder Step 1' }).boundingBox())!;
+  const to = (await day(page, tue).boundingBox())!;
+  const start = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
   const end = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
   if (info.project.name.startsWith('mobile')) {
     const cdp = await page.context().newCDPSession(page);
@@ -108,17 +124,25 @@ test('drags a roadmap step into today', async ({ page }, info) => {
     await page.mouse.move(end.x, end.y, { steps: 10 });
     await page.mouse.up();
   }
-  await expect(day(page)).toContainText('Step 1');
-  await expect(page.getByTestId('tray-step').filter({ hasText: 'Step 1' })).toHaveCount(0);
+  await expect(day(page, tue)).toContainText('Step 1');
+  await expect(day(page, mon)).not.toContainText('Step 1');
+  await expect(day(page, mon)).toContainText('Step 2');
 });
 
-test('adds, reorders, finishes and removes by keyboard, and survives a refresh', async ({ page }) => {
-  await openWith(page, [roadmap([30, 45, 60])]);
+test('adds, reorders, finishes, moves and removes by keyboard, and survives a refresh', async ({ page }) => {
+  await openWith(page, course([30, 45, 60]));
+  await page.getByRole('button', { name: `Add task to ${shortDay(dublinToday())}` }).focus();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: /^Add to/ });
+  await sheet.getByRole('button', { name: /^Test course/ }).focus();
+  await page.keyboard.press('Enter');
   for (const n of [1, 2]) {
-    await page.getByRole('button', { name: `Add Step ${n} to today` }).focus();
+    await sheet.getByRole('button', { name: `Add Step ${n} to` }).focus();
     await page.keyboard.press('Enter');
-    await expect(day(page)).toContainText(`Step ${n}`);
+    await expect(sheet.getByRole('status').filter({ hasText: `Added Step ${n}` })).toBeVisible();
   }
+  await page.keyboard.press('Escape');
+
   await page.getByRole('button', { name: 'Reorder Step 2' }).focus();
   await page.keyboard.press('Space');
   // The screen reader announcement says when each move has landed.
@@ -128,72 +152,139 @@ test('adds, reorders, finishes and removes by keyboard, and survives a refresh',
   await page.keyboard.press('ArrowUp');
   await expect(announced).not.toHaveText(before);
   await page.keyboard.press('Space');
-  await expect(day(page).getByRole('listitem').first()).toContainText('Step 2');
+  const first = day(page).getByTestId('day-task').first();
+  await expect(first).toContainText('Step 2');
 
   await day(page).getByRole('checkbox', { name: 'Step 1, done' }).focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('checkbox', { name: 'Step 1, done' })).toBeChecked();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(800);
   await page.reload();
-  await expect(day(page).getByRole('listitem').first()).toContainText('Step 2');
+  await expect(first).toContainText('Step 2');
   await expect(page.getByRole('checkbox', { name: 'Step 1, done' })).toBeChecked();
 
-  // Removing everything leaves the day empty instead of bringing tasks back.
-  await page.getByRole('button', { name: 'Remove Step 1 from today' }).click();
-  await page.getByRole('button', { name: 'Remove Step 2 from today' }).click();
-  await expect(day(page)).toContainText('Today is empty');
-  // Step 1 was finished, so only the other two are offered again.
-  await expect(page.getByTestId('tray-step')).toHaveCount(2);
+  // The Move button does what dragging does.
+  await page.getByRole('button', { name: 'Move Step 2', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  const move = page.getByRole('dialog', { name: 'Move to another day' });
+  await move.getByRole('button', { name: new RegExp(`^${shortDay(nextMonday())}`) }).focus();
+  await page.keyboard.press('Enter');
+  await expect(day(page)).not.toContainText('Step 2');
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await expect(day(page, nextMonday())).toContainText('Step 2');
+  await page.getByRole('button', { name: 'Move Step 2', exact: true }).click();
+  await move.getByRole('button', { name: `Take off ${shortDay(nextMonday())}` }).click();
+  await expect(day(page, nextMonday())).not.toContainText('Step 2');
 });
 
-test('finds any roadmap task by searching, then drags it into the day', async ({ page }, info) => {
-  await openWith(page, [roadmap(Array.from({ length: 60 }, () => 30))]);
-  const tray = page.getByTestId('tray-step');
-  await expect(tray).toHaveCount(5);
-  const search = page.getByRole('searchbox', { name: 'Search Test roadmap' });
+test('searches every task from the week, and makes a new one', async ({ page }, info) => {
+  await openWith(page, course(Array.from({ length: 60 }, () => 30)));
+  await day(page).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.getByRole('button', { name: `Add task to ${shortDay(dublinToday())}` }).click();
+  const sheet = page.getByRole('dialog', { name: /^Add to/ });
+  const search = sheet.getByRole('searchbox', { name: 'Search all tasks' });
+  if (info.project.name.startsWith('desktop')) {
+    // The sidebar stays put behind the panel, even on a scrolled page.
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.querySelector('aside')?.getBoundingClientRect().top)).toBe(0);
+  }
   await search.fill('step');
-  await expect(page.getByText('60 tasks found')).toBeVisible();
-  await expect(tray).toHaveCount(20);
-  await page.getByRole('button', { name: 'Show more' }).click();
-  await expect(tray).toHaveCount(40);
-  const card = page.getByRole('region', { name: 'Daily planner', exact: true });
-  await card.screenshot({ path: `playwright-report/screens/search-${info.project.name}.png` });
-
+  await expect(sheet.getByText('60 tasks found')).toBeVisible();
+  await expect(sheet.getByTestId('task-row')).toHaveCount(50);
+  await sheet.getByRole('button', { name: 'Show 10 more of 10' }).click();
+  await expect(sheet.getByTestId('task-row')).toHaveCount(60);
+  await page.screenshot({ path: `playwright-report/screens/add-task-${info.project.name}.png` });
   await search.fill('step 57');
-  await expect(tray).toHaveCount(1);
-  // Away from the screen edge, where a drag scrolls the page.
-  await day(page).evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const from = (await tray.boundingBox())!;
-  const to = (await day(page).boundingBox())!;
-  await page.mouse.move(from.x + 60, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 70, from.y - 10, { steps: 4 });
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
-  await page.mouse.up();
+  await sheet.getByRole('button', { name: 'Add Step 57 to' }).click();
+  await search.fill('Call the bank 20m');
+  await sheet.getByRole('button', { name: 'Add “Call the bank” as a new task' }).click();
+  await expect(sheet).toContainText('50m of');
+  await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(day(page)).toContainText('Step 57');
-  await expect(page.getByText('Nothing left to do in Test roadmap matches that')).toBeVisible();
-  await search.fill('');
-  await expect(tray).toHaveCount(5);
+  await expect(day(page)).toContainText('Call the bank');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test('asks what to move when the day is full', async ({ page }) => {
-  await openWith(page, [roadmap([180, 180, 180])]);
-  for (const step of ['Step 1', 'Step 2']) {
-    await page.getByRole('button', { name: `Add ${step} to today` }).click();
-    await expect(day(page)).toContainText(step);
-  }
-  await page.getByRole('button', { name: 'Add Step 3 to today' }).click();
+test('asks what to take off when the day is full', async ({ page }) => {
+  await openWith(page, course([180, 180, 180]), (s) => ({
+    ...s, settings: { ...s.settings, weekdayCapacitiesMinutes: [360, 360, 360, 360, 360, 360, 360] as [number, number, number, number, number, number, number] },
+  }));
+  await addTo(page, ['Step 1', 'Step 2']);
+  await page.getByRole('button', { name: `Add task to ${shortDay(dublinToday())}` }).click();
+  await page.getByRole('button', { name: /^Test course/ }).click();
+  await page.getByRole('button', { name: 'Add Step 3 to' }).click();
   const dialog = page.getByRole('dialog', { name: 'Today is full' });
-  await expect(dialog.getByRole('button', { name: 'Move and add' })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Take off and add' })).toBeDisabled();
   await dialog.getByRole('checkbox', { name: /Step 1/ }).check();
-  await dialog.getByRole('button', { name: 'Move and add' }).click();
+  await dialog.getByRole('button', { name: 'Take off and add' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect(day(page)).toContainText('Step 3');
   await expect(day(page)).not.toContainText('Step 1');
 });
 
+test('task names keep their room at every width', async ({ page }, info) => {
+  test.skip(info.project.name.startsWith('mobile'), 'sets its own widths');
+  await openWith(page, course([30, 45]));
+  await addTo(page, ['Step 1', 'Step 2']);
+  for (const width of [390, 660, 794, 1024, 1204, 1440]) {
+    await page.setViewportSize({ width, height: 912 });
+    await expect.poll(async () => (await page.getByRole('button', { name: /^Step 1\s*30m/ }).boundingBox())?.width ?? 0, `${width} wide`)
+      .toBeGreaterThan(140);
+    if (width === 1204) await planner(page).screenshot({ path: 'playwright-report/screens/planner-1204.png' });
+  }
+});
+
+test('brings back what earlier days left unfinished', async ({ page }) => {
+  const earlier = addDaysDateKey(dublinToday(), -8);
+  await openWith(page, course([30, 45]), (s) => ({
+    ...s,
+    dailyPlans: { [earlier]: {
+      dateKey: earlier, capacityMinutes: 360, approved: true, commitments: [], completedBlockIds: [], reflection: '', generatedAt: NOW,
+      blocks: [{ taskId: 's1', startTime: '09:00', durationMinutes: 30, isTopThree: false, reason: '', score: 0 }],
+    } },
+  }));
+  await expect(planner(page)).toContainText('1 unfinished from earlier');
+  await page.getByRole('button', { name: 'Move to today' }).click();
+  await expect(day(page)).toContainText('Step 1');
+  await expect(planner(page)).not.toContainText('unfinished from earlier');
+});
+
+test('opens a course in Tasks, ticks a concept and filters', async ({ page }, info) => {
+  await openWith(page, course([30, 45, 90]));
+  await page.goto('/tasks');
+  await page.getByRole('button', { name: /^Test course/ }).click();
+  await page.getByRole('checkbox', { name: 'Step 1, finished' }).click();
+  await expect(page.getByRole('button', { name: /^Test course/ })).toContainText('1/3');
+  await page.getByRole('button', { name: 'Add a task here' }).click();
+  await page.getByRole('textbox', { name: 'New task in Part one' }).fill('Revise it 25m');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /^Test course/ })).toContainText('1/4');
+  await page.getByRole('textbox', { name: 'Add a task in one line' }).fill('Buy milk 10m');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('region', { name: 'My own tasks' })).toContainText('Buy milk');
+  await page.screenshot({ path: `playwright-report/screens/tasks-${info.project.name}.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Filters' }).click();
+  await page.getByRole('combobox', { name: 'Filter by time' }).selectOption('long');
+  await expect(page.getByTestId('task-row')).toHaveCount(1);
+  await expect(page.getByTestId('task-row')).toContainText('Step 3');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // Opening a task shows its details.
+  await page.getByRole('button', { name: /^Step 3/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('Test course, Part one.');
+  await page.keyboard.press('Escape');
+  // The board holds your own tasks, and course tasks once they are planned or done.
+  await page.getByRole('button', { name: 'Board' }).click();
+  await expect(page.getByRole('region', { name: 'To do column' })).toContainText('Buy milk');
+  await expect(page.getByRole('region', { name: 'To do column' })).not.toContainText('Step 3');
+  await expect(page.getByRole('region', { name: 'Done column' })).toContainText('Step 1');
+  await page.getByRole('button', { name: 'Move Buy milk to Planned' }).click();
+  await expect(page.getByRole('region', { name: 'Planned column' })).toContainText('Buy milk');
+  await page.screenshot({ path: `playwright-report/screens/board-${info.project.name}.png`, fullPage: true });
+});
+
 test('keeps habits, water, meals and links', async ({ page }) => {
-  await openWith(page, []);
+  await openWith(page);
   await page.getByRole('textbox', { name: 'New habit' }).fill('Read 20 pages');
   await page.getByRole('button', { name: 'Add habit' }).click();
   await page.getByRole('checkbox', { name: 'Read 20 pages, done today' }).click();
@@ -219,9 +310,9 @@ test('keeps habits, water, meals and links', async ({ page }) => {
 });
 
 test('keeps working offline and keeps every layout available', async ({ page, context }) => {
-  await openWith(page, [roadmap([30])]);
+  await openWith(page, course([30]));
   await context.setOffline(true);
-  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
+  await addTo(page, ['Step 1']);
   await expect(day(page)).toContainText('Step 1');
   await context.setOffline(false);
   // Next.js logs failed link preloads while offline; anything else is still a failure.
@@ -239,10 +330,11 @@ test('keeps working offline and keeps every layout available', async ({ page, co
 });
 
 test('proposes and approves a plan', async ({ page }) => {
-  await openWith(page, [roadmap([30])]);
-  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
-  await page.getByRole('button', { name: 'Remove Step 1 from today' }).click();
-  await page.getByRole('button', { name: 'Propose a plan' }).click();
+  await openWith(page, course([30]));
+  await addTo(page, ['Step 1']);
+  await page.getByRole('button', { name: 'Move Step 1', exact: true }).click();
+  await page.getByRole('button', { name: `Take off ${shortDay(dublinToday())}` }).click();
+  await page.getByRole('button', { name: 'Propose a plan for today' }).click();
   await page.getByRole('button', { name: 'Approve plan' }).click();
   await expect(page.getByRole('button', { name: 'Approve plan' })).toHaveCount(0);
   await expect(day(page)).toContainText('Step 1');
@@ -264,7 +356,7 @@ for (const [scene, patch] of [
 for (const part of ['heading', 'cards'] as const)
 test(`${part} stays readable over the artwork at ${scene}`, async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openWith(page, [], patch);
+  await openWith(page, ...(patch ? [patch] : []));
   await expect(page.getByTestId('backdrop')).toHaveAttribute('data-light', patch ? '1.00' : '0.00');
   await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
   if (part === 'heading') await page.screenshot({ path: `playwright-report/screens/light-${scene.replaceAll(' ', '-')}-${info.project.name}.png` });
@@ -294,8 +386,11 @@ test(`${part} stays readable over the artwork at ${scene}`, async ({ page }, inf
 });
 
 test('captures the filled dashboard and settings for review', async ({ page }, info) => {
-  await openWith(page, [roadmap([30, 45, 60, 25])]);
-  for (const n of [1, 2]) await page.getByRole('button', { name: `Add Step ${n} to today` }).click();
+  await openWith(page, course([30, 45, 60, 25]));
+  await addTo(page, ['Step 1', 'Step 2']);
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await addTo(page, ['Step 3'], nextMonday());
+  await page.getByRole('button', { name: 'This week' }).click();
   await page.getByRole('textbox', { name: 'New habit' }).fill('Read 20 pages');
   await page.getByRole('button', { name: 'Add habit' }).click();
   await page.screenshot({ path: `playwright-report/screens/filled-${info.project.name}.png`, fullPage: true });
@@ -367,12 +462,12 @@ test('every API route refuses other sites and answers this laptop', async ({ req
 });
 
 test('the sun rises as tasks and habits are finished', async ({ page }, info) => {
-  await openWith(page, [roadmap([30])]);
+  await openWith(page, course([30]));
   const backdrop = page.getByTestId('backdrop');
   const score = page.getByTestId('day-score');
   await expect(backdrop).toHaveAttribute('data-light', '0.00');
   await expect(score).toContainText('Open');
-  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
+  await addTo(page, ['Step 1']);
   await page.getByRole('textbox', { name: 'New habit' }).fill('Read');
   await page.getByRole('button', { name: 'Add habit' }).click();
   await expect(score).toContainText('2 to do');
@@ -392,8 +487,8 @@ test('the sun rises as tasks and habits are finished', async ({ page }, info) =>
 test('runs a 25 minute focus session and logs it', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
-  await openWith(page, [roadmap([60])]);
-  await page.getByRole('button', { name: 'Add Step 1 to today' }).click();
+  await openWith(page, course([60]));
+  await addTo(page, ['Step 1']);
   const clock = page.getByRole('region', { name: 'Clock', exact: true });
   await expect(clock).toContainText('01:00:00');
   await clock.getByRole('button', { name: '25 minutes' }).focus();

@@ -5,6 +5,7 @@ import { AlertTriangle, Clapperboard, Target, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { computeLifeScore } from '@/lib/domain/lifeScore';
+import { getDayTasks, getPlanCandidates, minutesForDay } from '@/lib/domain/dayPlan';
 import { proposeDailyPlan } from '@/lib/domain/planner';
 import {
   formatDublinClock,
@@ -61,55 +62,28 @@ export function TodayExperience() {
 
   const plan = state.dailyPlans[todayKey] ?? null;
 
-  // Build Today blocks from DailyPlan if present, otherwise from tasks explicitly in 'today' / 'doing'
-  const blocks = useMemo<TodayBlockItem[]>(() => {
-    if (plan && plan.blocks.length > 0) {
-      return plan.blocks
-        .map((b): TodayBlockItem | null => {
-          const task = taskMap.get(b.taskId);
-          if (!task) return null;
+  const blocks = useMemo<TodayBlockItem[]>(
+    () =>
+      getDayTasks({ dailyPlans: state.dailyPlans, tasks: state.tasks }, taskMap, todayKey, todayKey).map(
+        ({ task, block, done }) => {
           const goal = task.goalId ? goalMap.get(task.goalId) : undefined;
-          const done =
-            task.status === 'done' || plan.completedBlockIds.includes(task.id);
           return {
             taskId: task.id,
             title: task.title,
             goalLabel: goal ? `#${goal.shortTag}` : 'Unassigned',
             goalId: task.goalId,
-            estimateMinutes: b.durationMinutes,
+            estimateMinutes: block.durationMinutes,
             actualMinutes: task.actualMinutes,
             energy: task.energy,
-            isThreeThatMatter: b.isTopThree,
-            reason: b.reason || 'Part of today’s approved plan.',
+            isThreeThatMatter: block.isTopThree,
+            reason: block.reason || 'Part of today’s plan.',
             done,
-            startTime: b.startTime,
-            roadmapId: task.roadmapId,
+            startTime: block.startTime,
           };
-        })
-        .filter((x): x is TodayBlockItem => x !== null);
-    }
-
-    const directToday = state.tasks.filter(
-      (t) => t.status === 'today' || t.status === 'doing',
-    );
-    return directToday.map((task, idx) => {
-      const goal = task.goalId ? goalMap.get(task.goalId) : undefined;
-      return {
-        taskId: task.id,
-        title: task.title,
-        goalLabel: goal ? `#${goal.shortTag}` : 'Unassigned',
-        goalId: task.goalId,
-        estimateMinutes: task.estimateMinutes,
-        actualMinutes: task.actualMinutes,
-        energy: task.energy,
-        isThreeThatMatter: task.isTopThree || idx < 3,
-        reason: 'Scheduled directly into Today on your Tasks board.',
-        done: false,
-        startTime: '09:00',
-        roadmapId: task.roadmapId,
-      };
-    });
-  }, [plan, state.tasks, taskMap, goalMap]);
+        },
+      ),
+    [state.dailyPlans, state.tasks, taskMap, goalMap, todayKey],
+  );
 
   // Sync activeBlockId with ?focus= param or first incomplete block
   useEffect(() => {
@@ -134,12 +108,13 @@ export function TodayExperience() {
     [state.tasks],
   );
 
+  /** What today can be proposed from, or a task swapped for: not every task of every course. */
   const eligibleTasks = useMemo(
     () =>
-      state.tasks.filter(
-        (t) => t.status !== 'done' && t.status !== 'dropped' && !t.rolloverBlocked,
+      getPlanCandidates(state.courses, { dailyPlans: state.dailyPlans, tasks: state.tasks }).filter(
+        (t) => !t.rolloverBlocked,
       ),
-    [state.tasks],
+    [state.courses, state.dailyPlans, state.tasks],
   );
 
   const plannedMinutes = useMemo(
@@ -190,7 +165,7 @@ export function TodayExperience() {
     const proposal = proposeDailyPlan({
       dateKey: todayKey,
       capacityMinutes,
-      tasks: state.tasks,
+      tasks: eligibleTasks,
       goals: state.goals,
       weights: state.settings.plannerWeights,
       goalWeeklyProgress,
@@ -204,14 +179,8 @@ export function TodayExperience() {
 
   const handleToggleDone = (taskId: string) => {
     const task = taskMap.get(taskId);
-    const wasDone =
-      task?.status === 'done' || Boolean(plan?.completedBlockIds.includes(taskId));
-
-    if (plan) {
-      actions.togglePlanBlockDone(todayKey, taskId);
-    } else if (task) {
-      actions.setTaskStatus(taskId, wasDone ? 'today' : 'done');
-    }
+    const wasDone = blocks.some((b) => b.taskId === taskId && b.done);
+    actions.toggleDayTask(todayKey, taskId);
 
     if (!wasDone && task) {
       setConnectionTask(task);
@@ -235,32 +204,17 @@ export function TodayExperience() {
   };
 
   const handleRemoveBlock = (taskId: string) => {
-    actions.removeTaskFromDay(taskId, todayKey);
+    actions.unscheduleTask(taskId, todayKey);
   };
 
   const handleSwapConfirm = (replacementTaskId: string) => {
     if (!swapTargetTaskId) return;
-    const replacement = taskMap.get(replacementTaskId);
-    if (!replacement) return;
-
-    if (plan) {
-      actions.setDailyPlan({
-        ...plan,
-        blocks: plan.blocks.map((b) =>
-          b.taskId === swapTargetTaskId
-            ? {
-                ...b,
-                taskId: replacement.id,
-                durationMinutes: replacement.estimateMinutes,
-                reason: 'Swapped into today’s sequence by you.',
-              }
-            : b,
-        ),
-      });
-    } else {
-      actions.setTaskStatus(swapTargetTaskId, 'pool');
-      actions.setTaskStatus(replacement.id, 'today');
-    }
+    actions.scheduleTask({
+      taskId: replacementTaskId,
+      dateKey: todayKey,
+      beforeTaskId: blocks[blocks.findIndex((b) => b.taskId === swapTargetTaskId) + 1]?.taskId,
+      moveOut: [swapTargetTaskId],
+    });
     setSwapTargetTaskId(null);
   };
 
@@ -321,11 +275,6 @@ export function TodayExperience() {
     });
     setConnectionFeedback('Added to Career Proof Map.');
   };
-
-  const swapCandidates = useMemo(() => {
-    const inToday = new Set(blocks.map((b) => b.taskId));
-    return eligibleTasks.filter((t) => !inToday.has(t.id));
-  }, [eligibleTasks, blocks]);
 
   const layoutVariant = state.settings.todayLayout;
 
@@ -478,13 +427,13 @@ export function TodayExperience() {
               </Dialog.Close>
             </div>
 
-            {swapCandidates.length === 0 ? (
+            {eligibleTasks.length === 0 ? (
               <p className="mt-4 text-sm text-muted">
-                No other eligible tasks in your pool right now.
+                Nothing else is waiting to be planned.
               </p>
             ) : (
               <ul className="mt-4 max-h-[50vh] divide-y divide-[rgba(243,236,228,0.08)] overflow-y-auto">
-                {swapCandidates.map((cand) => (
+                {eligibleTasks.map((cand) => (
                   <li key={cand.id}>
                     <button
                       type="button"
@@ -493,7 +442,7 @@ export function TodayExperience() {
                     >
                       <span className="truncate">{cand.title}</span>
                       <span className="shrink-0 font-num text-xs text-muted">
-                        {cand.estimateMinutes}m · {cand.energy}
+                        {minutesForDay(cand)}m · {cand.energy}
                       </span>
                     </button>
                   </li>

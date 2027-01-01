@@ -25,18 +25,23 @@ export function RolloverBlockerModal({
   open,
   onOpenChange,
 }: RolloverBlockerModalProps) {
-  const { actions } = useSecondBrain();
+  const { state, actions } = useSecondBrain();
   const [dropReason, setDropReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   if (!task) return null;
 
   const handleDoFirstTomorrow = () => {
-    const resolved = resolveBlockedRollover(task, {
-      action: 'do_first_tomorrow',
-      tomorrowDateKey: getTomorrowDublinDateKey(),
+    const tomorrow = getTomorrowDublinDateKey();
+    actions.updateTask(
+      task.id,
+      resolveBlockedRollover(task, { action: 'do_first_tomorrow', tomorrowDateKey: tomorrow }),
+    );
+    actions.scheduleTask({
+      taskId: task.id,
+      dateKey: tomorrow,
+      beforeTaskId: state.dailyPlans[tomorrow]?.blocks[0]?.taskId,
     });
-    actions.updateTask(task.id, resolved);
     onOpenChange(false);
   };
 

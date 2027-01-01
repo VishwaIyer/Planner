@@ -33,7 +33,6 @@ import type {
   ProofMapItem,
   QuarterGoal,
   QuickLink,
-  Roadmap,
   SecondBrainState,
   Settings,
   Task,
@@ -48,8 +47,19 @@ import {
   exportStateToMarkdown,
   importStateFromJson,
 } from '@/lib/domain/exportImport';
-import { addTaskToPlan, ensureDayPlan, minutesForDay, movePlanBlock, syncRoadmapStepDone } from '@/lib/domain/dayPlan';
-import { habitLogId } from '@/lib/domain/habits';
+import { mergeCourseImport, type CourseImport } from '@/lib/domain/courses';
+import {
+  changeStatus,
+  dropFromPlans,
+  moveWithinDay,
+  scheduleTask,
+  setTaskDone,
+  toggleDayTask,
+  unscheduleTask,
+  type Planning,
+} from '@/lib/domain/dayPlan';
+import { newTask } from '@/lib/domain/tasks';
+import { habitLogId, weekdayIndexOfDateKey } from '@/lib/domain/habits';
 import { getDublinParts } from '@/lib/domain/time';
 import { createInitialSecondBrainState } from './seedDefaults';
 import {
@@ -100,23 +110,31 @@ export interface SecondBrainActions {
   logTime: (input: Omit<TimeLog, 'id'>) => TimeLog;
   setDailyPlan: (plan: DailyPlan) => void;
   approveDailyPlan: (dateKey: string) => void;
-  togglePlanBlockDone: (dateKey: string, taskId: string) => void;
-  /** Adds a task to a day by hand, optionally sending other tasks back to the pool to make room. */
-  addTaskToDay: (input: { taskId: string; dateKey: string; capacityMinutes: number; reason: string; moveToPool?: string[] }) => void;
-  /** Takes a task off a day and returns it to the pool unless it's already finished. */
-  removeTaskFromDay: (taskId: string, dateKey: string) => void;
-  movePlanBlock: (dateKey: string, fromTaskId: string, toTaskId: string, capacityMinutes: number) => void;
+  /** Finishes a task, or opens it again. */
+  setTaskDone: (taskId: string, done: boolean) => void;
+  /** Ticks a task on one day. For a long course that is the day's session, not the whole course. */
+  toggleDayTask: (dateKey: string, taskId: string) => void;
+  /** Puts a task on a day, moving it from another day when `fromDateKey` is given. */
+  scheduleTask: (input: {
+    taskId: string;
+    dateKey: string;
+    fromDateKey?: string;
+    beforeTaskId?: string;
+    moveOut?: string[];
+  }) => void;
+  /** Takes a task off a day. It stays in Tasks. */
+  unscheduleTask: (taskId: string, dateKey: string) => void;
+  moveWithinDay: (dateKey: string, fromTaskId: string, toTaskId: string) => void;
 
   // Inbox
   addInboxItem: (input: Partial<InboxItem> & { title?: string; text?: string; url?: string }) => InboxItem;
   triageInboxItem: (id: string, entityType: EntityType, entityId: string) => void;
   deleteInboxItem: (id: string) => void;
 
-  // Learn: Roadmaps, Guides, Papers, Tech Links
-  upsertRoadmap: (roadmap: Roadmap) => void;
-  deleteRoadmap: (id: string) => void;
-  toggleRoadmapStep: (roadmapId: string, phaseId: string, stepId: string) => void;
-  sendRoadmapStepToTask: (roadmapId: string, phaseId: string, stepId: string) => Task | null;
+  // Learn: Courses, Guides, Papers, Tech Links
+  importCourses: (incoming: CourseImport) => void;
+  /** Removes a course and every task in it. */
+  deleteCourse: (id: string) => void;
   upsertGuide: (guide: Guide) => void;
   deleteGuide: (id: string) => void;
   touchGuideOpened: (id: string) => void;
@@ -211,6 +229,12 @@ export interface SecondBrainContextValue {
   actions: SecondBrainActions;
 }
 
+interface PlanContext {
+  todayKey: string;
+  nowIso: string;
+  capacityFor: (dateKey: string) => number;
+}
+
 const SecondBrainContext = createContext<SecondBrainContextValue | null>(null);
 
 export function SecondBrainProvider({ children }: { children: React.ReactNode }) {
@@ -268,6 +292,21 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const actions = useMemo<SecondBrainActions>(() => {
+    /** Changes the plans and tasks together, so a day and its tasks can never disagree. */
+    const plan = (change: (planning: Planning, ctx: PlanContext) => Planning) =>
+      mutate((prev) => {
+        const todayKey = getDublinParts(new Date()).dateKey;
+        const next = change(prev, {
+          todayKey,
+          nowIso: new Date().toISOString(),
+          capacityFor: (dateKey) =>
+            prev.settings.weekdayCapacitiesMinutes[weekdayIndexOfDateKey(dateKey)] ?? 360,
+        });
+        return next.tasks === prev.tasks && next.dailyPlans === prev.dailyPlans
+          ? prev
+          : { ...prev, dailyPlans: next.dailyPlans, tasks: next.tasks };
+      });
+
     return {
       undo: () => {
         const stack = undoStackRef.current;
@@ -336,32 +375,7 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
 
       addTask: (input) => {
         const now = new Date().toISOString();
-        const task: Task = {
-          id: input.id ?? makeId('task'),
-          title: input.title.trim(),
-          goalId: input.goalId ?? null,
-          roadmapId: input.roadmapId ?? null,
-          roadmapStepId: input.roadmapStepId ?? null,
-          roadmapOrder: input.roadmapOrder ?? null,
-          estimateMinutes: input.estimateMinutes ?? 45,
-          actualMinutes: input.actualMinutes ?? 0,
-          energy: input.energy ?? 'deep',
-          dueDateKey: input.dueDateKey ?? null,
-          status: input.status ?? 'pool',
-          subtasks: input.subtasks ?? [],
-          notes: input.notes ?? '',
-          links: input.links ?? [],
-          rolloverCount: input.rolloverCount ?? 0,
-          rolloverBlocked: input.rolloverBlocked ?? false,
-          doFirstDateKey: input.doFirstDateKey ?? null,
-          droppedReason: input.droppedReason ?? null,
-          assignedAgentId: input.assignedAgentId ?? null,
-          isTopThree: input.isTopThree ?? false,
-          tags: input.tags ?? [],
-          createdAt: input.createdAt ?? now,
-          completedAt: input.completedAt ?? null,
-          updatedAt: now,
-        };
+        const task = newTask({ ...input, id: input.id ?? makeId('task'), title: input.title.trim() }, now);
         mutate((prev) => ({ ...prev, tasks: [task, ...prev.tasks] }));
         return task;
       },
@@ -370,9 +384,6 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
         const now = new Date().toISOString();
         mutate((prev) => ({
           ...prev,
-          roadmaps: patch.status
-            ? syncRoadmapStepDone(prev.roadmaps, prev.tasks.find((t) => t.id === id), patch.status === 'done', now)
-            : prev.roadmaps,
           tasks: prev.tasks.map((t) =>
             t.id === id
               ? {
@@ -392,25 +403,19 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
       },
 
       deleteTask: (id) => {
-        mutate((prev) => ({ ...prev, tasks: prev.tasks.filter((t) => t.id !== id) }));
+        mutate((prev) => ({
+          ...prev,
+          dailyPlans: dropFromPlans(prev.dailyPlans, new Set([id])),
+          tasks: prev.tasks.filter((t) => t.id !== id),
+        }));
       },
 
       setTaskStatus: (id, status) => {
-        const now = new Date().toISOString();
-        mutate((prev) => ({
-          ...prev,
-          roadmaps: syncRoadmapStepDone(prev.roadmaps, prev.tasks.find((t) => t.id === id), status === 'done', now),
-          tasks: prev.tasks.map((t) =>
-            t.id === id
-              ? {
-                  ...t,
-                  status,
-                  updatedAt: now,
-                  completedAt: status === 'done' ? now : null,
-                }
-              : t
-          ),
-        }));
+        plan((p, { todayKey, nowIso, capacityFor }) => {
+          if (status === 'done') return setTaskDone(p, id, true, todayKey, nowIso);
+          const open = setTaskDone(p, id, false, todayKey, nowIso);
+          return changeStatus(open, { taskId: id, status, todayKey, capacityMinutes: capacityFor(todayKey) }, nowIso);
+        });
       },
 
       logTime: (input) => {
@@ -462,94 +467,30 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
         });
       },
 
-      togglePlanBlockDone: (dateKey, taskId) => {
-        const now = new Date().toISOString();
-        mutate((prev) => {
-          const existing = prev.dailyPlans[dateKey];
-          if (!existing) return prev;
-          const alreadyDone = existing.completedBlockIds.includes(taskId);
-          const nextCompleted = alreadyDone
-            ? existing.completedBlockIds.filter((x) => x !== taskId)
-            : [...existing.completedBlockIds, taskId];
-          return {
-            ...prev,
-            dailyPlans: {
-              ...prev.dailyPlans,
-              [dateKey]: { ...existing, completedBlockIds: nextCompleted },
-            },
-            roadmaps: syncRoadmapStepDone(prev.roadmaps, prev.tasks.find((t) => t.id === taskId), !alreadyDone, now),
-            tasks: prev.tasks.map((t) =>
-              t.id === taskId
-                ? {
-                    ...t,
-                    status: alreadyDone ? 'today' : 'done',
-                    completedAt: alreadyDone ? null : now,
-                    updatedAt: now,
-                  }
-                : t
-            ),
-          };
-        });
+      setTaskDone: (taskId, done) => {
+        plan((p, { todayKey, nowIso }) => setTaskDone(p, taskId, done, todayKey, nowIso));
       },
 
-      addTaskToDay: ({ taskId, dateKey, capacityMinutes, reason, moveToPool = [] }) => {
-        const now = new Date().toISOString();
-        mutate((prev) => {
-          const task = prev.tasks.find((t) => t.id === taskId);
-          if (!task) return prev;
-          const base = ensureDayPlan(prev.dailyPlans[dateKey], prev.tasks, dateKey, capacityMinutes, now);
-          const out = new Set(moveToPool);
-          const plan = addTaskToPlan(
-            { ...base, blocks: base.blocks.filter((b) => !out.has(b.taskId)) },
-            task,
-            reason
-          );
-          return {
-            ...prev,
-            dailyPlans: { ...prev.dailyPlans, [dateKey]: plan },
-            tasks: prev.tasks.map((t) => {
-              if (t.id === taskId) return { ...t, status: 'today' as const, updatedAt: now };
-              if (out.has(t.id)) return { ...t, status: 'pool' as const, updatedAt: now };
-              return t;
-            }),
-          };
-        });
+      toggleDayTask: (dateKey, taskId) => {
+        plan((p, { todayKey, nowIso, capacityFor }) =>
+          toggleDayTask(p, { taskId, dateKey, todayKey, capacityMinutes: capacityFor(dateKey) }, nowIso)
+        );
       },
 
-      removeTaskFromDay: (taskId, dateKey) => {
-        const now = new Date().toISOString();
-        mutate((prev) => {
-          const plan = prev.dailyPlans[dateKey];
-          return {
-            ...prev,
-            dailyPlans: plan
-              ? {
-                  ...prev.dailyPlans,
-                  [dateKey]: { ...plan, blocks: plan.blocks.filter((b) => b.taskId !== taskId) },
-                }
-              : prev.dailyPlans,
-            tasks: prev.tasks.map((t) =>
-              t.id === taskId && (t.status === 'today' || t.status === 'doing')
-                ? { ...t, status: 'pool' as const, updatedAt: now }
-                : t
-            ),
-          };
-        });
+      scheduleTask: (input) => {
+        plan((p, { todayKey, nowIso, capacityFor }) =>
+          scheduleTask(p, { ...input, todayKey, capacityMinutes: capacityFor(input.dateKey) }, nowIso)
+        );
       },
 
-      movePlanBlock: (dateKey, fromTaskId, toTaskId, capacityMinutes) => {
-        mutate((prev) => {
-          const base = ensureDayPlan(
-            prev.dailyPlans[dateKey],
-            prev.tasks,
-            dateKey,
-            capacityMinutes,
-            new Date().toISOString()
-          );
-          const next = movePlanBlock(base, fromTaskId, toTaskId);
-          if (next === base) return prev;
-          return { ...prev, dailyPlans: { ...prev.dailyPlans, [dateKey]: next } };
-        });
+      unscheduleTask: (taskId, dateKey) => {
+        plan((p, { todayKey, nowIso }) => unscheduleTask(p, { taskId, dateKey, todayKey }, nowIso));
+      },
+
+      moveWithinDay: (dateKey, fromTaskId, toTaskId) => {
+        plan((p, { todayKey, nowIso, capacityFor }) =>
+          moveWithinDay(p, { dateKey, fromTaskId, toTaskId, todayKey, capacityMinutes: capacityFor(dateKey) }, nowIso)
+        );
       },
 
       addInboxItem: (input) => {
@@ -579,110 +520,20 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
         mutate((prev) => ({ ...prev, inbox: prev.inbox.filter((x) => x.id !== id) }));
       },
 
-      upsertRoadmap: (roadmap) => {
-        mutate((prev) => ({ ...prev, roadmaps: upsertById(prev.roadmaps, roadmap) }));
+      importCourses: (incoming) => {
+        mutate((prev) => ({ ...prev, ...mergeCourseImport(prev, incoming, new Date().toISOString()) }));
       },
 
-      deleteRoadmap: (id) => {
-        mutate((prev) => ({ ...prev, roadmaps: prev.roadmaps.filter((x) => x.id !== id) }));
-      },
-
-      toggleRoadmapStep: (roadmapId, phaseId, stepId) => {
-        const now = new Date().toISOString();
-        mutate((prev) => ({
-          ...prev,
-          roadmaps: prev.roadmaps.map((rm) => {
-            if (rm.id !== roadmapId) return rm;
-            return {
-              ...rm,
-              updatedAt: now,
-              phases: rm.phases.map((p) => {
-                if (p.id !== phaseId) return p;
-                return {
-                  ...p,
-                  steps: p.steps.map((s) =>
-                    s.id === stepId
-                      ? { ...s, done: !s.done, completedAt: !s.done ? now : null }
-                      : s
-                  ),
-                };
-              }),
-            };
-          }),
-        }));
-      },
-
-      sendRoadmapStepToTask: (roadmapId, phaseId, stepId) => {
-        const rm = state.roadmaps.find((r) => r.id === roadmapId);
-        const phase = rm?.phases.find((p) => p.id === phaseId);
-        const step = phase?.steps.find((s) => s.id === stepId);
-        if (!rm || !phase || !step) return null;
-
-        const now = new Date().toISOString();
-        const task: Task = {
-          id: makeId('task'),
-          title: step.title,
-          goalId: rm.goalId,
-          roadmapId: rm.id,
-          roadmapStepId: step.id,
-          roadmapOrder: phase.order * 100 + phase.steps.findIndex((s) => s.id === stepId),
-          estimateMinutes: minutesForDay(step),
-          actualMinutes: 0,
-          energy: 'deep',
-          dueDateKey: null,
-          status: 'pool',
-          subtasks: [],
-          notes: `From ${rm.name} — ${phase.title}`,
-          links: step.problemUrl ? [step.problemUrl, ...step.links] : step.links,
-          rolloverCount: 0,
-          rolloverBlocked: false,
-          doFirstDateKey: null,
-          droppedReason: null,
-          assignedAgentId: null,
-          isTopThree: false,
-          tags: [rm.category],
-          createdAt: now,
-          completedAt: null,
-          updatedAt: now,
-        };
-
-        mutate((prev) => ({
-          ...prev,
-          tasks: [task, ...prev.tasks],
-          roadmaps: prev.roadmaps.map((r) =>
-            r.id === roadmapId
-              ? {
-                  ...r,
-                  phases: r.phases.map((p) =>
-                    p.id === phaseId
-                      ? {
-                          ...p,
-                          steps: p.steps.map((s) =>
-                            s.id === stepId ? { ...s, sentTaskId: task.id } : s
-                          ),
-                        }
-                      : p
-                  ),
-                }
-              : r
-          ),
-          backlinks: [
-            {
-              id: makeId('bl'),
-              fromType: 'roadmap_step',
-              fromId: step.id,
-              fromTitle: step.title,
-              toType: 'task',
-              toId: task.id,
-              toTitle: task.title,
-              relation: 'spawned_task',
-              createdAt: now,
-            },
-            ...prev.backlinks,
-          ],
-        }));
-
-        return task;
+      deleteCourse: (id) => {
+        mutate((prev) => {
+          const gone = new Set(prev.tasks.filter((t) => t.courseId === id).map((t) => t.id));
+          return {
+            ...prev,
+            courses: prev.courses.filter((c) => c.id !== id),
+            dailyPlans: dropFromPlans(prev.dailyPlans, gone),
+            tasks: prev.tasks.filter((t) => t.courseId !== id),
+          };
+        });
       },
 
       upsertGuide: (guide) => {
@@ -860,32 +711,22 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
         const now = new Date().toISOString();
         const created: Task[] = [];
         for (let i = 1; i <= count; i++) {
-          created.push({
-            id: makeId('task'),
-            title: `Cut #${i}: ${parent.title}`,
-            goalId: 'goal-video',
-            roadmapId: null,
-            roadmapStepId: null,
-            roadmapOrder: null,
-            estimateMinutes: 30,
-            actualMinutes: 0,
-            energy: 'light',
-            dueDateKey: parent.publishDateKey,
-            status: 'pool',
-            subtasks: [],
-            notes: `Short-form cut derived from "${parent.title}".`,
-            links: parent.driveUrl ? [parent.driveUrl] : [],
-            rolloverCount: 0,
-            rolloverBlocked: false,
-            doFirstDateKey: null,
-            droppedReason: null,
-            assignedAgentId: null,
-            isTopThree: false,
-            tags: ['video', 'cuts'],
-            createdAt: now,
-            completedAt: null,
-            updatedAt: now,
-          });
+          created.push(
+            newTask(
+              {
+                id: makeId('task'),
+                title: `Cut #${i}: ${parent.title}`,
+                goalId: 'goal-video',
+                estimateMinutes: 30,
+                energy: 'light',
+                dueDateKey: parent.publishDateKey,
+                notes: `Short-form cut derived from "${parent.title}".`,
+                links: parent.driveUrl ? [parent.driveUrl] : [],
+                tags: ['video', 'cuts'],
+              },
+              now
+            )
+          );
         }
         mutate((prev) => ({
           ...prev,
@@ -1162,32 +1003,20 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
 
       applyAgentReply: (missionId, payload) => {
         const now = new Date().toISOString();
-        const newTasks: Task[] = payload.tasks.map((t) => ({
-          id: makeId('task'),
-          title: t.title,
-          goalId: t.goalId ?? null,
-          roadmapId: null,
-          roadmapStepId: null,
-          roadmapOrder: null,
-          estimateMinutes: t.estimateMinutes,
-          actualMinutes: 0,
-          energy: t.energy,
-          dueDateKey: null,
-          status: 'pool',
-          subtasks: [],
-          notes: t.notes ?? '',
-          links: [],
-          rolloverCount: 0,
-          rolloverBlocked: false,
-          doFirstDateKey: null,
-          droppedReason: null,
-          assignedAgentId: null,
-          isTopThree: false,
-          tags: ['agent'],
-          createdAt: now,
-          completedAt: null,
-          updatedAt: now,
-        }));
+        const newTasks = payload.tasks.map((t) =>
+          newTask(
+            {
+              id: makeId('task'),
+              title: t.title,
+              goalId: t.goalId,
+              estimateMinutes: t.estimateMinutes,
+              energy: t.energy,
+              notes: t.notes,
+              tags: ['agent'],
+            },
+            now
+          )
+        );
 
         const newContent: ContentItem[] = payload.contentIdeas.map((c) => ({
           id: makeId('content'),

@@ -85,10 +85,12 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 ### Plan
 **Today** (home). The sentence, the Horizon, the day's plan in time blocks, a capacity bar (planned against available hours), and a focus timer that logs actual time to the task.
 
-**Tasks.** One pool holding every task from every roadmap plus anything I add.
-- Board view with columns: Pool, This week, Today, Doing, Done. Drag and drop, with a keyboard alternative.
-- List view with filters by goal, roadmap, effort, energy and due date.
-- Task fields: title, goal, source roadmap, estimate, energy (deep or light), due date, status, subtasks, notes, links, rollover count, assigned agent.
+**Weekly planner (home).** Monday to Sunday. Each day has an Add task button that opens the Tasks list beside it. Tasks drag between days or move with a button; a full day asks what to take off.
+
+**Tasks.** One list holding every course, its sections and every concept in them as tasks, plus anything I add. Courses open to show their sections; search looks through all of it. "Week" puts a task on a day.
+- Board view with columns: To do, Planned, Today, Doing, Done, for my own tasks and the course tasks I've planned. Drag and drop, with a keyboard alternative.
+- List view with filters by goal, progress, effort, energy and due date.
+- Task fields: title, goal, course and section, estimate, energy (deep or light), due date, status, subtasks, notes, links, rollover count, assigned agent.
 - Add a task in one line: `Edit reel for client 45m #video fri` fills in the fields.
 
 **The Reel.** The year view from section 2, plus month and quarter goals.
@@ -96,8 +98,6 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 **Weekly review.** Sunday evening, about 10 minutes, one question per screen: what got done, what slipped, planned against actual hours, which goal was neglected, the three priorities for next week. Includes the life score (section 5).
 
 ### Learn
-**Roadmaps.** A library showing name, goal, progress, next step and a link to the file in Google Drive. Opening one shows its phases and steps. Any step can be sent to the task pool.
-
 **Guides.** A library showing name, topic, tags, last opened and a Drive link. Fast search.
 
 **Research papers.** Add by arXiv ID, DOI or URL and fetch the title, authors and abstract through a server route. Stages: To read, Skimming, Reading, Understood, Implemented. Each paper gets a five-line note: problem, idea, evidence, weakness, how I could use it. Bring notes back for recall after 3, 14 and 45 days.
@@ -146,7 +146,7 @@ All of this is plain, tested TypeScript. No AI calls.
 
 **Auto-planner.** Each evening, and on request, propose the next day:
 1. Start with that day's capacity and subtract fixed commitments.
-2. Score every available task on goal priority, due-date urgency, how neglected its goal is this week, roadmap order and rollover count.
+2. Score every available task on goal priority, due-date urgency, how neglected its goal is this week, course order and rollover count.
 3. Fill to 85% of capacity and leave the rest as slack.
 4. No more than two deep blocks in a row. Mix at least two goals on a normal day.
 5. Mark three tasks as "the three that matter".
@@ -160,7 +160,7 @@ All of this is plain, tested TypeScript. No AI calls.
 **Life score.** Per goal, weekly: hours done against hours intended, and days since last touched. Show it as a simple balance chart, and always name the one goal that needs attention. Never shame me. State the fact and suggest one next step.
 
 **Connections**
-- Finishing a roadmap step offers "Turn this into content", which creates an idea in Content studio with the context filled in.
+- Finishing a course task offers "Turn this into content", which creates an idea in Content studio with the context filled in.
 - Finishing a project or certificate offers "Add to proof map".
 - A paper marked Implemented offers both.
 - Winning a client offers a case study idea.
@@ -181,7 +181,7 @@ I use Claude, Muse and Gemini Pro through their normal apps. Do **not** add paid
 - Gemini Pro: market and competitor research, Google tools. `https://gemini.google.com/app`
 - Muse: studying competitors' Reels and videos. Leave the URL blank and ask me for it.
 
-**Recipes.** Reusable prompts with variables, such as `{{today}}`, `{{task}}`, `{{roadmap_step}}`, `{{paper_note}}`, `{{client}}`. Each recipe has a recommended agent. Seed 12 useful ones across learning, content, clients, career and chess.
+**Recipes.** Reusable prompts with variables, such as `{{today}}`, `{{task}}`, `{{course_task}}`, `{{paper_note}}`, `{{client}}`. Each recipe has a recommended agent. Seed 12 useful ones across learning, content, clients, career and chess.
 
 **The round trip.** This is the important part:
 1. I choose a recipe and an item. The app builds a complete prompt with the right context and shows me exactly what will be shared.
@@ -195,6 +195,8 @@ I use Claude, Muse and Gemini Pro through their normal apps. Do **not** add paid
 ---
 
 ## 7. Getting my roadmaps in
+
+> Done. Since 1 January 2027 roadmaps are courses in Tasks, and the separate Roadmaps page is gone. The originals open from Guides and from each course.
 
 My roadmaps and guides are on my laptop as HTML, PDF, Word and Markdown files. I will copy them into `/roadmaps-inbox` and `/guides-inbox`, and also upload them to Google Drive.
 
@@ -231,7 +233,7 @@ My roadmaps and guides are on my laptop as HTML, PDF, Word and Markdown files. I
 
 **Phase 2: Core.** Sign-in, sync, security rules, Tasks, quick add, focus timer. STOP.
 
-**Phase 3: Brain.** Roadmap import, Roadmaps, Guides, auto-planner, rollover, capacity. STOP.
+**Phase 3: Brain.** Course import into Tasks, Guides, auto-planner, rollover, capacity. STOP.
 
 **Phase 4: Agents and capture.** Registry, recipes, round trip, mission board, command bar, PWA and share target. STOP.
 

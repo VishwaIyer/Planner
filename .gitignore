@@ -13,3 +13,6 @@ tsconfig.tsbuildinfo
 /guides-inbox
 /seed
 /library
+# Course documents stay on this laptop: the repository is public.
+/guides
+/roadmaps

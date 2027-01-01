@@ -2,8 +2,8 @@
 
 import { Bot, Code2, Crown, GraduationCap, NotebookText, Pencil } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
-import { getNextRoadmapSteps, getRoadmapProgress } from '@/lib/domain/dayPlan';
+import { useMemo, useState, type FormEvent } from 'react';
+import { buildOutlines, getNextCourseTasks } from '@/lib/domain/courses';
 import { getDueChessMistakes } from '@/lib/domain/recall';
 import { CourseTrackSchema, type CourseTrack } from '@/lib/schemas';
 import { useNotion } from '@/lib/store/useNotion';
@@ -324,13 +324,20 @@ export function NotionCard({ className }: { className?: string }) {
 export function CodingCard({ className }: { className?: string }) {
   const { state } = useSecondBrain();
   const links = state.quickLinks.filter((l) => l.group === 'coding');
-  const roadmaps = state.roadmaps.filter((r) => r.category === 'tuf' || r.category === 'dsa');
+  const outlines = useMemo(
+    () =>
+      buildOutlines(
+        state.courses.filter((c) => c.category === 'tuf' || c.category === 'dsa'),
+        state.tasks,
+      ).courses,
+    [state.courses, state.tasks],
+  );
 
   return (
     <Panel
       title="takeUforward"
       icon={Code2}
-      href="/roadmaps"
+      href="/tasks"
       className={className}
       action={<EditLinksButton links={links} title="takeUforward" />}
     >
@@ -339,25 +346,30 @@ export function CodingCard({ className }: { className?: string }) {
           <LinkTile key={link.id} link={link} />
         ))}
       </div>
-      {roadmaps.length === 0 ? (
+      {outlines.length === 0 ? (
         <EmptyNote
           action={
-            <Link href="/roadmaps" className="dash-secondary">
-              Open roadmaps
+            <Link href="/tasks" className="dash-secondary">
+              Open Tasks
             </Link>
           }
         >
-          Your next problem and progress show here once a DSA roadmap is imported.
+          Your next problem and progress show here once a DSA course is in Tasks.
         </EmptyNote>
       ) : (
         <ul className="mt-4 space-y-3">
-          {roadmaps.map((rm) => {
-            const { done, total } = getRoadmapProgress(rm);
-            const next = getNextRoadmapSteps(rm, new Set(), 1)[0];
+          {outlines.map((outline) => {
+            const { course, done, total } = outline;
+            const next = getNextCourseTasks(outline, new Set(), 1)[0];
             return (
-              <li key={rm.id} className="text-sm">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-text">{rm.name}</span>
+              <li key={course.id} className="text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <Link
+                    href={`/tasks?course=${encodeURIComponent(course.id)}`}
+                    className="dash-inline-link flex min-h-[44px] min-w-0 items-center"
+                  >
+                    <span className="truncate">{course.name}</span>
+                  </Link>
                   <span className="shrink-0 font-num text-[13px] text-muted">
                     {done}/{total}
                   </span>
@@ -365,7 +377,7 @@ export function CodingCard({ className }: { className?: string }) {
                 <div aria-hidden="true" className="dash-track mt-2">
                   <span style={{ transform: `scaleX(${total ? done / total : 0})` }} />
                 </div>
-                {next && <p className="mt-2 truncate text-[13px] text-muted">Next: {next.step.title}</p>}
+                {next && <p className="mt-2 truncate text-[13px] text-muted">Next: {next.title}</p>}
               </li>
             );
           })}
