@@ -1,5 +1,6 @@
 import type { Course, DailyPlan, PlannedBlock, Task } from '@/lib/schemas';
 import { buildOutlines, getNextCourseTasks } from './courses';
+import { weekdayIndexOfDateKey } from './habits';
 import { addDaysDateKey } from './recall';
 import { isOpen } from './tasks';
 
@@ -16,7 +17,13 @@ export const minutesForDay = (task: Task): number => (isLongTask(task) ? SESSION
 
 // ---------------------------------------------------------------- Dates
 
-function formatDateKey(dateKey: string, options: Intl.DateTimeFormatOptions): string {
+/** Monday to Sunday of the week this day is in. */
+export function getWeekKeys(dateKey: string): string[] {
+  const monday = addDaysDateKey(dateKey, -weekdayIndexOfDateKey(dateKey));
+  return Array.from({ length: 7 }, (_, i) => addDaysDateKey(monday, i));
+}
+
+export function formatDateKey(dateKey: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat('en-IE', { ...options, timeZone: 'UTC' }).format(new Date(`${dateKey}T12:00:00Z`));
 }
 

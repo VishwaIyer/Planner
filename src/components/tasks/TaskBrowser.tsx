@@ -29,6 +29,8 @@ interface Props {
   todayKey: string;
   /** True when choosing tasks for today. Otherwise tasks can be ticked, opened and managed. */
   picking?: boolean;
+  /** The day being picked for; today unless given. */
+  dayKey?: string;
   /** Shows chess courses only, or everything except them. Shows both when left out. */
   area?: 'chess' | 'rest';
   /** Puts the task on today. */
@@ -40,7 +42,7 @@ interface Props {
 }
 
 /** Every course, its sections and their tasks, then your own tasks. Search looks through all of it. */
-export function TaskBrowser({ todayKey, picking = false, area, onAdd, onOpen, initialCourseId, empty }: Props) {
+export function TaskBrowser({ todayKey, picking = false, dayKey = todayKey, area, onAdd, onOpen, initialCourseId, empty }: Props) {
   const { state, actions } = useSecondBrain();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -61,8 +63,11 @@ export function TaskBrowser({ todayKey, picking = false, area, onAdd, onOpen, in
     };
   }, [state.courses, state.tasks, area]);
   const plannedDays = useMemo(() => getPlannedDays(state.dailyPlans), [state.dailyPlans]);
-  const isToday = (task: Task) =>
-    plannedDays.get(task.id)?.includes(todayKey) ?? (task.status === 'today' || task.status === 'doing');
+  const isOn = (task: Task, day: string) =>
+    plannedDays.get(task.id)?.includes(day) ?? (day === todayKey && (task.status === 'today' || task.status === 'doing'));
+  /** The later day an ordinary task is waiting on, so the list can say so instead of offering to add it again. */
+  const laterDay = (task: Task) =>
+    picking || isOn(task, todayKey) || isLongTask(task) ? undefined : plannedDays.get(task.id)?.find((d) => d > todayKey);
 
   const filtering = Object.values(filters).some((v) => v !== 'all');
   const searching = query.trim() !== '' || filtering;
@@ -90,10 +95,12 @@ export function TaskBrowser({ todayKey, picking = false, area, onAdd, onOpen, in
       key={task.id}
       task={task}
       place={place}
-      today={isToday(task)}
+      day={picking ? dayKey : (laterDay(task) ?? todayKey)}
+      todayKey={todayKey}
+      today={isOn(task, picking ? dayKey : (laterDay(task) ?? todayKey))}
       picking={picking}
       onAdd={() => onAdd(task)}
-      onTakeOff={() => actions.unscheduleTask(task.id, todayKey)}
+      onTakeOff={() => actions.unscheduleTask(task.id, laterDay(task) ?? todayKey)}
       onOpen={onOpen ? () => onOpen(task.id) : undefined}
       onToggle={picking ? undefined : () => actions.setTaskDone(task.id, task.status !== 'done')}
     />
@@ -424,9 +431,9 @@ function AddToSection({ outline, section }: { outline: CourseOutline; section: S
 }
 
 function TaskRow({
-  task, place, today, picking, onAdd, onTakeOff, onOpen, onToggle,
+  task, place, day, todayKey, today, picking, onAdd, onTakeOff, onOpen, onToggle,
 }: {
-  task: Task; place?: string; today: boolean; picking: boolean; onAdd: () => void; onTakeOff: () => void; onOpen?: () => void; onToggle?: () => void;
+  task: Task; place?: string; day: string; todayKey: string; today: boolean; picking: boolean; onAdd: () => void; onTakeOff: () => void; onOpen?: () => void; onToggle?: () => void;
 }) {
   const done = task.status === 'done';
   const long = isLongTask(task);
@@ -477,7 +484,7 @@ function TaskRow({
           <button
             type="button"
             onClick={today ? onTakeOff : onAdd}
-            aria-label={today ? `Take ${task.title} off today` : `Add ${task.title} to today`}
+            aria-label={`${today ? 'Take' : 'Add'} ${task.title} ${today ? 'off' : 'to'} ${day === todayKey ? 'today' : shortDay(day)}`}
             className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] text-text hover:bg-surface"
           >
             {today ? (
@@ -485,7 +492,7 @@ function TaskRow({
             ) : (
               <Plus className="h-4 w-4 text-muted" strokeWidth={1.6} aria-hidden="true" />
             )}
-            {picking ? 'Add' : today ? 'In planner' : 'Weekly planner'}
+            {picking ? 'Add' : !today ? 'Weekly planner' : day === todayKey ? 'In planner' : shortDay(day)}
           </button>
         )
       )}

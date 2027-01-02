@@ -717,3 +717,62 @@ test('a bell rings when a focus session ends, even on another page after a refre
   await page.mouse.click(700, 5); // browsers need one click after a refresh before any sound
   await expect.poll(loudness, { intervals: [100], timeout: 9000 }).toBeGreaterThan(0.3);
 });
+
+test('the Weekly planner holds Monday to Sunday, and tasks move between days', async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date('2027-01-06T10:00:00Z')); // a Wednesday
+  await openWith(page, course([30, 30]));
+  const card = planner(page);
+  for (const name of ['Mon 4 Jan', 'Tue 5 Jan', 'Thu 7 Jan', 'Fri 8 Jan', 'Sat 9 Jan', 'Sun 10 Jan'])
+    await expect(card.getByRole('listitem', { name, exact: true })).toBeVisible();
+  await expect(day(page)).toContainText('Wed 6 Today');
+  await expect(card.getByRole('button', { name: 'Add task to Tue 5 Jan' })).toHaveCount(0); // a past day
+
+  await card.getByRole('button', { name: 'Add task to Fri 8 Jan' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add to Friday 8 January' });
+  await sheet.getByRole('button', { name: /^Test course/ }).click();
+  await sheet.getByRole('button', { name: 'Add Step 1 to Fri 8 Jan' }).click();
+  await page.keyboard.press('Escape');
+  const friday = page.getByTestId('day-2027-01-08');
+  await expect(friday).toContainText('Step 1');
+  await expect(day(page)).toContainText('Nothing planned yet');
+
+  await card.getByRole('button', { name: 'Move Step 1' }).click();
+  await page.getByRole('dialog', { name: 'Move to another day' }).getByRole('button', { name: /^Sat 9 Jan/ }).click();
+  await expect(page.getByTestId('day-2027-01-09')).toContainText('Step 1');
+  await expect(friday).not.toContainText('Step 1');
+
+  // Drag it to today.
+  const grip = card.getByRole('button', { name: 'Reorder Step 1' });
+  await grip.scrollIntoViewIfNeeded();
+  if (info.project.name.startsWith('desktop')) {
+    const from = (await grip.boundingBox())!;
+    const to = (await day(page).boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+    await page.mouse.up();
+  } else {
+    await card.getByRole('button', { name: 'Move Step 1' }).click();
+    await page.getByRole('dialog', { name: 'Move to another day' }).getByRole('button', { name: /^Wed 6 Jan/ }).click();
+  }
+  await expect(day(page)).toContainText('Step 1');
+  await expect(card).toContainText('30m planned this week');
+  await card.screenshot({ path: `playwright-report/screens/week-${info.project.name}.png` });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  await card.getByRole('button', { name: 'Next week' }).click();
+  await expect(card).toContainText('11 Jan to 17 Jan');
+  await expect(card).toContainText('0m planned that week');
+  await card.getByRole('button', { name: 'This week' }).click();
+
+  // The Tasks page says which day a task is waiting on.
+  await card.getByRole('button', { name: 'Add task to Thu 7 Jan' }).click();
+  const thursday = page.getByRole('dialog', { name: 'Add to Thursday 7 January' });
+  await thursday.getByRole('button', { name: /^Test course/ }).click();
+  await thursday.getByRole('button', { name: 'Add Step 2 to Thu 7 Jan' }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(800);
+  await page.goto('/tasks');
+  await page.getByRole('button', { name: /^Test course/ }).click();
+  await expect(page.getByRole('button', { name: 'Take Step 2 off Thu 7 Jan' })).toContainText('Thu 7 Jan');
+});

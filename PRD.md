@@ -85,7 +85,7 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 ### Plan
 **Today** (home). The sentence, the Horizon, the day's plan in time blocks, a capacity bar (planned against available hours), and a focus timer that logs actual time to the task.
 
-**Weekly planner (home).** Today's tasks, in order. I move them here from Tasks whenever I need them; a full day asks what to take off.
+**Weekly planner (home).** Monday to Sunday, with today marked. I move tasks here from Tasks whenever I need them, drag them or use Move to change the day, and can plan other weeks; a full day asks what to take off.
 
 **Tasks.** One list holding every course, its sections and every concept in them as tasks, plus anything I add. Courses open to show their sections; search looks through all of it. Add task makes a new one, in my own list or a course. "Weekly planner" on a task moves it to today.
 - Board view with columns: To do, Today, Doing, Done, for my own tasks and the course tasks I've moved to today. Drag and drop, with a keyboard alternative.

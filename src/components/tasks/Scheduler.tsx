@@ -1,14 +1,20 @@
 'use client';
 
+import { Check, Plus, X } from 'lucide-react';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { DashDialog } from '@/components/dashboard/links';
 import {
   getDayTasks,
+  getPlannedDays,
+  getWeekKeys,
+  isLongTask,
   minutesForDay,
   minutesOverCapacity,
+  shortDay,
   type DayTask,
 } from '@/lib/domain/dayPlan';
 import { weekdayIndexOfDateKey } from '@/lib/domain/habits';
+import { addDaysDateKey } from '@/lib/domain/recall';
 import { formatMinutesCompact } from '@/lib/domain/time';
 import type { Task } from '@/lib/schemas';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
@@ -81,7 +87,7 @@ export function useScheduler(todayKey: string): {
     <DashDialog
       open={full !== null}
       onOpenChange={(open) => !open && setFull(null)}
-      title="Today is full"
+      title={full ? (full.dateKey === todayKey ? 'Today is full' : `${shortDay(full.dateKey)} is full`) : ''}
     >
       {full && (
         <FullDayForm
@@ -125,7 +131,7 @@ function FullDayForm({
   return (
     <div>
       <p className="text-sm leading-relaxed text-muted">
-        {task.title} takes {formatMinutesCompact(needs)}, and today holds {formatMinutesCompact(load.capacity)} with{' '}
+        {task.title} takes {formatMinutesCompact(needs)}, and that day holds {formatMinutesCompact(load.capacity)} with{' '}
         {formatMinutesCompact(load.planned)} already planned.{' '}
         {canEverFit
           ? 'Choose what comes off. It stays in Tasks.'
@@ -172,5 +178,106 @@ function FullDayForm({
         )}
       </div>
     </div>
+  );
+}
+
+/** Chooses a day for one task: the rest of this week, then all of next week. */
+export function DayPickerDialog({
+  task,
+  fromDateKey,
+  todayKey,
+  onClose,
+}: {
+  task: Task | null;
+  /** Set when moving a task that is already on a day. */
+  fromDateKey?: string;
+  todayKey: string;
+  onClose: () => void;
+}) {
+  const { state, actions } = useSecondBrain();
+  const loadOf = useDayLoad(todayKey);
+  const { schedule, dialog } = useScheduler(todayKey);
+  const plannedOn = task ? (getPlannedDays(state.dailyPlans).get(task.id) ?? []) : [];
+  const removable = [...new Set([...(fromDateKey ? [fromDateKey] : []), ...plannedOn.filter((d) => d >= todayKey)])];
+  const weeks = [
+    { label: 'This week', days: getWeekKeys(todayKey).filter((d) => d >= todayKey) },
+    { label: 'Next week', days: getWeekKeys(addDaysDateKey(todayKey, 7)) },
+  ];
+
+  return (
+    <>
+      <DashDialog
+        open={task !== null}
+        onOpenChange={(open) => !open && onClose()}
+        title={fromDateKey ? 'Move to another day' : 'Add to your week'}
+      >
+        {task && (
+          <div>
+            <p className="text-sm leading-relaxed text-muted">
+              <span className="text-text">{task.title}</span>,{' '}
+              {isLongTask(task)
+                ? `one ${minutesForDay(task)}m session of ${formatMinutesCompact(task.estimateMinutes)}. You can add more on other days.`
+                : formatMinutesCompact(task.estimateMinutes)}
+            </p>
+            {weeks.map((week) => (
+              <section key={week.label} className="mt-4">
+                <h3 className="text-sm text-muted">{week.label}</h3>
+                <ul className="mt-1 divide-y divide-[rgba(243,236,228,0.08)]">
+                  {week.days.map((dateKey) => {
+                    const { planned, capacity } = loadOf(dateKey);
+                    const here = plannedOn.includes(dateKey);
+                    return (
+                      <li key={dateKey}>
+                        <button
+                          type="button"
+                          disabled={here}
+                          onClick={() => {
+                            if (schedule({ task, dateKey, fromDateKey })) onClose();
+                          }}
+                          className="flex min-h-[44px] w-full items-center gap-3 rounded-md px-1 text-left text-sm text-text enabled:hover:bg-surface"
+                        >
+                          {here ? (
+                            <Check className="h-4 w-4 text-muted" strokeWidth={1.6} aria-hidden="true" />
+                          ) : (
+                            <Plus className="h-4 w-4 text-muted" strokeWidth={1.6} aria-hidden="true" />
+                          )}
+                          <span className="flex-1">
+                            {shortDay(dateKey)}
+                            {dateKey === todayKey && <span className="text-ember"> Today</span>}
+                            {here && <span className="text-muted"> Already here</span>}
+                          </span>
+                          <span className="font-num text-[13px] text-muted">
+                            {formatMinutesCompact(planned)} of {formatMinutesCompact(capacity)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+            {removable.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2 hairline-t pt-4">
+                {removable.map((dateKey) => (
+                  <button
+                    key={dateKey}
+                    type="button"
+                    onClick={() => {
+                      actions.unscheduleTask(task.id, dateKey);
+                      onClose();
+                    }}
+                    className="dash-secondary gap-2"
+                  >
+                    <X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                    Take off {shortDay(dateKey)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {dialog}
+      </DashDialog>
+    </>
   );
 }
