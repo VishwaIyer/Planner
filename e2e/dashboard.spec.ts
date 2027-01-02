@@ -85,7 +85,7 @@ test('starts empty, shows every card and never scrolls sideways', async ({ page 
   await page.goto('/');
   await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
   for (const name of [
-    'Deep focus', 'Weekly planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
+    'Deep focus', 'Weekly planner', 'Habits', 'Food', 'Gym', 'Morning Gyan', 'One concept a day',
     'Chess', 'Courses', 'The Artistic Vagabond', 'Chess with a Hoodie', 'Grow with Vishi', 'Papers, projects and notes', 'takeUforward',
   ]) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
@@ -316,12 +316,12 @@ test('keeps habits, water, meals and links', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Muse chat' })).toHaveAttribute('href', 'https://example.com/muse');
 
   await page.waitForTimeout(300);
-  await page.goto('/habits');
+  await page.goto('/food');
   const log = page.getByRole('form', { name: 'Log a meal' });
   await log.getByLabel('Meal').fill('Dal and rice');
   await log.getByLabel('Calories, optional').fill('520');
   await log.getByRole('button', { name: 'Log meal' }).click();
-  await expect(page.getByText('Total 520 kcal')).toBeVisible();
+  await expect(page.getByText('1 meal logged, 520 kcal')).toBeVisible();
   await page.waitForTimeout(300);
   await page.goto('/');
   await expect(page.getByText('1 meal logged, 520 kcal')).toBeVisible();
@@ -414,7 +414,7 @@ test('captures the filled dashboard and settings for review', async ({ page }, i
   await page.getByRole('button', { name: 'Add habit' }).click();
   await page.screenshot({ path: `playwright-report/screens/filled-${info.project.name}.png`, fullPage: true });
   await page.goto('/habits');
-  await expect(page.getByRole('heading', { name: 'Habits and food' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Habits', exact: true })).toBeVisible();
   await page.screenshot({ path: `playwright-report/screens/habits-${info.project.name}.png`, fullPage: true });
   await page.goto('/settings#connections');
   await expect(page.getByRole('heading', { name: 'Connections' })).toBeVisible();

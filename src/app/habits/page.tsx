@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { HabitsFoodView } from '@/components/habits/HabitsFoodView';
+import { HabitsView } from '@/components/habits/HabitsView';
 
 export const metadata: Metadata = {
-  title: 'Habits & food — 2027 Second Brain',
+  title: 'Habits — 2027 Second Brain',
   robots: { index: false, follow: false },
 };
 
 export default function HabitsPage() {
-  return <HabitsFoodView />;
+  return <HabitsView />;
 }

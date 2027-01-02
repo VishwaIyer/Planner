@@ -5,12 +5,10 @@ import {
   Check,
   Dumbbell,
   Flame,
-  Minus,
-  Plus,
   Repeat,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
+import { LoadPlanButton } from '@/components/gym/LoadPlanButton';
 import { detectBackToBackHardLegAndRun, formatRunPace } from '@/lib/domain/fitness';
 import {
   computeHabitStreak,
@@ -19,7 +17,6 @@ import {
   isHabitScheduled,
   weekdayIndexOfDateKey,
 } from '@/lib/domain/habits';
-import { computeDayNutrition, getMealsForDate, MEAL_SLOTS } from '@/lib/domain/nutrition';
 import { getDublinParts } from '@/lib/domain/time';
 import type { WorkoutSessionType } from '@/lib/schemas';
 import { makeId, useSecondBrain } from '@/lib/store/useSecondBrain';
@@ -56,15 +53,12 @@ export function LiveClock({ dateCaption }: { dateCaption: string }) {
   );
 }
 
-// ---------------------------------------------------------------- Habits + food
+// ---------------------------------------------------------------- Habits
 
-export function HabitsFoodCard({ todayKey, className }: { todayKey: string; className?: string }) {
+export function HabitsCard({ todayKey, className }: { todayKey: string; className?: string }) {
   const { state, actions } = useSecondBrain();
   const [title, setTitle] = useState('');
   const habits = state.habits.filter((h) => !h.archived);
-  const meals = getMealsForDate(state.mealPlan, todayKey);
-  const nutrition = computeDayNutrition(state.foodLogs, todayKey);
-  const water = state.waterGlasses[todayKey] ?? 0;
 
   const addHabit = (e: FormEvent) => {
     e.preventDefault();
@@ -80,7 +74,7 @@ export function HabitsFoodCard({ todayKey, className }: { todayKey: string; clas
   };
 
   return (
-    <Panel title="Habits and food" icon={Repeat} href="/habits" className={className}>
+    <Panel title="Habits" icon={Repeat} href="/habits" className={className}>
       {habits.length === 0 ? (
         <p className="text-sm leading-relaxed text-muted">
           Add the first habit you want to keep this year. Streaks count from the day you start.
@@ -162,88 +156,6 @@ export function HabitsFoodCard({ todayKey, className }: { todayKey: string; clas
         </button>
       </form>
 
-      <div className="mt-5 hairline-t pt-4">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm text-text">Food today</h3>
-          <div className="flex items-center" role="group" aria-label="Glasses of water today">
-            <button
-              type="button"
-              aria-label="One glass less"
-              disabled={water === 0}
-              onClick={() => actions.setWaterGlasses(todayKey, water - 1)}
-              className="dash-icon-button disabled:opacity-40"
-            >
-              <Minus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </button>
-            <span aria-live="polite" className="min-w-[88px] text-center text-[13px] text-muted">
-              <span className="font-num text-text">{water}</span> {water === 1 ? 'glass' : 'glasses'} water
-            </span>
-            <button
-              type="button"
-              aria-label="One glass more"
-              onClick={() => actions.setWaterGlasses(todayKey, water + 1)}
-              className="dash-icon-button"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </button>
-          </div>
-        </div>
-
-        {meals.length === 0 ? (
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            {state.mealPlan.length === 0 ? 'Your food plan goes here.' : 'No meals planned for today.'}{' '}
-            <Link href="/habits#food" className="dash-inline-link">
-              Add meals
-            </Link>
-          </p>
-        ) : (
-          <ul className="mt-1">
-            {meals.map((meal) => {
-              const log = state.foodLogs.find((l) => l.dateKey === todayKey && l.planItemId === meal.id);
-              return (
-                <li key={meal.id} className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={Boolean(log)}
-                    aria-label={`${meal.title}, eaten`}
-                    onClick={() =>
-                      log
-                        ? actions.deleteFoodLog(log.id)
-                        : actions.addFoodLog({
-                            dateKey: todayKey,
-                            slot: meal.slot,
-                            title: meal.title,
-                            kcal: meal.kcal,
-                            proteinG: meal.proteinG,
-                            planItemId: meal.id,
-                          })
-                    }
-                    className="-ml-2.5 flex h-11 w-11 shrink-0 items-center justify-center"
-                  >
-                    <span className="dash-check" data-done={Boolean(log)}>
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-                    </span>
-                  </button>
-                  <span className="min-w-0 flex-1 truncate text-sm text-text">{meal.title}</span>
-                  <span className="shrink-0 text-[13px] text-muted">
-                    {MEAL_SLOTS.find((s) => s.value === meal.slot)?.label}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {nutrition.mealsLogged > 0 && (
-          <p className="mt-2 font-num text-[13px] text-muted">
-            {nutrition.mealsLogged} {nutrition.mealsLogged === 1 ? 'meal' : 'meals'} logged
-            {nutrition.kcal !== null && `, ${nutrition.kcal} kcal`}
-            {nutrition.proteinG !== null && `, ${nutrition.proteinG} g protein`}
-            {nutrition.kcal !== null && nutrition.mealsWithoutKcal > 0 &&
-              ` (${nutrition.mealsWithoutKcal} without calories)`}
-          </p>
-        )}
-      </div>
     </Panel>
   );
 }
@@ -259,6 +171,7 @@ const SESSION_LABEL: Record<WorkoutSessionType, string> = {
   rest: 'Rest',
 };
 
+/** Your own weekly sessions, shown until a training plan is loaded. */
 export function TrainingCard({ todayKey, className }: { todayKey: string; className?: string }) {
   const { state } = useSecondBrain();
   const today = weekdayIndexOfDateKey(todayKey);
@@ -271,13 +184,11 @@ export function TrainingCard({ todayKey, className }: { todayKey: string; classN
   const warning = detectBackToBackHardLegAndRun(state.fitnessLogs).at(-1);
 
   return (
-    <Panel title="Hybrid training and gym" icon={Dumbbell} href="/workouts" className={className}>
+    <Panel title="Gym" icon={Dumbbell} href="/workouts" className={className}>
       {state.workoutTemplates.length === 0 ? (
         <EmptyNote
           action={
-            <Link href="/workouts" className="dash-secondary">
-              Add your plan
-            </Link>
+            <LoadPlanButton />
           }
         >
           Your weekly strength and running plan goes here: each day&apos;s session, exercises, sets, reps and

@@ -242,7 +242,7 @@ export function FitnessView() {
       <header className="flex flex-col gap-5 pb-8 hairline-b md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="font-title-wide text-[clamp(2rem,4vw,3.1rem)] leading-[1.06] text-text">
-            Fitness Regime
+            Training log
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
             Log completed sessions, lifts, runs with auto-calculated pace, sleep, and daily feeling.
@@ -302,7 +302,7 @@ export function FitnessView() {
 
           {state.workoutTemplates.length > 0 && (
             <label className="block space-y-1.5 text-sm">
-              <span className="text-muted">Pre-fill from Workout Routine (optional)</span>
+              <span className="text-muted">Pre-fill from your own sessions (optional)</span>
               <select
                 value={templateId}
                 onChange={(e) => applyTemplate(e.target.value)}

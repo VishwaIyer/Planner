@@ -25,6 +25,7 @@ import type {
   Habit,
   InboxItem,
   MealPlanItem,
+  Programme,
   MonthCloseSummary,
   Paper,
   ProofMapItem,
@@ -37,6 +38,7 @@ import type {
   TechLink,
   TimeLog,
   WeeklyReview,
+  TrainingPlan,
   WorkoutTemplate,
 } from '@/lib/schemas';
 import {
@@ -56,6 +58,7 @@ import {
   type Planning,
 } from '@/lib/domain/dayPlan';
 import { newTask } from '@/lib/domain/tasks';
+import { withProgramme, withProgrammeMeals } from '@/lib/domain/trainingPlan';
 import { habitLogId, weekdayIndexOfDateKey } from '@/lib/domain/habits';
 import { getDublinParts } from '@/lib/domain/time';
 import { createInitialSecondBrainState } from './seedDefaults';
@@ -165,6 +168,11 @@ export interface SecondBrainActions {
   addFoodLog: (log: Omit<FoodLog, 'id' | 'createdAt'>) => FoodLog;
   deleteFoodLog: (id: string) => void;
   setWaterGlasses: (dateKey: string, glasses: number) => void;
+
+  // Body: training plan
+  /** Loads a plan, or a newer copy of it. Weights, tests, ticks and dates are kept. */
+  loadProgramme: (programme: Programme) => void;
+  changeTrainingPlan: (change: (plan: TrainingPlan) => TrainingPlan) => void;
 
   // Dashboard links
   upsertQuickLink: (link: QuickLink) => void;
@@ -736,6 +744,18 @@ export function SecondBrainProvider({ children }: { children: React.ReactNode })
       setWaterGlasses: (dateKey, glasses) => {
         const clamped = Math.max(0, Math.min(40, Math.round(glasses)));
         mutate((prev) => ({ ...prev, waterGlasses: { ...prev.waterGlasses, [dateKey]: clamped } }));
+      },
+
+      loadProgramme: (programme) => {
+        mutate((prev) => ({
+          ...prev,
+          trainingPlan: withProgramme(prev.trainingPlan, programme),
+          mealPlan: withProgrammeMeals(prev.mealPlan, programme),
+        }));
+      },
+
+      changeTrainingPlan: (change) => {
+        mutate((prev) => (prev.trainingPlan ? { ...prev, trainingPlan: change(prev.trainingPlan) } : prev));
       },
 
       upsertQuickLink: (link) => {

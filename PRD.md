@@ -105,9 +105,13 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 **Tech links.** Saved links with tags, a reason for saving, and read state. Paste a URL and fetch its title and icon. A "one for today" pick resurfaces forgotten links.
 
 ### Body
-**Workout routine.** The plan: a weekly template and session details. I train as a hybrid athlete (strength plus endurance) and **I haven't written the plan yet**. Build the structure and an import format, and leave it empty. Do not invent a programme. Support session types: strength, run, intervals, conditioning, mobility, rest.
+**Gym.** My training plan: this week's session with sets, how-to, swaps and the kg I used; the running build; tests; and a guide. Mark done fills the Training log. Lighter weeks show their real sets, and a week can be repeated. The plan is loaded from `library/training-plan.json`, which stays on this laptop because the repository is public. I can still add my own sessions (strength, run, intervals, conditioning, mobility, rest). Do not invent a programme.
 
-**Fitness regime.** The log: sessions completed, lifts (sets, reps, load), runs (distance, time, pace), sleep and how I feel out of 5, with trends over time. Flag it when hard leg work and hard running land on back-to-back days.
+**Food.** The plan's meals by day with ticks and totals against its target, a shopping list with ticks and prices, and cooking notes. Meals follow the calendar even when a training week is repeated. I can add my own meals.
+
+**Habits.** Habits only, with streaks. Gym, Food and Habits each have their own home card.
+
+**Training log.** The log: sessions completed, lifts (sets, reps, load), runs (distance, time, pace), sleep and how I feel out of 5, with trends over time. Flag it when hard leg work and hard running land on back-to-back days.
 
 ### Create
 **Content studio.** Pipeline: Idea, Script, Shoot, Edit, Scheduled, Published. Pillars: tech and lifestyle. Fields: hook, format, platforms, script, shot list, Drive link, publish date, result. Calendar view. "Make cuts" turns one long piece into child tasks for short versions.
@@ -240,7 +244,7 @@ My roadmaps and guides are on my laptop as HTML, PDF, Word and Markdown files. I
 
 **Phase 5: Work.** Content studio, Clients, Career with proof map, Budget, connections. STOP.
 
-**Phase 6: Growth.** Research papers, Tech links, Chess, Workout routine, Fitness regime. STOP.
+**Phase 6: Growth.** Research papers, Tech links, Chess, Gym, Training log. STOP.
 
 **Phase 7: The film.** The Reel, weekly review, life score, midnight cut, full design and accessibility audit, deployment. STOP.
 

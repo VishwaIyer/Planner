@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { contrast } from './contrast';
 
-const PAGES = ['agents', 'budget', 'career', 'chess', 'clients', 'content', 'fitness', 'guides', 'habits', 'inbox', 'links',
+const PAGES = ['agents', 'budget', 'career', 'chess', 'clients', 'content', 'fitness', 'food', 'guides', 'habits', 'inbox', 'links',
   'papers', 'reel', 'review', 'settings', 'share', 'tasks', 'workouts'];
 
 for (const path of PAGES)

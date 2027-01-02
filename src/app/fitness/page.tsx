@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { FitnessView } from '@/components/fitness/FitnessView';
 
 export const metadata: Metadata = {
-  title: 'Fitness Regime — 2027 Second Brain',
+  title: 'Training log — 2027 Second Brain',
   robots: { index: false, follow: false },
 };
 

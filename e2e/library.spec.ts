@@ -74,7 +74,7 @@ test('chess courses are on the Chess page, not in Tasks', async ({ page }) => {
   await page.goto('/chess?course=c-c');
   await expect(page.getByText('Test long course')).toHaveCount(0);
   await expect(page.getByText('My own tasks')).toHaveCount(0);
-  for (const gone of ['Mistake Deck', 'Rating History', 'Training Log']) await expect(page.getByText(gone)).toHaveCount(0);
+  for (const gone of ['Mistake Deck', 'Rating History', 'Training Log']) await expect(page.getByRole('main').getByText(gone)).toHaveCount(0);
   await page.getByRole('button', { name: 'Add Learn the Italian to today' }).click();
   await expect(page.getByRole('button', { name: 'Take Learn the Italian off today' })).toBeVisible();
   await page.waitForTimeout(800);

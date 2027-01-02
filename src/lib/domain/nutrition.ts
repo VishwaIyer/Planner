@@ -59,11 +59,18 @@ export function parseMealPlanJson(raw: string): MealImportResult {
   return { ok: true, meals: [...new Map(meals.map((m) => [m.id, m])).values()] };
 }
 
-const slotOrder = new Map(MEAL_SLOTS.map((s, i) => [s.value, i]));
+/** Where your own meals fall among a plan's numbered ones. */
+const SLOT_ORDER: Record<MealSlot, number> = { breakfast: 1.5, lunch: 3.5, snack: 4, dinner: 5.5 };
 
-export function getMealsForDate(plan: MealPlanItem[], dateKey: string): MealPlanItem[] {
+export const mealLabel = (meal: MealPlanItem): string =>
+  meal.label ?? MEAL_SLOTS.find((s) => s.value === meal.slot)?.label ?? meal.slot;
+
+/** The day's meals in order. `foodWeek` is null until a training plan starts, so its meals stay out until then. */
+export function getMealsForDate(plan: MealPlanItem[], dateKey: string, foodWeek: number | null = null): MealPlanItem[] {
   const weekday = weekdayIndexOfDateKey(dateKey);
+  const order = (m: MealPlanItem) => m.order ?? SLOT_ORDER[m.slot];
   return plan
     .filter((m) => m.weekday === weekday)
-    .sort((a, b) => (slotOrder.get(a.slot) ?? 0) - (slotOrder.get(b.slot) ?? 0));
+    .filter((m) => (foodWeek === null ? !m.programmeId : !m.weeks || m.weeks.includes(foodWeek)))
+    .sort((a, b) => order(a) - order(b));
 }

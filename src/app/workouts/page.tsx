@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { WorkoutsView } from '@/components/workouts/WorkoutsView';
+import { GymView } from '@/components/gym/GymView';
 
 export const metadata: Metadata = {
-  title: 'Workout Routine — 2027 Second Brain',
+  title: 'Gym — 2027 Second Brain',
   robots: { index: false, follow: false },
 };
 
 export default function WorkoutsPage() {
-  return <WorkoutsView />;
+  return <GymView />;
 }

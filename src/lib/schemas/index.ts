@@ -414,6 +414,13 @@ export const MealPlanItemSchema = z.object({
   details: z.string().default(''),
   kcal: z.number().int().min(0).max(10000).nullable().default(null),
   proteinG: z.number().int().min(0).max(1000).nullable().default(null),
+  /** What to call it when "Breakfast" or "Snack" isn't enough, such as "Before training". */
+  label: z.string().optional(),
+  order: z.number().optional(),
+  /** Food weeks it belongs to. Left out means every week. */
+  weeks: z.array(z.number().int().min(1)).optional(),
+  /** Set when the meal came with a training plan. */
+  programmeId: z.string().optional(),
 });
 export type MealPlanItem = z.infer<typeof MealPlanItemSchema>;
 
@@ -428,6 +435,125 @@ export const FoodLogSchema = z.object({
   createdAt: IsoDateTimeSchema,
 });
 export type FoodLog = z.infer<typeof FoodLogSchema>;
+
+// ============================================================================
+// Body: a training plan with its tests, food and shopping (MUST start empty)
+// ============================================================================
+
+/** One line of advice. The lead is shown brighter than the rest. */
+const AdviceSchema = z.object({ lead: z.string().default(''), text: z.string().min(1) });
+const AdviceGroupSchema = z.object({
+  title: z.string().min(1),
+  /** True for advice about when to stop and get help. */
+  urgent: z.boolean().default(false),
+  items: z.array(AdviceSchema).min(1),
+});
+export type AdviceGroup = z.infer<typeof AdviceGroupSchema>;
+const AdviceSectionSchema = z.object({
+  title: z.string().min(1),
+  intro: z.string().default(''),
+  groups: z.array(AdviceGroupSchema),
+  note: z.string().default(''),
+});
+export type AdviceSection = z.infer<typeof AdviceSectionSchema>;
+
+export const ProgrammeMoveSchema = z.object({
+  /** Weights are saved under this key, so each version of a lift has its own. */
+  key: z.string().min(1),
+  name: z.string().min(1),
+  /** One entry for every week, one for each phase, or a single one for the whole plan. */
+  sets: z.array(z.string()).min(1),
+  cue: z.array(z.string()).min(1),
+  swap: z.string().default(''),
+  weighed: z.boolean().default(false),
+  fromWeek: z.number().int().min(1).default(1),
+  toWeek: z.number().int().min(1).default(99),
+});
+export type ProgrammeMove = z.infer<typeof ProgrammeMoveSchema>;
+
+export const ProgrammeDaySchema = z.object({
+  name: z.string().min(1),
+  shortName: z.string().min(1),
+  sessionType: WorkoutSessionTypeSchema,
+  place: z.string().default(''),
+  time: z.string().default(''),
+  minutes: z.number().int().min(0).max(300),
+  intensity: z.enum(['easy', 'moderate', 'hard']).default('moderate'),
+  isHardLeg: z.boolean().default(false),
+  isHardRun: z.boolean().default(false),
+  note: z.string().default(''),
+  /** Extra notes for single weeks, by week number. */
+  weekNotes: z.record(z.string(), z.string()).default({}),
+  /** In lighter weeks every move has one set fewer. */
+  dropsASet: z.boolean().default(false),
+  moves: z.array(ProgrammeMoveSchema),
+});
+export type ProgrammeDay = z.infer<typeof ProgrammeDaySchema>;
+
+const ShopItemSchema = z.object({ name: z.string().min(1), cents: z.number().int().min(0), estimate: z.boolean().default(false) });
+
+export const ProgrammeSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  title: z.string().min(1),
+  intro: z.string().default(''),
+  /** The original document in the library folder. */
+  sourceFile: z.string().default(''),
+  startKey: DateKeySchema,
+  phases: z.array(z.object({ name: z.string().min(1), fromWeek: z.number().int().min(1) })).min(1),
+  lighterWeeks: z.array(z.number().int().min(1)).default([]),
+  /** Monday to Sunday. */
+  days: z.array(ProgrammeDaySchema).length(7),
+  run: z.object({
+    title: z.string().min(1),
+    intro: z.string().default(''),
+    note: z.string().default(''),
+    /** Longest non-stop jog each week. Its length is the length of the plan. */
+    minutes: z.array(z.number().min(0)).min(1),
+  }),
+  tests: z.object({
+    title: z.string().min(1),
+    intro: z.string().default(''),
+    note: z.string().default(''),
+    /** 0 is the day before the plan starts. */
+    weeks: z.array(z.number().int().min(0)).min(1),
+    items: z.array(z.object({ key: z.string().min(1), label: z.string().min(1), guess: z.string().default('') })),
+  }),
+  guide: z.array(AdviceSectionSchema),
+  food: z.object({
+    title: z.string().min(1),
+    intro: z.string().default(''),
+    kcal: z.number().int().min(0),
+    proteinG: z.number().int().min(0),
+    meals: z.array(MealPlanItemSchema.omit({ id: true, programmeId: true })),
+    /** Cooking jobs by weekday, 0 = Monday. */
+    cookDays: z.array(z.object({ weekday: z.number().int().min(0).max(6), text: z.string().min(1) })).default([]),
+    groups: z.array(AdviceGroupSchema),
+  }),
+  shop: z.object({
+    title: z.string().min(1),
+    intro: z.string().default(''),
+    note: z.string().default(''),
+    everyWeek: z.array(ShopItemSchema),
+    /** These take turns: the first list is for week 1, the second for week 2, and round again. */
+    lists: z.array(z.array(ShopItemSchema)).min(1),
+  }),
+});
+export type Programme = z.infer<typeof ProgrammeSchema>;
+
+export const TrainingPlanSchema = z.object({
+  programme: ProgrammeSchema,
+  startKey: DateKeySchema,
+  /** Weeks done again, one entry for each repeat. */
+  repeatedWeeks: z.array(z.number().int().min(1)).default([]),
+  /** Last weight used in kg, by move key. */
+  loads: z.record(z.string(), z.number().min(0)).default({}),
+  /** Results by `${test key}|${which test}`. */
+  tests: z.record(z.string(), z.number().min(0)).default({}),
+  /** Bought items as `${Monday of that week}|${item name}`. */
+  bought: z.array(z.string()).default([]),
+});
+export type TrainingPlan = z.infer<typeof TrainingPlanSchema>;
 
 // ============================================================================
 // Dashboard: Quick links & course platforms
@@ -893,5 +1019,6 @@ export const SecondBrainStateSchema = z.object({
   courseTracks: z.array(CourseTrackSchema).default([]),
   // Added in version 8, when roadmaps became courses made of tasks.
   courses: z.array(CourseSchema).default([]),
+  trainingPlan: TrainingPlanSchema.nullable().default(null),
 });
 export type SecondBrainState = z.infer<typeof SecondBrainStateSchema>;

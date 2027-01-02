@@ -72,7 +72,8 @@ const FlexibleWorkoutImportSchema = z.array(
   })
 );
 
-export function WorkoutsView() {
+/** Sessions you add yourself, shown below the Gym page's heading or inside one of its tabs. */
+export function WorkoutsView({ embedded }: { embedded: 'below' | 'inside' }) {
   const { state, actions } = useSecondBrain();
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -246,12 +247,10 @@ export function WorkoutsView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 lg:px-10 lg:py-12">
+    <div className={embedded === 'inside' ? '' : 'mx-auto w-full max-w-5xl px-5 py-8 lg:px-10 lg:py-12'}>
       <header className="flex flex-col gap-5 pb-8 hairline-b md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-title-wide text-[clamp(2rem,4vw,3.1rem)] leading-[1.06] text-text">
-            Workout Routine
-          </h1>
+          <h2 className="font-title-display text-xl text-text">Your own sessions</h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
             Your hybrid athlete weekly template — strength, runs, intervals, conditioning, mobility, and rest.
           </p>

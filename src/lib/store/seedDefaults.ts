@@ -374,6 +374,7 @@ export function createInitialSecondBrainState(nowIso: string = new Date().toISOS
     mealPlan: [],
     foodLogs: [],
     waterGlasses: {},
+    trainingPlan: null,
     quickLinks: DEFAULT_QUICK_LINKS,
     courseTracks: DEFAULT_COURSE_TRACKS,
   };

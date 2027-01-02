@@ -17,6 +17,7 @@ import {
   Settings,
   Sun,
   Target,
+  Utensils,
   Wallet,
 } from 'lucide-react';
 import type { NavItem } from '@/lib/navigation';
@@ -53,6 +54,8 @@ export function NavIcon({
       return <Activity {...props} />;
     case 'repeat':
       return <Repeat {...props} />;
+    case 'utensils':
+      return <Utensils {...props} />;
     case 'clapperboard':
       return <Clapperboard {...props} />;
     case 'briefcase':
