@@ -36,11 +36,11 @@ async function openWith(page: Page, ...patches: Patch[]) {
 const dublinToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin' }).format(new Date());
 
 /** One habit, already done today, so the sun is fully up. */
-const sunUp = (scene: 'sunrise' | 'art' | 'sunset') => (s: SecondBrainState): SecondBrainState => ({
+const sunUp = (scene: 'sunrise' | 'art' | 'sunset', day?: string) => (s: SecondBrainState): SecondBrainState => ({
   ...s,
   settings: { ...s.settings, dashboardBackground: scene },
   habits: [{ id: 'h1', title: 'Test habit', weekdays: [0, 1, 2, 3, 4, 5, 6], archived: false, createdAt: NOW }],
-  habitLogs: [{ id: `h1_${dublinToday()}`, habitId: 'h1', dateKey: dublinToday() }],
+  habitLogs: [{ id: `h1_${day ?? dublinToday()}`, habitId: 'h1', dateKey: day ?? dublinToday() }],
 });
 
 const problems = new WeakMap<Page, string[]>();
@@ -62,7 +62,7 @@ test.afterEach(async ({ page }) => {
 });
 
 const day = (page: Page) => page.getByTestId('today');
-const planner = (page: Page) => page.getByRole('region', { name: 'Daily planner', exact: true });
+const planner = (page: Page) => page.getByRole('region', { name: 'Weekly planner', exact: true });
 const openSheet = async (page: Page) => {
   await page.getByRole('button', { name: 'Add from Tasks' }).click();
   return page.getByRole('dialog', { name: 'Add to today' });
@@ -85,7 +85,7 @@ test('starts empty, shows every card and never scrolls sideways', async ({ page 
   await page.goto('/');
   await expect(page.getByText('Veni Vidi Vici')).toBeVisible();
   for (const name of [
-    'Deep focus', 'Daily planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
+    'Deep focus', 'Weekly planner', 'Habits and food', 'Morning Gyan', 'One concept a day', 'Hybrid training and gym',
     'Chess', 'Courses', 'The Artistic Vagabond', 'Chess with a Hoodie', 'Grow with Vishi', 'Papers, projects and notes', 'takeUforward',
   ]) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
@@ -99,7 +99,7 @@ test('starts empty, shows every card and never scrolls sideways', async ({ page 
   await page.screenshot({ path: `playwright-report/screens/home-full-${info.project.name}.png`, fullPage: true });
 });
 
-test('adds a task in Tasks, then moves it to the Daily planner', async ({ page }, info) => {
+test('adds a task in Tasks, then moves it to the Weekly planner', async ({ page }, info) => {
   await openWith(page, course([30]));
   await page.goto('/tasks');
   await page.getByRole('button', { name: 'Add task', exact: true }).click();
@@ -365,15 +365,19 @@ test('shows unreadable saved data instead of replacing it silently', async ({ pa
     page.getByText("Some saved data couldn't be read."))).toBeVisible();
 });
 
+// Weekends give the longest line on the artwork, so readability is always checked on a Saturday.
+const SATURDAY = '2027-01-02';
+
 for (const [scene, patch] of [
   ['first light', undefined],
-  ['full sunrise', sunUp('sunrise')],
-  ['full night art', sunUp('art')],
-  ['full sunset', sunUp('sunset')],
+  ['full sunrise', sunUp('sunrise', SATURDAY)],
+  ['full night art', sunUp('art', SATURDAY)],
+  ['full sunset', sunUp('sunset', SATURDAY)],
 ] as const)
 for (const part of ['heading', 'cards'] as const)
 test(`${part} stays readable over the artwork at ${scene}`, async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(new Date(`${SATURDAY}T10:00:00Z`));
   await openWith(page, ...(patch ? [patch] : []));
   await expect(page.getByTestId('backdrop')).toHaveAttribute('data-light', patch ? '1.00' : '0.00');
   await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));

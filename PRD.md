@@ -85,9 +85,9 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 ### Plan
 **Today** (home). The sentence, the Horizon, the day's plan in time blocks, a capacity bar (planned against available hours), and a focus timer that logs actual time to the task.
 
-**Daily planner (home).** Today's tasks, in order. I move them here from Tasks whenever I need them; a full day asks what to take off.
+**Weekly planner (home).** Today's tasks, in order. I move them here from Tasks whenever I need them; a full day asks what to take off.
 
-**Tasks.** One list holding every course, its sections and every concept in them as tasks, plus anything I add. Courses open to show their sections; search looks through all of it. Add task makes a new one, in my own list or a course. "Daily planner" on a task moves it to today.
+**Tasks.** One list holding every course, its sections and every concept in them as tasks, plus anything I add. Courses open to show their sections; search looks through all of it. Add task makes a new one, in my own list or a course. "Weekly planner" on a task moves it to today.
 - Board view with columns: To do, Today, Doing, Done, for my own tasks and the course tasks I've moved to today. Drag and drop, with a keyboard alternative.
 - List view with filters by goal, progress, effort, energy and due date.
 - Task fields: title, goal, course and section, estimate, energy (deep or light), due date, status, subtasks, notes, links, rollover count, assigned agent.
@@ -129,7 +129,7 @@ Collapsible sidebar on desktop. On phones, a bottom bar with Today, Tasks, Captu
 - Store money as integer minor units, never floating point. Start empty: do not invent figures. Never store account or card numbers. Include a "hide amounts" toggle.
 
 ### Play
-**Chess.** Every chess course and its tasks, which live here and not in Tasks. A chess task can still be moved to the Daily planner. Rating history, training log and mistake deck were removed on 1 January 2027 at Vishwa's request. Seed these links:
+**Chess.** Every chess course and its tasks, which live here and not in Tasks. A chess task can still be moved to the Weekly planner. Rating history, training log and mistake deck were removed on 1 January 2027 at Vishwa's request. Seed these links:
 - Chess library: https://drive.google.com/drive/folders/13FmpT4-hU01XpRRUGgrmnKmHzCLiFHyM
 - Chess.com: https://www.chess.com/home (replaced the Chess curriculum folder on 2 January 2027)
 

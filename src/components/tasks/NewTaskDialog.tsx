@@ -5,7 +5,7 @@ import { DashDialog } from '@/components/dashboard/links';
 import { parseQuickTask } from '@/lib/domain/quickAdd';
 import { useSecondBrain } from '@/lib/store/useSecondBrain';
 
-/** Adds a task to your own list or to a course. It waits in Tasks until you move it to the Daily planner. */
+/** Adds a task to your own list or to a course. It waits in Tasks until you move it to the Weekly planner. */
 export function NewTaskDialog({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: (message: string) => void }) {
   return (
     <DashDialog open={open} onOpenChange={(o) => !o && onClose()} title="Add a task">
@@ -101,7 +101,7 @@ function NewTaskForm({ onClose, onAdded }: { onClose: () => void; onAdded: (mess
           </select>
         </label>
       )}
-      <p className="text-[13px] leading-relaxed text-muted">It stays in Tasks until you move it to your Daily planner.</p>
+      <p className="text-[13px] leading-relaxed text-muted">It stays in Tasks until you move it to your Weekly planner.</p>
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={!parsed} className="dash-primary disabled:opacity-40">Add task</button>
         <button type="button" onClick={onClose} className="dash-secondary">Cancel</button>

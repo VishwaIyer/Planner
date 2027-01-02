@@ -60,7 +60,7 @@ export function PlannerCard({ layout, todayKey, className }: { layout: TodayLayo
   };
 
   return (
-    <Panel title="Daily planner" icon={CalendarCheck} href="/tasks" className={className}>
+    <Panel title="Weekly planner" icon={CalendarCheck} href="/tasks" className={className}>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <p className="font-num text-[13px] text-muted">
           <span className="text-text">{formatMinutesCompact(planned)}</span> of {formatMinutesCompact(capacity)}

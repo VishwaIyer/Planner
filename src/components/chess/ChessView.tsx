@@ -19,13 +19,13 @@ export function ChessView() {
   const todayKey = useMemo(() => getDublinParts(new Date()).dateKey, []);
   const { schedule, dialog } = useScheduler(todayKey);
   const addToToday = (task: Task) =>
-    setNotice(schedule({ task, dateKey: todayKey }) ? `${task.title} is in your Daily planner.` : '');
+    setNotice(schedule({ task, dateKey: todayKey }) ? `${task.title} is in your Weekly planner.` : '');
 
   return (
     <div className="mx-auto w-full max-w-5xl px-5 pb-14 pt-6 sm:px-8 lg:px-12 lg:pt-10">
       <header>
         <h1 className="font-title-display text-3xl text-text sm:text-4xl">Chess</h1>
-        <p className="mt-1.5 text-sm text-muted">Every chess course and its tasks. Move a task to your Daily planner when you need it.</p>
+        <p className="mt-1.5 text-sm text-muted">Every chess course and its tasks. Move a task to your Weekly planner when you need it.</p>
         <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {state.chessLinks.map((link) => (
             <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer" className="dash-tile text-text">

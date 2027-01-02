@@ -485,7 +485,7 @@ function TaskRow({
             ) : (
               <Plus className="h-4 w-4 text-muted" strokeWidth={1.6} aria-hidden="true" />
             )}
-            {picking ? 'Add' : today ? 'In planner' : 'Daily planner'}
+            {picking ? 'Add' : today ? 'In planner' : 'Weekly planner'}
           </button>
         )
       )}

@@ -412,12 +412,26 @@ html {
   [data-scene='sunrise'] .dash-backdrop-shade {
     background: radial-gradient(52% 46% at 26% 12%, rgba(44, 18, 5, 0.84) 30%, rgba(44, 18, 5, 0.55) 62%, transparent);
   }
+  /* The sunset's crescent moon sits right after the heading: a little shade there only. */
+  @media (min-width: 1280px) {
+    [data-scene='sunset'] .dash-backdrop-shade {
+      background:
+        radial-gradient(40% 24% at 28% 14%, rgba(11, 9, 8, 0.6), transparent),
+        linear-gradient(90deg, rgba(11, 9, 8, 0.72), rgba(11, 9, 8, 0.1) 55%, rgba(11, 9, 8, var(--shade-right, 0.35))),
+        linear-gradient(180deg, rgba(11, 9, 8, 0.32), rgba(11, 9, 8, 0.28) 35%, rgba(11, 9, 8, 0.6));
+    }
+  }
   @media (max-width: 1279px) {
     .dash-backdrop-shade,
     [data-scene='sunrise'] .dash-backdrop-shade {
       background: linear-gradient(180deg, transparent 18%, rgba(31, 17, 8, 0.72) 36%, rgba(31, 17, 8, 0.86) 56%, #1f1108 71%);
     }
   }
+}
+
+/* A warm halo keeps the heading readable where a longer line reaches bright sky, without dimming the picture. */
+.dash-hero header {
+  text-shadow: 0 0 3px rgba(31, 17, 8, 0.95), 0 0 6px rgba(31, 17, 8, 0.9), 0 0 16px rgba(31, 17, 8, 0.85);
 }
 
 /* Text directly on the artwork needs a lighter grey over the sun. Unlayered so it beats the utilities. */

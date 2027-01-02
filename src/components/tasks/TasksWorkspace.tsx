@@ -26,14 +26,14 @@ export function TasksWorkspace() {
 
   const { schedule, dialog } = useScheduler(todayKey);
   const addToToday = (task: Task) =>
-    setNotice(schedule({ task, dateKey: todayKey }) ? `${task.title} is in your Daily planner.` : '');
+    setNotice(schedule({ task, dateKey: todayKey }) ? `${task.title} is in your Weekly planner.` : '');
 
   return (
     <div className={`mx-auto w-full ${view === 'board' ? 'max-w-7xl' : 'max-w-5xl'} px-5 pb-14 pt-6 sm:px-8 lg:px-12 lg:pt-10`}>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-title-display text-3xl text-text sm:text-4xl">Tasks</h1>
-          <p className="mt-1.5 text-sm text-muted">Every course and concept, and everything you add. Move a task to your Daily planner when you need it. Chess has <Link href="/chess" className="dash-inline-link">its own page</Link>.</p>
+          <p className="mt-1.5 text-sm text-muted">Every course and concept, and everything you add. Move a task to your Weekly planner when you need it. Chess has <Link href="/chess" className="dash-inline-link">its own page</Link>.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="View" className="inline-flex rounded-md bg-surface p-1">
